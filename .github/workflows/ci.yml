@@ -137,6 +137,30 @@ jobs:
           path: e2e/playwright-report
           retention-days: 7
 
+  upgrade:
+    # An instance of an earlier release gets data, then this image starts on the same volume
+    # (e2e/upgrade/run.sh). The old image is built from its tag, so no registry is needed.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        from: ["v0.1.0-rc.2", "previous"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Upgrade from ${{ matrix.from }}
+        env:
+          ENGINE: docker
+          PORT: "8000"
+        run: |
+          from="${{ matrix.from }}"
+          if [ "$from" = previous ]; then
+            from=$(git tag --list 'v[0-9]*' --no-contains HEAD --sort=-v:refname | head -1)
+          fi
+          test -n "$from"
+          e2e/upgrade/local.sh "$from"
+
   private-terms:
     # Guards against personal data (domains, names, hosts) slipping into the repository.
     # The terms live in the PRIVATE_TERMS secret (one per line), never in the repo.

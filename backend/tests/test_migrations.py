@@ -1,4 +1,5 @@
-"""The migrations build the schema the models describe, on an empty database and back."""
+"""The migrations build the schema the models describe, on an empty database and back, and keep
+the data of a household that was created with the first release."""
 
 import sqlite3
 import tempfile
@@ -8,6 +9,32 @@ from pathlib import Path
 from app.db.database import Base
 from tests.migration_support import alembic
 
+# A household as 0.1 kept it: two people, a unit of its own, an aisle, products, a recipe with a
+# section, a step, a tag and a photo, a cooked day and a shopping list with a ticked line
+HOUSEHOLD_0_1 = """
+INSERT INTO users (id, username, display_name, password_hash, is_active, role)
+    VALUES (1, 'uli', 'Uli', 'x', 1, 'admin'), (2, 'sam', 'Sam', 'x', 1, 'user');
+INSERT INTO groups (id, name, timezone, language) VALUES (1, 'Familie', 'Europe/Vienna', 'de'),
+    (2, 'Home', NULL, 'en');
+INSERT INTO memberships (group_id, user_id, role, active) VALUES (1, 1, 'admin', 1), (1, 2, 'member', 1),
+    (2, 2, 'admin', 1);
+INSERT INTO units (id, group_id, name, plural, name_key, "key", kind, factor)
+    VALUES (1, 1, 'g', NULL, 'g', 'g', 'mass', '1'), (2, 1, 'Becher', 'Becher', 'becher', NULL, 'count', NULL);
+INSERT INTO aisles (id, group_id, name, position) VALUES (1, 1, 'Kühlregal', 0);
+INSERT INTO products (id, group_id, name, name_key, aisle_id) VALUES (1, 1, 'Mehl', 'mehl', NULL),
+    (2, 1, 'Joghurt', 'joghurt', 1);
+INSERT INTO recipes (id, group_id, title, servings, version, created_by) VALUES (1, 1, 'Fladen', 4, 3, 1);
+INSERT INTO ingredients (group_id, recipe_id, position, section, amount, unit_id, product_id, note)
+    VALUES (1, 1, 0, 'Teig', '500', 1, 1, 'gesiebt'), (1, 1, 1, 'Teig', '3/2', 2, 2, NULL);
+INSERT INTO steps (group_id, recipe_id, position, text) VALUES (1, 1, 0, 'Alles verkneten.');
+INSERT INTO recipe_tags (group_id, recipe_id, name, name_key) VALUES (1, 1, 'Brot', 'brot');
+INSERT INTO recipe_photos (group_id, recipe_id, position, file, bytes, width, height, created_by)
+    VALUES (1, 1, 0, 'abc.webp', 1234, 800, 600, 1);
+INSERT INTO cook_log (group_id, recipe_id, user_id, cooked_on, servings) VALUES (1, 1, 2, '2026-11-20', 2);
+INSERT INTO shopping_items (group_id, product_id, amount, unit_id, checked, version, created_by)
+    VALUES (1, 2, '2', 2, 0, 1, 1), (1, 1, NULL, NULL, 1, 2, 2);
+"""
+
 
 class MigrationTest(unittest.TestCase):
     def setUp(self):
@@ -15,15 +42,28 @@ class MigrationTest(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.path = Path(self.directory.name) / "app.db"
 
-    def tables(self) -> set[str]:
+    def query(self, sql: str) -> list[tuple]:
         connection = sqlite3.connect(self.path)
         try:
-            rows = connection.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
-            )
-            return {name for (name,) in rows}
+            return connection.execute(sql).fetchall()
         finally:
             connection.close()
+
+    def tables(self) -> set[str]:
+        rows = self.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        return {name for (name,) in rows}
+
+    def snapshot(self, tables: dict[str, list[str]]) -> dict[str, list[tuple]]:
+        return {
+            table: self.query(f"SELECT {', '.join(columns)} FROM {table} ORDER BY rowid")
+            for table, columns in tables.items()
+        }
+
+    def columns(self) -> dict[str, list[str]]:
+        return {
+            table: [f'"{name}"' for (_, name, *_rest) in self.query(f"PRAGMA table_info({table})")]
+            for table in sorted(self.tables() - {"alembic_version"})
+        }
 
     def test_upgrade_creates_every_table_of_the_models(self):
         alembic(self.path, "upgrade", "head")
@@ -33,6 +73,50 @@ class MigrationTest(unittest.TestCase):
         alembic(self.path, "upgrade", "head")
         alembic(self.path, "downgrade", "base")
         self.assertEqual(self.tables(), {"alembic_version"})
+
+    def test_a_household_of_0_1_survives_the_upgrade_and_the_way_back(self):
+        alembic(self.path, "upgrade", "0001")
+        connection = sqlite3.connect(self.path)
+        connection.executescript(HOUSEHOLD_0_1)
+        connection.close()
+        columns = self.columns()
+        before = self.snapshot(columns)
+
+        alembic(self.path, "upgrade", "head")
+        self.assertEqual(self.snapshot(columns), before)
+
+        alembic(self.path, "downgrade", "0001")
+        self.assertEqual(self.snapshot(columns), before)
+
+    def test_households_of_0_1_get_the_places_and_meals_a_new_one_starts_with(self):
+        alembic(self.path, "upgrade", "0001")
+        connection = sqlite3.connect(self.path)
+        connection.executescript(HOUSEHOLD_0_1)
+        connection.close()
+
+        alembic(self.path, "upgrade", "head")
+
+        self.assertEqual(
+            self.query("SELECT group_id, name, position, frozen FROM locations ORDER BY group_id, position"),
+            [
+                (1, "Kühlschrank", 0, 0),
+                (1, "Tiefkühler", 1, 1),
+                (1, "Speis", 2, 0),
+                (2, "Fridge", 0, 0),
+                (2, "Freezer", 1, 1),
+                (2, "Cupboard", 2, 0),
+            ],
+        )
+        self.assertEqual(
+            self.query("SELECT group_id, name, position FROM meal_slots ORDER BY group_id, position"),
+            [(1, "Mittagessen", 0), (1, "Abendessen", 1), (2, "Lunch", 0), (2, "Dinner", 1)],
+        )
+        # New columns of old rows: nothing invented
+        self.assertEqual(
+            self.query("SELECT location_id, stock_unit_id, shelf_days, leftover_recipe_id FROM products"),
+            [(None, None, None, None), (None, None, None, None)],
+        )
+        self.assertEqual(self.query("SELECT prep_ahead FROM recipes"), [(None,)])
 
 
 if __name__ == "__main__":

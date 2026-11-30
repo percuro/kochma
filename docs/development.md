@@ -92,9 +92,18 @@ Accessibility: `design.spec.ts` and `accessibility.spec.ts` scan pages and dialo
 
 `e2e/local.sh` builds the image, starts it with Dex on the host network, and runs both browser projects against it: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). It uses Podman, or Docker with `ENGINE=docker`. Run it before opening a pull request; CI runs the same tests.
 
-An upgrade test (start the previous release, create data, start the new image on the same volume) comes with the second release.
-
 Without Docker, run `uvicorn app.web:application` with `FRONTEND_DIST=../frontend/dist` (after `npm run build`) and a fresh database instead. The first run creates the account through the setup page; later runs log in (`E2E_USERNAME`/`E2E_PASSWORD`, defaults in `e2e/global-setup.ts`). Every test creates its own group, so tests do not depend on each other.
+
+### Upgrade test
+
+`e2e/upgrade/local.sh` starts an earlier release, creates data through its API (recipes with a photo, the shopping list, a second member, and the pantry and the meal plan where the release has them), then starts the image of the working tree on the same volume. Every row must be unchanged, the instance must still work, and a dump must restore every row. The old images are built from their git tags (`localhost/app-old:<tag>`) and kept for the next run.
+
+```sh
+e2e/upgrade/local.sh                  # from v0.1.0-rc.2, v0.3.0-rc.1 and the previous release
+e2e/upgrade/local.sh v0.4.0-rc.1      # from one release
+```
+
+It uses port 8010 (`PORT`). CI runs it from the first release and from the previous one. `backend/tests/test_migrations.py` does the same for the migrations alone, in a second: a household in the schema of 0.1, upgraded and downgraded again.
 
 ## Conventions
 
