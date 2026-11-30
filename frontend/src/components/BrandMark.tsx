@@ -1,8 +1,8 @@
-/** The two headlights of the app icon, next to the name in the top bar. */
+/** The pot of the app icon, next to the name in the top bar. */
 export const BrandMark = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="6" cy="12" r="4" fill="currentColor" />
-    <circle cx="18" cy="12" r="4" fill="currentColor" />
-    <path d="M11.2 12h1.6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 11h14v5a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" />
+    <path d="M2.5 13.5H5M19 13.5h2.5M6 7.5h12" />
+    <circle cx="12" cy="4.6" r="1.1" fill="currentColor" stroke="none" />
   </svg>
 );

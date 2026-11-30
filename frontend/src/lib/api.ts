@@ -28,7 +28,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 /** Like apiFetch, with the response for its headers. */
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<{ data: T; response: Response }> {
   const headers = new Headers(init?.headers);
-  headers.set('X-Carshare-CSRF', '1');
+  headers.set('X-Kochma-CSRF', '1');
   if (init?.body && !(init.body instanceof FormData) && !(init.body instanceof Blob) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -39,7 +39,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<{
   });
 
   if (response.status === 401) {
-    window.dispatchEvent(new Event('carshare:unauthorized'));
+    window.dispatchEvent(new Event('kochma:unauthorized'));
   }
 
   if (!response.ok) {

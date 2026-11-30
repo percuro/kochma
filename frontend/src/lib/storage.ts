@@ -1,5 +1,4 @@
-// Key from the working name "Autokasse"; kept so existing installations remember the last group
-export const LAST_GROUP_KEY = 'autokasse:last-group';
+export const LAST_GROUP_KEY = 'kochma:last-group';
 
 export function readLastGroup(): number | null {
   try {
@@ -14,6 +13,6 @@ export function writeLastGroup(id: number): void {
   try {
     localStorage.setItem(LAST_GROUP_KEY, String(id));
   } catch {
-    // without storage the app simply starts in the first group
+    // without storage the app simply starts in the first household
   }
 }

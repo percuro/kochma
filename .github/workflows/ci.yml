@@ -1,9 +1,12 @@
 name: CI
 
 on:
+  # Changes to the documentation alone need no run
   pull_request:
+    paths-ignore: ["**.md", "docs/**"]
   push:
     branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
   # release.yml runs these checks before it builds and pushes an image
   workflow_call:
 
@@ -85,17 +88,14 @@ jobs:
           done
       - name: Start instance
         run: |
-          # Mails and push notifications are written as files the tests read (MAIL_DIR, PUSH_DIR);
-          # plans as in e2e/plans.json, with an unlimited default so other tests are not limited
+          # Mails and push notifications are written as files the tests read (MAIL_DIR, PUSH_DIR)
           mkdir -m 777 /tmp/mail /tmp/push
           docker run -d --name app --network host -e PUBLIC_URL=http://localhost:8000 \
-            -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=fahrma \
-            -e OIDC_CLIENT_SECRET=fahrma-e2e-secret -e OIDC_LABEL=Dex \
+            -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=kochma \
+            -e OIDC_CLIENT_SECRET=kochma-e2e-secret -e OIDC_LABEL=Dex \
             -e REGISTRATION=open -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
-            -e "MAIL_FROM=fahrma <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail \
-            -e PUSH_DIR=/push -v /tmp/push:/push \
-            -e PLANS_FILE=/config/plans.json -v "$PWD/e2e/plans.json:/config/plans.json:ro" \
-            -e BILLING_URL=https://example.org/plans app:ci
+            -e "MAIL_FROM=kochma <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail \
+            -e PUSH_DIR=/push -v /tmp/push:/push app:ci
           for i in $(seq 1 60); do
             curl -fsS http://localhost:8000/api/health && break
             sleep 1
@@ -131,38 +131,6 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report
           retention-days: 7
-
-  upgrade:
-    # A real update: an earlier release gets data, then this image starts on the same volume
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        # The oldest public release and the newest one before this commit
-        from: ["0.3.0", latest]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: docker/setup-buildx-action@v4
-      - name: Build image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          load: true
-          tags: app:ci
-          cache-from: type=gha
-      - name: Upgrade from an earlier release
-        env:
-          FROM: ${{ matrix.from }}
-        run: |
-          if [ "$FROM" = latest ]; then
-            # Tags on this commit are the release being built, which has no image yet
-            FROM=$(git tag --list 'v[0-9]*' --no-contains HEAD | grep -v -e - | sed 's/^v//' | sort -V | tail -1)
-          fi
-          test -n "$FROM"
-          echo "Upgrading from $FROM"
-          e2e/upgrade/run.sh "ghcr.io/percuro/fahrma:$FROM" app:ci
 
   private-terms:
     # Guards against personal data (domains, names, hosts) slipping into the repository.

@@ -12,9 +12,7 @@ import type {
 import { useFormat } from '../hooks/useFormat';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { queryState } from '../components/queryState';
-import { useI18n, useT } from '../i18n';
-import { useMeta } from '../hooks/useMeta';
-import { planName } from '../lib/plans';
+import { useT } from '../i18n';
 
 const PAGE_SIZE = 50;
 const OWN_PAGE_SIZE = 10;
@@ -33,7 +31,6 @@ function extras(s: SecurityTexts, event: { ip_prefix: string | null; details: Se
   const parts: string[] = [];
   if (typeof d.via === 'string' && d.via !== 'cli') parts.push(s.via[d.via] ?? d.via);
   if (d.via === 'cli') parts.push(s.commandLine);
-  if (d.by === 'operator') parts.push(s.operator);
   if (d.by === 'inactive') parts.push(s.automatic);
   if (typeof d.limiter === 'string') parts.push(s.limiters[d.limiter] ?? d.limiter);
   if (event.ip_prefix) parts.push(s.from(event.ip_prefix));
@@ -46,14 +43,6 @@ export function AdminSecurityLog() {
   const s = t.security;
   const f = useFormat();
   const provider = useOidcLabel();
-  const { lang } = useI18n();
-  const plans = useMeta().data?.plans ?? null;
-  // plan.changed stores the plan's id; show its name like the group list does
-  const withNames = (event: SecurityEvent): SecurityDetails => {
-    const plan = event.details.plan;
-    if (event.event !== 'plan.changed' || typeof plan !== 'string') return event.details;
-    return { ...event.details, plan: planName(plans?.find((p) => p.id === plan)?.name, lang) || plan };
-  };
   const [userId, setUserId] = useState('');
   const [failures, setFailures] = useState(false);
   const users = useQuery({ queryKey: ['admin', 'users'], queryFn: () => apiFetch<AdminUser[]>('/v1/admin/users') });
@@ -108,7 +97,7 @@ export function AdminSecurityLog() {
           {events.map((event) => (
             <li key={event.id} className={FAILURES.has(event.event) ? 'row warn' : 'row'}>
               <span className="main">
-                <span className="title">{title(s, event.event, withNames(event), provider)}</span>
+                <span className="title">{title(s, event.event, event.details, provider)}</span>
                 <div className="meta">
                   {[f.moment(event.created_at), who(event), ...extras(s, event)].filter(Boolean).join(' · ')}
                 </div>

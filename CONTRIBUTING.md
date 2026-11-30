@@ -5,7 +5,7 @@ Thanks for your interest! Bug reports, ideas and pull requests are welcome.
 ## Before you start
 
 - For larger changes, open an issue or discussion first so we can agree on the approach.
-- The product idea is deliberately focused: recording a trip or a fuel receipt must stay quick on a phone, and every amount must be traceable to the entries it comes from. Changes to the calculation need tests in `backend/tests/test_settlement_engine.py` and an explanation in [docs/calculation.md](docs/calculation.md).
+- The product idea is deliberately focused: what a household does every day (ticking off the shopping list, cooking from a recipe, taking something from the pantry) must stay quick on a phone. Ask in an issue before building something large.
 - Read [docs/development.md](docs/development.md) to set up the backend, frontend and tests.
 
 ## Pull requests

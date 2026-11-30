@@ -12,11 +12,11 @@ import './index.css';
 
 // New versions are installed in the background; the app offers a reload instead of switching mid-entry
 const updateServiceWorker = registerSW({
-  onNeedRefresh: () => window.dispatchEvent(new Event('carshare:update-available')),
+  onNeedRefresh: () => window.dispatchEvent(new Event('kochma:update-available')),
 });
-window.addEventListener('carshare:apply-update', () => void updateServiceWorker(true));
+window.addEventListener('kochma:apply-update', () => void updateServiceWorker(true));
 
-// Offline: start with the last known account, group, cars and trips (see lib/offline-cache.ts)
+// Offline: start with the last known account and household (see lib/offline-cache.ts)
 restoreCache(queryClient);
 persistCache(queryClient);
 

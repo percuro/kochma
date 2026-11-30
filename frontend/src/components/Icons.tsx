@@ -1,6 +1,6 @@
 /*
- * Icons of fahrma and pomale: one set, drawn on a 24 px grid with a 2 px stroke and
- * round ends; the colour comes from the text. This file is identical in both projects.
+ * Icons of fahrma, pomale and kochma: one set, drawn on a 24 px grid with a 2 px stroke and
+ * round ends; the colour comes from the text. This file is identical in all projects.
  * See docs/design-language.md.
  */
 const base = {
@@ -57,6 +57,24 @@ export const ReceiptIcon = () => (
 );
 export const BoltIcon = () => (
   <svg {...base}><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>
+);
+export const BookIcon = () => (
+  <svg {...base}><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></svg>
+);
+export const PotIcon = () => (
+  <svg {...base}><path d="M5 11h14v5a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" /><path d="M2.5 13.5H5M19 13.5h2.5M6 7.5h12M12 5v2.5" /></svg>
+);
+export const BasketIcon = () => (
+  <svg {...base}><path d="M3 10h18l-1.7 8.4a2 2 0 0 1-2 1.6H6.7a2 2 0 0 1-2-1.6z" /><path d="M8 10l3-6M16 10l-3-6" /></svg>
+);
+export const PantryIcon = () => (
+  <svg {...base}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M4 9h16M4 15h16M8 6v3M12 11.5V15M15.5 12.5V15" /></svg>
+);
+export const ClockIcon = () => (
+  <svg {...base}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+);
+export const SearchIcon = () => (
+  <svg {...base}><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5L21 21" /></svg>
 );
 
 /* Actions and states */

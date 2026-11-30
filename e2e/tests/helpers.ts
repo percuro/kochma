@@ -23,25 +23,15 @@ async function created<T>(response: Awaited<ReturnType<APIRequestContext['post']
   return (await response.json()) as T;
 }
 
-/** A new group with one car starting at km 10,000; the e2e account is its admin. */
-export async function createGroupWithCar(request: APIRequestContext, energyUnit: 'l' | 'kWh' = 'l') {
-  const group = await created<Group>(await request.post('/api/v1/groups', { data: { name: uniqueName('Gruppe') } }));
-  const car = await created<{ id: number; name: string }>(
-    await request.post(`/api/v1/groups/${group.id}/cars`, {
-      data: { name: 'Testauto', plate: 'T-1', start_odometer_km: 10000, energy_unit: energyUnit },
-    }),
-  );
-  return { group, car, me: group.members[0].user_id };
-}
-
-export async function today(request: APIRequestContext): Promise<string> {
-  const response = await request.get('/api/v1/auth/me');
-  return ((await response.json()) as { today: string }).today;
+/** A new household; the e2e account is its admin. */
+export async function createHousehold(request: APIRequestContext) {
+  const group = await created<Group>(await request.post('/api/v1/groups', { data: { name: uniqueName('Haushalt') } }));
+  return { group, me: group.members[0].user_id };
 }
 
 export const OTHER_PASSWORD = 'e2e-password-456';
 
-/** A one-time link of the group (PUBLIC_URL/invite#<token>). */
+/** A one-time link of the household (PUBLIC_URL/invite#<token>). */
 export async function groupInvite(request: APIRequestContext, groupId: number) {
   return created<{ url: string; expires_at: string }>(await request.post(`/api/v1/groups/${groupId}/invites`));
 }

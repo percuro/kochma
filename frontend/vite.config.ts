@@ -64,7 +64,7 @@ export default defineConfig({
     react(),
     brand(),
     // Service worker caches the app shell only (fast start, installable); API responses
-    // never come from the SW cache, amounts of money must always be current.
+    // never come from the SW cache.
     VitePWA({
       registerType: 'prompt',
       // registered in src/main.tsx, which offers a reload when a new version is ready

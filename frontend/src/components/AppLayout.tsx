@@ -11,12 +11,10 @@ import { SetupPage } from '../pages/SetupPage';
 import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
-import { OfflineBanner, OfflineSync } from './OfflineSync';
+import { OfflineBanner } from './OfflineBanner';
 import { clearCache } from '../lib/offline-cache';
-import { removeUserDrafts } from '../lib/outbox';
-import { discardUserPhotos } from '../lib/photo-outbox';
 import { unsubscribeLocally } from '../lib/push';
-import { CalendarIcon, HomeIcon, ListIcon, ScaleIcon, UserIcon, UsersIcon } from './Icons';
+import { BasketIcon, BookIcon, CalendarIcon, PantryIcon, UserIcon } from './Icons';
 import { BrandMark } from './BrandMark';
 
 export function AppLayout() {
@@ -26,36 +24,28 @@ export function AppLayout() {
   // The last signed-in state: if the session expires, the page stays (with its input) behind the login dialog
   const [lastMe, setLastMe] = useState<Me | null>(null);
   if (me.data && me.data !== lastMe) setLastMe(me.data);
-  const lastUserId = useRef<number | null>(null);
-  useEffect(() => {
-    if (lastMe) lastUserId.current = lastMe.id;
-  }, [lastMe]);
 
   useEffect(() => {
     const onUnauthorized = () => queryClient.setQueryData(ME_KEY, null);
     // Logged out or account deleted: nothing of this person stays on the device
     const onLogout = () => {
       setLastMe(null);
-      if (lastUserId.current !== null) {
-        removeUserDrafts(lastUserId.current);
-        void discardUserPhotos(lastUserId.current);
-      }
       clearCache();
       // The server ended this device's subscription with the login
       void unsubscribeLocally();
       queryClient.removeQueries({ queryKey: ['group'] });
       queryClient.removeQueries({ queryKey: ['notifications'] });
     };
-    window.addEventListener('carshare:unauthorized', onUnauthorized);
-    window.addEventListener('carshare:logout', onLogout);
+    window.addEventListener('kochma:unauthorized', onUnauthorized);
+    window.addEventListener('kochma:logout', onLogout);
     return () => {
-      window.removeEventListener('carshare:unauthorized', onUnauthorized);
-      window.removeEventListener('carshare:logout', onLogout);
+      window.removeEventListener('kochma:unauthorized', onUnauthorized);
+      window.removeEventListener('kochma:logout', onLogout);
     };
   }, [queryClient]);
 
   if (me.isPending) return <main className="center"><Loading /></main>;
-  // Offline with a known account (offline cache): the app works, entries become drafts
+  // Offline with a known account (offline cache): the app starts with what this device kept
   if (me.data) return <SignedIn me={me.data} />;
   if (me.isError) {
     return (
@@ -99,11 +89,10 @@ function SignedIn({ me }: { me: Me }) {
         <NavLink to="/" className="brand"><BrandMark />{APP_NAME}</NavLink>
         {inGroup && (
           <nav className="appnav" aria-label={t.nav.areas}>
-            <NavItem to={`/g/${gid}`} end icon={<HomeIcon />}>{t.nav.overview}</NavItem>
-            <NavItem to={`/g/${gid}/calendar`} icon={<CalendarIcon />}>{t.nav.calendar}</NavItem>
-            <NavItem to={`/g/${gid}/history`} icon={<ListIcon />}>{t.nav.history}</NavItem>
-            <NavItem to={`/g/${gid}/settlement`} icon={<ScaleIcon />}>{t.nav.settlement}</NavItem>
-            <NavItem to={`/g/${gid}/group`} icon={<UsersIcon />}>{t.nav.group}</NavItem>
+            <NavItem to={`/g/${gid}/plan`} icon={<CalendarIcon />}>{t.nav.plan}</NavItem>
+            <NavItem to={`/g/${gid}/recipes`} icon={<BookIcon />}>{t.nav.recipes}</NavItem>
+            <NavItem to={`/g/${gid}/shopping`} icon={<BasketIcon />}>{t.nav.shopping}</NavItem>
+            <NavItem to={`/g/${gid}/pantry`} icon={<PantryIcon />}>{t.nav.pantry}</NavItem>
           </nav>
         )}
         <span className="spacer" />
@@ -113,7 +102,6 @@ function SignedIn({ me }: { me: Me }) {
       </header>
       <UpdateBanner />
       <OfflineBanner />
-      <OfflineSync />
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />
       <main id="content" className="content" tabIndex={-1}>
@@ -124,9 +112,9 @@ function SignedIn({ me }: { me: Me }) {
 }
 
 /** One place of the navigation: icon and a short word; the active one gets the highlight. */
-function NavItem({ to, end, icon, children }: { to: string; end?: boolean; icon: ReactNode; children: ReactNode }) {
+function NavItem({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <NavLink to={to} end={end}>
+    <NavLink to={to}>
       <span className="nav-icon">{icon}</span>
       <span className="nav-label">{children}</span>
     </NavLink>
@@ -134,7 +122,7 @@ function NavItem({ to, end, icon, children }: { to: string; end?: boolean; icon:
 }
 
 /**
- * The window title follows the heading of the page ("Trip · fahrma"): an installed
+ * The window title follows the heading of the page ("Recipes · kochma"): an installed
  * app shows it in its window and in the task switcher, a browser in its tab.
  *
  * After a change of page (not on the first load, not after a redirect) the focus moves to the
@@ -195,14 +183,14 @@ function UpdateBanner() {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
     const show = () => setAvailable(true);
-    window.addEventListener('carshare:update-available', show);
-    return () => window.removeEventListener('carshare:update-available', show);
+    window.addEventListener('kochma:update-available', show);
+    return () => window.removeEventListener('kochma:update-available', show);
   }, []);
   if (!available) return null;
   return (
     <div className="banner" role="status">
       <span>{t.app.updateAvailable}</span>
-      <button type="button" className="button small primary" onClick={() => window.dispatchEvent(new Event('carshare:apply-update'))}>
+      <button type="button" className="button small primary" onClick={() => window.dispatchEvent(new Event('kochma:apply-update'))}>
         {t.app.reload}
       </button>
     </div>

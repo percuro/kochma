@@ -1,14 +1,14 @@
 /**
- * What the forms need without a connection – the account, the group with its members, the
- * cars and the recent trips – is kept on this device and restored when the app starts. Balances
- * and settlements are never kept: amounts of money always come fresh from the server.
+ * What the app needs to start without a connection – the account and the household with its
+ * members – is kept on this device and restored when the app starts. What a household keeps
+ * (recipes, the shopping list, the pantry) is added here view by view.
  */
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { Me } from './types';
 
-export const CACHE_KEY = 'fahrma:cache';
+export const CACHE_KEY = 'kochma:cache';
 const VERSION = 1;
-const GROUP_PATHS = new Set(['', '/cars', '/trips']);
+const GROUP_PATHS = new Set(['']);
 
 interface Saved {
   v: number;

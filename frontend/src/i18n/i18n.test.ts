@@ -26,13 +26,6 @@ describe('translations', () => {
     expect(keys(en).sort()).toEqual(keys(de).sort());
   });
 
-  it('covers every expense category and allocation in both languages', () => {
-    for (const messages of [de, en]) {
-      expect(Object.keys(messages.expense.categories)).toHaveLength(11);
-      expect(Object.keys(messages.expense.allocations)).toEqual(['by_km', 'equal', 'single', 'trip']);
-    }
-  });
-
   it('covers every error code of the login through a provider', () => {
     // Callback errors travel in the URL fragment (/login#error=<code>), so they need a text too
     const codes = new Set<string>();
@@ -53,7 +46,7 @@ describe('translations', () => {
     const ways = new Set<string>();
     for (const file of files(BACKEND)) {
       const source = readFileSync(file, 'utf8');
-      for (const match of source.matchAll(/"((?:auth|account|admin|plan|setup)\.[a-z_]+)"/g)) events.add(match[1]);
+      for (const match of source.matchAll(/"((?:auth|account|admin|setup)\.[a-z_]+)"/g)) events.add(match[1]);
       for (const match of source.matchAll(/LoginRateLimiter\(\s*"([a-z_]+)"/g)) limiters.add(match[1]);
       for (const match of source.matchAll(/via="([a-z_]+)"/g)) ways.add(match[1]);
     }
@@ -65,5 +58,14 @@ describe('translations', () => {
       expect([...limiters].filter((name) => !messages.security.limiters[name])).toEqual([]);
       expect([...ways].filter((way) => !messages.security.via[way])).toEqual([]);
     }
+  });
+
+  it('has no text left for an error code or an event the server no longer knows', () => {
+    const known = new Set<string>();
+    for (const file of files(BACKEND)) {
+      for (const match of readFileSync(file, 'utf8').matchAll(/"([a-z][a-z0-9_.]+)"/g)) known.add(match[1]);
+    }
+    expect(Object.keys(de.errors).filter((code) => !known.has(code))).toEqual([]);
+    expect(Object.keys(de.security.events).filter((event) => !known.has(event))).toEqual([]);
   });
 });

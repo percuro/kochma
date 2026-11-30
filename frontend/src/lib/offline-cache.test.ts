@@ -29,11 +29,11 @@ describe('restoreCache', () => {
   });
 
   it('ignores what it does not keep and other versions', () => {
-    const queries = [{ key: ['group', 1, '/balance'], data: { total: 5 }, updatedAt: Date.now() }];
+    const queries = [{ key: ['group', 1, '/audit'], data: [{ id: 5 }], updatedAt: Date.now() }];
     store.set(CACHE_KEY, JSON.stringify({ v: 1, queries }));
     const client = new QueryClient();
     restoreCache(client);
-    expect(client.getQueryData(['group', 1, '/balance'])).toBeUndefined();
+    expect(client.getQueryData(['group', 1, '/audit'])).toBeUndefined();
     store.set(CACHE_KEY, JSON.stringify({ v: 2, queries: [{ key: ['me'], data: {}, updatedAt: 0 }] }));
     restoreCache(client);
     expect(client.getQueryData(['me'])).toBeUndefined();

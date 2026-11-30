@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useOidcLabel } from '../hooks/useOidcLabel';
-import { useOnline } from '../hooks/useDrafts';
+import { useOnline } from '../hooks/useOnline';
 import { useT } from '../i18n';
 import { errorText } from '../lib/api';
 import { startOidc } from '../lib/oidc';

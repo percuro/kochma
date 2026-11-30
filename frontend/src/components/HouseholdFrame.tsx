@@ -1,0 +1,25 @@
+import { useEffect } from 'react';
+import { Outlet } from 'react-router-dom';
+import { isValidGroupId, useGroup, useGroupId } from '../hooks/useGroupData';
+import { ApiError } from '../lib/api';
+import { writeLastGroup } from '../lib/storage';
+import { GroupNotFound } from './GroupNotFound';
+import { queryState } from './queryState';
+
+/**
+ * Around every page of a household: the household must exist and the person must be a member
+ * (the server answers 404 for both), and the app starts here the next time.
+ */
+export function HouseholdFrame() {
+  const gid = useGroupId();
+  const group = useGroup();
+
+  useEffect(() => {
+    if (group.data) writeLastGroup(gid);
+  }, [gid, group.data]);
+
+  const unknown = group.error instanceof ApiError && group.error.status === 404;
+  if (!isValidGroupId(gid) || unknown) return <GroupNotFound />;
+  // The household may come from the offline cache
+  return queryState([group], !!group.data) ?? <Outlet />;
+}

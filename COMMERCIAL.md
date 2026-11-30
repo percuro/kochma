@@ -8,6 +8,6 @@ You need a **commercial license** if you, for example:
 - use it in or for a business, including internal use for employees,
 - build a paid product or service on top of it.
 
-Commercial licenses are granted individually and on fair terms, also for small businesses. Contact Florian Pfeiffer at **[fahrma@percuro.at](mailto:fahrma@percuro.at)** with a short description of your use.
+Commercial licenses are granted individually and on fair terms, also for small businesses. Contact Florian Pfeiffer at **[kochma@percuro.at](mailto:kochma@percuro.at)** with a short description of your use.
 
 If you are unsure whether your use is commercial, ask – the answer is usually quick.

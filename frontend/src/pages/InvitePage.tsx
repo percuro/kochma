@@ -53,16 +53,13 @@ export function InvitePage() {
   if (invitation.kind === 'verify_email') return <VerifyEmail token={token} info={invitation} />;
   if (invitation.kind === 'registration') return <FinishRegistration token={token} info={invitation} />;
   const groupName = invitation.group_name ?? '';
-  // A personal link takes over the place of a member without an account
-  const member = invitation.member_name;
-  if (me.data) return <Join token={token} groupName={groupName} member={member} me={me.data} />;
+  if (me.data) return <Join token={token} groupName={groupName} me={me.data} />;
   if (haveAccount) return <LoginPage title={t.invite.loginToJoin(groupName)} />;
   return (
     <NewAccount token={token}
-      title={member ? t.invite.titleAs(groupName, member) : t.invite.titleFor(groupName)}
-      intro={member ? t.invite.createAccountAs(member) : t.invite.createAccount}
-      submit={member ? t.invite.takeOverSubmit : t.invite.submit}
-      initialName={member ?? ''}
+      title={t.invite.titleFor(groupName)}
+      intro={t.invite.createAccount}
+      submit={t.invite.submit}
       onHaveAccount={() => setHaveAccount(true)} />
   );
 }
@@ -82,17 +79,17 @@ function useAccept(token: string, stay = false) {
   });
 }
 
-function Join({ token, groupName, member, me }: { token: string; groupName: string; member: string | null; me: Me }) {
+function Join({ token, groupName, me }: { token: string; groupName: string; me: Me }) {
   const t = useT();
   const accept = useAccept(token);
   return (
     <main className="center">
       <div className="card login">
-        <h1>{member ? t.invite.titleAs(groupName, member) : t.invite.title}</h1>
-        <p>{member ? t.invite.takeOverQuestion(me.display_name, groupName, member) : t.invite.joinQuestion(me.display_name, groupName)}</p>
+        <h1>{t.invite.title}</h1>
+        <p>{t.invite.joinQuestion(me.display_name, groupName)}</p>
         {accept.isError && <p className="error" role="alert">{errorText(accept.error)}</p>}
         <button type="button" className="button primary" onClick={() => accept.mutate({})} disabled={accept.isPending}>
-          {member ? t.invite.takeOver : t.invite.join}
+          {t.invite.join}
         </button>
       </div>
     </main>

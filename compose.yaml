@@ -1,10 +1,10 @@
-# fahrma – see docs/self-hosting.md
-# 1. Put PUBLIC_URL=https://cars.example.org into a .env file next to this file
+# kochma – see docs/self-hosting.md
+# 1. Put PUBLIC_URL=https://kitchen.example.org into a .env file next to this file
 # 2. docker compose up -d
 # 3. docker compose logs app   → open PUBLIC_URL/setup and enter the setup token
 services:
   app:
-    image: ghcr.io/percuro/fahrma:0
+    image: ghcr.io/percuro/kochma:0
     # build: .   # for development: build the image from this repository instead
     restart: unless-stopped
     # On a stop, a background round still running gets up to 10 s to finish (Docker's default is 10 s in all)

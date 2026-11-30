@@ -1,25 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { anonymousPage, createGroupWithCar, today } from './helpers';
+import { anonymousPage, createHousehold } from './helpers';
 
-/** The pages of a group with a running trip, a finished trip and a fuel entry. */
+/** The pages of a household, and the profile. */
 async function pagesOf(page: Page) {
-  const request = page.request;
-  const { group, car, me } = await createGroupWithCar(request);
-  const day = await today(request);
-  const base = `/api/v1/groups/${group.id}`;
-  const shares = [{ user_id: me, weight: 1 }];
-  expect((await request.post(`${base}/trips`, { data: { car_id: car.id, date: day, start_km: 10000, end_km: 10100, shares } })).status()).toBe(201);
-  expect(
-    (
-      await request.post(`${base}/fuel`, {
-        data: { car_id: car.id, date: day, odometer_km: 10100, quantity_milli: 40000, amount_cents: 6400, paid_by_user_id: me, full_tank: true },
-      })
-    ).status(),
-  ).toBe(201);
-  expect((await request.post(`${base}/trips`, { data: { car_id: car.id, date: day, start_km: 10100, end_km: null, shares } })).status()).toBe(201);
+  const { group } = await createHousehold(page.request);
   const g = `/g/${group.id}`;
-  return [g, `${g}/trip/new`, `${g}/fuel/new`, `${g}/calendar`, `${g}/history`, `${g}/settlement`, `${g}/group`, `${g}/stats`, '/profile'];
+  return [`${g}/recipes`, `${g}/plan`, `${g}/shopping`, `${g}/pantry`, `${g}/household`, '/profile'];
 }
 
 async function open(page: Page, path: string) {
@@ -57,17 +44,32 @@ test('every page fits a window 320 px wide without scrolling sideways', async ({
 });
 
 test('the window title follows the page, the navigation follows the width', async ({ page }) => {
-  const [overview, trip] = await pagesOf(page);
-  await open(page, trip);
-  await expect(page).toHaveTitle('Neue Fahrt · fahrma');
+  const [recipes] = await pagesOf(page);
+  await open(page, recipes);
+  await expect(page).toHaveTitle('Rezepte · kochma');
 
   const navigation = page.getByRole('navigation', { name: 'Bereiche' });
   const position = () => navigation.evaluate((element) => getComputedStyle(element).position);
   // Phone and tablet: at the bottom, within reach of the thumb; wide window: in the top bar
   await page.setViewportSize({ width: 390, height: 800 });
-  await open(page, overview);
+  await open(page, recipes);
   expect(await position()).toBe('fixed');
-  await expect(navigation.getByRole('link', { name: 'Übersicht' })).toHaveAttribute('aria-current', 'page');
+  await expect(navigation.getByRole('link')).toHaveText(['Plan', 'Rezepte', 'Einkauf', 'Vorrat']);
+  await expect(navigation.getByRole('link', { name: 'Rezepte' })).toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 1000, height: 800 });
   expect(await position()).toBe('static');
+});
+
+test('a household opens with its recipes; an unknown one says so', async ({ page }) => {
+  const [recipes] = await pagesOf(page);
+  await page.goto(recipes.replace('/recipes', ''));
+  await expect(page).toHaveURL(new RegExp(`${recipes}$`));
+  // The start page remembers the household opened last
+  await page.goto('/');
+  await expect(page).toHaveURL(new RegExp(`${recipes}$`));
+
+  await page.goto('/g/999999/recipes');
+  await expect(page.getByText('Diesen Haushalt gibt es nicht')).toBeVisible();
+  await page.getByRole('link', { name: 'Zur Startseite' }).click();
+  await expect(page).toHaveURL(new RegExp(`${recipes}$`));
 });

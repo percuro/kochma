@@ -1,6 +1,6 @@
 # Design language
 
-fahrma shares its design language with [pomale](https://github.com/percuro/pomale), a habit tracker by the same author. Both are web apps that have to feel right in a browser tab and as an installed app on a phone's home screen. They share spacing, type, components and behaviour; colours, shapes and one signature element belong to each app alone.
+kochma shares its design language with [fahrma](https://github.com/percuro/fahrma), a cost tracker for shared cars, and [pomale](https://github.com/percuro/pomale), a habit tracker, by the same author. All three are web apps that have to feel right in a browser tab and as an installed app on a phone's home screen. They share spacing, type, components and behaviour; colours, shapes and one signature element belong to each app alone.
 
 The apps follow the ergonomic rules of iOS and Android (target sizes, navigation at the bottom, safe areas, the system font) but imitate neither system's look.
 
@@ -45,19 +45,19 @@ Every colour in the interface is a role. Both apps define the same roles in thei
 
 App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `.primary`, `.quiet`, `.danger`, `.small`, `.icon`), `.icon-button`, `.link-button`, field (`.field`, `.hint`, `.error`), `.chips` / `.chip`, `.stepper`, `.card` (and `.card.feature`), `.list` / `.row`, `.badge`, `.stats` / `.stat`, `.notice`, `.dialog` (a sheet from the bottom on a phone), `.toast`, `.banner`, tables.
 
-## The character of fahrma: night drive
+## The character of kochma: aubergine
 
 | | |
 |---|---|
-| Colour world | Ink blue and headlight amber on cool greys |
-| Frame | A dark top bar in the light and in the dark scheme, the name in amber |
-| Primary button | Light scheme: ink with white. Dark scheme: amber with ink |
-| Highlight | Amber: the active place, "running", "today" |
-| Shape | Firm corners: radii 6 / 10 / 14 px |
-| Signature | Large figures for kilometres and money; a running trip is a dark card with its odometer reading |
-| App icon | Dark, a car from the front with two amber headlights |
+| Colour world | Aubergine on a warm cream; saffron only on the one highlighted card of a view |
+| Frame | A light top bar, the name in aubergine |
+| Primary button | Aubergine with white; in the dark scheme a light mauve with dark text |
+| Headings | The system's serif face, as in a cookbook; no web font |
+| Shape | Medium corners: radii 8 / 12 / 18 px |
+| Signature | The stock gauge, and an ingredient with its state in a word and a symbol: there, not enough, missing |
+| App icon | Aubergine, a pot drawn as a line, lid knob and steam in saffron |
 
-pomale is the opposite on purpose: a light top bar, moss green on paper, capsule buttons and a ring as its signature. The two app icons differ in lightness, not only in hue, so they can be told apart without colour vision.
+Aubergine keeps its distance from the colours that carry meaning in all three apps (red for errors and deleting, yellow for warnings, green for "in order") and from the siblings: fahrma is ink blue and amber with a dark top bar, pomale moss green on paper.
 
 ## Files
 
@@ -69,12 +69,12 @@ frontend/src/styles/components.css   components                       shared
 frontend/src/styles/utilities.css    helper classes, topmost layer    shared
 frontend/src/styles/tokens.test.ts   contrast test of the theme       shared
 frontend/src/components/Icons.tsx    the icon set                     shared
-frontend/src/styles/theme.css        colour roles, radii of fahrma
-frontend/src/styles/app.css          what only fahrma has
+frontend/src/styles/theme.css        colour roles, radii of kochma
+frontend/src/styles/app.css          what only kochma has
 frontend/src/app/icon.svg            app icon; `node scripts/icons.mjs` writes public/
 ```
 
-The files marked *shared* are identical in fahrma and pomale. A change to one of them belongs in both projects; say so in the pull request and the maintainer carries it over.
+The files marked *shared* are identical in kochma, fahrma and pomale. A change to one of them belongs in all three projects; say so in the pull request and the maintainer carries it over.
 
 Checks: `npm test` (contrast of the theme), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of the main pages in both colour schemes, no sideways scrolling at 320 px, the window title and the position of the navigation.
 

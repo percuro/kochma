@@ -3,7 +3,7 @@ import {
   OTHER_PASSWORD,
   anonymousPage,
   confirmDialog,
-  createGroupWithCar,
+  createHousehold,
   fillAccount,
   joinByInvite,
   MAIL_DIR,
@@ -19,7 +19,7 @@ function card(page: Page, heading: string) {
 }
 
 test('change the password, see the devices, log in with the new password', async ({ browser, request }) => {
-  const { group } = await createGroupWithCar(request);
+  const { group } = await createHousehold(request);
   const { context, page, username } = await joinByInvite(browser, request, group.id, 'Kim');
   await page.goto('/profile');
   await expect(page.getByRole('heading', { name: 'Angemeldete Geräte' })).toBeVisible();
@@ -49,8 +49,8 @@ test('change the password, see the devices, log in with the new password', async
   await fresh.context.close();
 });
 
-test('delete the own account: bookings stay anonymously', async ({ browser, page, request }) => {
-  const { group } = await createGroupWithCar(request);
+test('delete the own account: the member stays anonymously', async ({ browser, page, request }) => {
+  const { group } = await createHousehold(request);
   const other = await joinByInvite(browser, request, group.id, 'Sam');
   await other.page.goto('/profile');
   const zone = card(other.page, 'Zugang löschen');
@@ -61,13 +61,13 @@ test('delete the own account: bookings stay anonymously', async ({ browser, page
   await expect(other.page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
   await other.context.close();
 
-  await page.goto(`/g/${group.id}/group`);
+  await page.goto(`/g/${group.id}/household`);
   await expect(page.getByText('Zugang gelöscht')).toBeVisible();
   await expect(page.getByText('Sam', { exact: true })).toHaveCount(0);
 });
 
 test('admin: invitation link, password reset link, deactivate', async ({ browser, page, request }) => {
-  const { group } = await createGroupWithCar(request);
+  const { group } = await createHousehold(request);
   const other = await joinByInvite(browser, request, group.id, 'Alex');
   await other.context.close();
 
@@ -120,16 +120,16 @@ test('admin: invitation link, password reset link, deactivate', async ({ browser
   await expect(log.getByText('Link zum Zurücksetzen erstellt')).toBeVisible();
 });
 
-test('delete a group after typing its name', async ({ page, request }) => {
-  const { group } = await createGroupWithCar(request);
-  await page.goto(`/g/${group.id}/group`);
-  const zone = page.locator('details', { has: page.getByRole('heading', { name: 'Gruppe löschen' }) });
-  await zone.getByText('Gruppe löschen').click();
-  const submit = zone.getByRole('button', { name: 'Gruppe endgültig löschen' });
+test('delete a household after typing its name', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  await page.goto(`/g/${group.id}/household`);
+  const zone = page.locator('details', { has: page.getByRole('heading', { name: 'Haushalt löschen' }) });
+  await zone.getByText('Haushalt löschen').click();
+  const submit = zone.getByRole('button', { name: 'Haushalt endgültig löschen' });
   await expect(submit).toBeDisabled();
   await zone.getByLabel(/Zur Bestätigung den Namen eingeben/).fill(group.name);
   await submit.click();
-  await expect(page.getByText('Gruppe gelöscht')).toBeVisible();
+  await expect(page.getByText('Haushalt gelöscht')).toBeVisible();
   expect((await request.get(`/api/v1/groups/${group.id}`)).status()).toBe(404);
 });
 

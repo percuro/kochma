@@ -11,7 +11,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'fahrma', {
+    self.registration.showNotification(data.title || 'kochma', {
       body: data.body || '',
       tag: data.tag || undefined,
       icon: '/icon-192.png',

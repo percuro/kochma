@@ -1,12 +1,12 @@
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
-import { anonymousPage, createGroupWithCar, groupInvite, joinByInvite, OTHER_PASSWORD, uniqueUsername } from './helpers';
+import { anonymousPage, createHousehold, groupInvite, joinByInvite, OTHER_PASSWORD, uniqueUsername } from './helpers';
 
 /** Set by CI (and local runs) when Dex runs next to the instance; see e2e/oidc/dex.yaml. */
 const OIDC = process.env.E2E_OIDC === '1';
 const ADMIN_PASSWORD = process.env.E2E_PASSWORD ?? 'e2e-password-123';
 const DEX_PASSWORD = 'password';
 
-/** Log in on Dex's own page; the browser then returns to fahrma. */
+/** Log in on Dex's own page; the browser then returns to kochma. */
 async function dexLogin(page: Page, email: string) {
   await page.locator('#login').fill(email);
   await page.locator('#password').fill(DEX_PASSWORD);
@@ -33,7 +33,7 @@ function signInSection(page: Page) {
 }
 
 async function joinWithDex(browser: Browser, request: APIRequestContext, email: string) {
-  const { group } = await createGroupWithCar(request);
+  const { group } = await createHousehold(request);
   const invite = await groupInvite(request, group.id);
   const { context, page } = await anonymousPage(browser);
   const username = uniqueUsername();
@@ -111,7 +111,7 @@ test.describe('login through OIDC (Dex)', () => {
     await context.close();
   });
   test('a linked account removes its password and then needs the provider', async ({ browser, request }) => {
-    const { group } = await createGroupWithCar(request);
+    const { group } = await createHousehold(request);
     const { context, page, username } = await joinByInvite(browser, request, group.id, 'Ben');
     await page.goto('/profile');
     const section = signInSection(page);

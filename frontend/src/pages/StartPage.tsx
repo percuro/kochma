@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, errorText } from '../lib/api';
 import type { Group } from '../lib/types';
@@ -21,7 +21,6 @@ export function StartPage() {
       <h1>{t.start.welcome}</h1>
       <p>{t.start.intro}</p>
       <CreateGroup />
-      <p><Link to="/import">{t.start.importGroup}</Link></p>
     </>
   );
 }
@@ -34,8 +33,8 @@ export function CreateGroup() {
   const create = useMutation({
     mutationFn: () => apiFetch<Group>('/v1/groups', { method: 'POST', body: JSON.stringify({ name }) }),
     onSuccess: (group) => {
-      // Navigate first, then reload "me"; otherwise the start page redirects to the overview first
-      navigate(`/g/${group.id}/group`);
+      // Navigate first, then reload "me"; otherwise the start page redirects to the household first
+      navigate(`/g/${group.id}/household`);
       void queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
   });

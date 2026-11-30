@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, errorText } from '../lib/api';
 import type { Me } from '../lib/types';
 import { ME_KEY } from '../hooks/useMe';
-import { useDrafts } from '../hooks/useDrafts';
 import { useSession } from '../hooks/useSession';
 import { APP_NAME } from '../app/brand';
 import { useFeedback } from '../components/feedback-context';
@@ -40,10 +39,13 @@ export function ProfilePage() {
       <ProfileForm me={me} />
       {me.groups.length > 0 && (
         <section>
-          <h2>{t.nav.switchGroup}</h2>
+          <h2>{t.profile.households}</h2>
           <ul className="list card">
             {me.groups.map((g) => (
-              <li key={g.id}><Link className="row" to={`/g/${g.id}`}><span className="main title">{g.name}</span></Link></li>
+              <li key={g.id} className="row">
+                <Link className="main title" to={`/g/${g.id}`}>{g.name}</Link>
+                <Link className="button small" to={`/g/${g.id}/household`}>{t.profile.manageHousehold}</Link>
+              </li>
             ))}
           </ul>
         </section>
@@ -51,7 +53,6 @@ export function ProfilePage() {
       <details className="mt-1">
         <summary className="link-button">{t.start.createAnother}</summary>
         <CreateGroup />
-        <p><Link to="/import">{t.start.importGroup}</Link></p>
       </details>
       {me.role === 'admin' && (
         <p><Link className="button" to="/admin">{t.nav.admin}</Link></p>
@@ -123,16 +124,14 @@ function Logout() {
   const logout = useMutation({
     mutationFn: () => apiFetch<void>('/v1/auth/logout', { method: 'POST' }),
     onSuccess: () => {
-      window.dispatchEvent(new Event('carshare:logout'));
+      window.dispatchEvent(new Event('kochma:logout'));
       queryClient.clear();
       queryClient.setQueryData(ME_KEY, null);
       navigate('/');
     },
   });
-  const drafts = useDrafts();
   const onLogout = async () => {
-    const question = drafts.length > 0 ? t.offline.logoutWithDrafts(drafts.length) : t.auth.confirmLogout;
-    if (await confirm(question, { confirmLabel: t.auth.logout, danger: drafts.length > 0 })) logout.mutate();
+    if (await confirm(t.auth.confirmLogout, { confirmLabel: t.auth.logout })) logout.mutate();
   };
   return (
     <div className="button-row">

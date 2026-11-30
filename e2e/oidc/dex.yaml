@@ -15,9 +15,9 @@ oauth2:
 enablePasswordDB: true
 
 staticClients:
-  - id: fahrma
-    name: fahrma
-    secret: fahrma-e2e-secret
+  - id: kochma
+    name: kochma
+    secret: kochma-e2e-secret
     redirectURIs:
       - http://localhost:8000/api/v1/auth/oidc/callback
 
