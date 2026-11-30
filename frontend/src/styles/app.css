@@ -235,3 +235,27 @@ article > .card { margin-top: var(--space-5); }
   border-radius: var(--radius-m); background: #000;
 }
 @media (max-width: 30rem) { .hide-narrow { display: none; } }
+
+/* ---------- Ratings: five stars as radio buttons ---------- */
+.stars { border: 0; margin: var(--space-3) 0; padding: 0; min-width: 0; }
+.stars legend { padding: 0; }
+.stars-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.star {
+  position: relative; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap);
+  border-radius: var(--radius-s); color: var(--accent); cursor: pointer;
+}
+.star input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.star:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.star svg { width: 1.75rem; height: 1.75rem; }
+.stars-row .button { margin-left: var(--space-2); }
+.rating { white-space: nowrap; color: var(--muted); }
+
+/* ---------- Plan: dragging an entry to another day (mouse only) ---------- */
+.plan-week .entry[draggable='true'] { cursor: grab; }
+.plan-week .row.drop-target { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+.drop-hint { font-weight: 600; color: var(--on-accent-soft); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) { .plan-week .row { transition: background-color 0.1s var(--ease); } }
+
+/* ---------- Keys for other apps: the new key, shown once ---------- */
+.key-box { background: var(--ok-bg); color: var(--ok-text); flex-direction: column; align-items: stretch; gap: var(--space-2); }
+.key-box input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-sm); }

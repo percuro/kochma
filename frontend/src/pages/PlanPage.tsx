@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type DragEvent, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
@@ -74,6 +74,69 @@ export function PlanPage() {
   );
 }
 
+const DRAG_TYPE = 'application/x-plan-entry';
+
+/** Moving entries to another day with the mouse: only with a fine pointer, and only online. */
+function useDragToDay(data: PlanWeek, online: boolean, locale: string) {
+  const p = useT().plan;
+  const write = usePlanWrite();
+  const { toast } = useFeedback();
+  const fine = useMemo(() => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches, []);
+  const [dragged, setDragged] = useState<PlanEntry | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
+  const enabled = fine && online;
+
+  const end = () => {
+    setDragged(null);
+    setTarget(null);
+  };
+  const move = async (entry: PlanEntry, day: string) => {
+    end();
+    if (entry.day === day) return;
+    try {
+      await write(`/plan/entries/${entry.id}`, 'PATCH', { day, slot_id: entry.slot_id, version: entry.version });
+      toast(p.movedTo(entry.title ?? '', weekdayLong(day, locale)));
+    } catch (failure) {
+      toast(errorText(failure));
+    }
+  };
+  return {
+    enabled,
+    dragged,
+    target,
+    /** On an entry: it can be picked up */
+    source: (entry: PlanEntry) =>
+      enabled
+        ? {
+            draggable: true,
+            onDragStart: (event: DragEvent) => {
+              event.dataTransfer.setData(DRAG_TYPE, String(entry.id));
+              event.dataTransfer.effectAllowed = 'move';
+              setDragged(entry);
+            },
+            onDragEnd: end,
+          }
+        : {},
+    /** On a day: an entry can be put there */
+    zone: (day: string) =>
+      enabled && dragged
+        ? {
+            onDragOver: (event: DragEvent) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = 'move';
+              if (target !== day) setTarget(day);
+            },
+            onDrop: (event: DragEvent) => {
+              event.preventDefault();
+              const id = Number(event.dataTransfer.getData(DRAG_TYPE));
+              const entry = data.entries.find((item) => item.id === id) ?? dragged;
+              void move(entry, day);
+            },
+          }
+        : {},
+  };
+}
+
 function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
   data: PlanWeek;
   locale: string;
@@ -89,6 +152,11 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
   const today = thisWeek ? nextToday(data.entries, data.today) : null;
   const shopFrom = thisWeek ? data.today : data.start;
   const firstSlot = data.slots[0]?.id ?? null;
+  const drag = useDragToDay(data, online, locale);
+  // The day an entry is dragged over: marked by a frame and a word, not by colour alone
+  const dropHere = (day: string) =>
+    drag.dragged && drag.target === day && drag.dragged.day !== day ? <span className="drop-hint" aria-hidden="true">{p.dropHere}</span> : null;
+  const zoneClass = (base: string, day: string) => (drag.dragged && drag.target === day && drag.dragged.day !== day ? `${base} drop-target` : base);
 
   return (
     <>
@@ -116,20 +184,22 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
                 <button type="button" className="icon-button small" disabled={!online} onClick={() => onAdd(day, firstSlot)}
                   aria-label={p.planDay(`${weekdayLong(day, locale)}, ${dayOfMonth(day)}.`)}><PlusIcon /></button>
               );
-              const rowClass = day === data.today ? 'row today' : 'row';
+              const rowClass = zoneClass(day === data.today ? 'row today' : 'row', day);
               if (!own.length) {
                 return (
-                  <li key={day} className={rowClass}>
+                  <li key={day} className={rowClass} {...drag.zone(day)}>
                     {label}
                     <span className="main free"><span className="sr-only">{weekdayLong(day, locale)}: </span>{p.nothingPlanned}</span>
+                    {dropHere(day)}
                     {plus}
                   </li>
                 );
               }
               return own.map((entry, index) => (
-                <li key={entry.id} className={rowClass}>
+                <li key={entry.id} className={rowClass} {...drag.zone(day)}>
                   {index === 0 ? label : <span className="day" aria-hidden="true" />}
-                  <EntryRow entry={entry} slots={data.slots} locale={locale} onOpen={() => onEntry(entry)} />
+                  <EntryRow entry={entry} slots={data.slots} locale={locale} onOpen={() => onEntry(entry)} drag={drag.source(entry)} />
+                  {index === own.length - 1 && dropHere(day)}
                   {index === own.length - 1 && plus}
                 </li>
               ));
@@ -142,7 +212,14 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
   );
 }
 
-function EntryRow({ entry, slots, locale, onOpen }: { entry: PlanEntry; slots: MealSlot[]; locale: string; onOpen: () => void }) {
+function EntryRow({ entry, slots, locale, onOpen, drag = {} }: {
+  entry: PlanEntry;
+  slots: MealSlot[];
+  locale: string;
+  onOpen: () => void;
+  /** Mouse only: the entry can be dragged to another day (the sheet does the same for everyone) */
+  drag?: object;
+}) {
   const t = useT();
   const p = t.plan;
   const format = useFormat();
@@ -156,7 +233,7 @@ function EntryRow({ entry, slots, locale, onOpen }: { entry: PlanEntry; slots: M
   ].filter(Boolean);
   return (
     <>
-      <button type="button" className={entry.kind === 'note' ? 'main entry free' : 'main entry'} onClick={onOpen}>
+      <button type="button" className={entry.kind === 'note' ? 'main entry free' : 'main entry'} onClick={onOpen} {...drag}>
         <span className="title">{entry.title}</span>
         <span className="meta"><span className="sr-only">{meta[0]} · </span>{meta.slice(1).join(' · ')}</span>
       </button>

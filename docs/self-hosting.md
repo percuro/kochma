@@ -97,7 +97,7 @@ docker compose up -d
 docker compose logs --tail=50 app
 ```
 
-Database migrations run automatically when the container starts. The image tag `:0` follows all 0.x releases; pin a specific version (e.g. `:0.1.0`) if you prefer to update deliberately. Read the [changelog](../CHANGELOG.md) before updating.
+Database migrations run automatically when the container starts. The image tag `:0` follows all 0.x releases; pin a specific version (e.g. `:0.1.0`) if you prefer to update deliberately. Read the [changelog](../CHANGELOG.md) before updating. Every release is tested as an update from the first release (0.1) and from the one before it, with data: nothing is lost and everything still works (see [Development](development.md#upgrade-test)).
 
 Going back to an older release is only possible by restoring a backup.
 

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch, apiUrl, errorText } from '../lib/api';
-import type { DeletionPreview, DeviceSession, NotificationsState, NotifySettings } from '../lib/types';
+import type { ApiKey, ApiKeyCreated, DeletionPreview, DeviceSession, NotificationsState, NotifySettings } from '../lib/types';
 import { PushError, pushSupport, subscribe, unsubscribe } from '../lib/push';
 import { ME_KEY } from '../hooks/useMe';
 import { useFormat } from '../hooks/useFormat';
@@ -241,6 +241,137 @@ export function Devices() {
       {(revoke.isError || revokeOthers.isError) && (
         <p className="error" role="alert">{errorText(revoke.error ?? revokeOthers.error)}</p>
       )}
+    </section>
+  );
+}
+
+const KEYS = ['apiKeys'] as const;
+
+/** Keys for other apps (Home Assistant, a shortcut): one household, reading and/or the shopping list. */
+export function ApiKeys() {
+  const t = useT();
+  const k = t.apiKeys;
+  const f = useFormat();
+  const me = useSession();
+  const { confirm } = useFeedback();
+  const queryClient = useQueryClient();
+  const keys = useQuery({ queryKey: KEYS, queryFn: () => apiFetch<ApiKey[]>('/v1/account/tokens') });
+  const [label, setLabel] = useState('');
+  const [groupId, setGroupId] = useState(me.groups[0]?.id ?? 0);
+  const [read, setRead] = useState(true);
+  const [shopping, setShopping] = useState(true);
+  const [expiry, setExpiry] = useState('');
+  const [created, setCreated] = useState<ApiKeyCreated | null>(null);
+  const [copied, setCopied] = useState(false);
+  const create = useMutation({
+    mutationFn: () =>
+      apiFetch<ApiKeyCreated>('/v1/account/tokens', {
+        method: 'POST',
+        body: JSON.stringify({
+          label: label.trim(),
+          group_id: groupId,
+          scopes: [read && 'read', shopping && 'shopping'].filter(Boolean),
+          expires_in_days: expiry ? Number(expiry) : null,
+        }),
+      }),
+    onSuccess: (key) => {
+      setCreated(key);
+      setCopied(false);
+      setLabel('');
+      void queryClient.invalidateQueries({ queryKey: KEYS });
+    },
+  });
+  const revoke = useMutation({
+    mutationFn: (id: number) => apiFetch<void>(`/v1/account/tokens/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: KEYS }),
+  });
+  if (me.groups.length === 0) return null;
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (label.trim() && (read || shopping)) create.mutate();
+  };
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      // Not allowed: the field stays selectable
+    }
+  };
+  const ask = async (key: ApiKey) => {
+    if (await confirm(k.revokeConfirm(key.label), { confirmLabel: k.revoke, danger: true })) revoke.mutate(key.id);
+  };
+  const active = keys.data?.filter((key) => !key.revoked_at) ?? [];
+  const state = queryState([keys], !!keys.data);
+
+  return (
+    <section className="card" aria-labelledby="api-keys">
+      <h2 id="api-keys" className="mt-0">{k.title}</h2>
+      <p className="subtle">{k.intro}</p>
+      {created && (
+        <div className="notice key-box" role="status">
+          <p className="m-0"><strong>{k.createdTitle(created.label)}</strong> {k.onlyNow}</p>
+          <input readOnly value={created.token} onFocus={(e) => e.target.select()} aria-label={k.theKey} className="mono" spellCheck={false} />
+          <div className="button-row mt-0">
+            <button type="button" className="button primary" onClick={() => void copy(created.token)}>{copied ? k.copied : k.copy}</button>
+            <button type="button" className="button" onClick={() => setCreated(null)}>{t.common.close}</button>
+          </div>
+        </div>
+      )}
+      {state ?? (active.length > 0 && (
+        <ul className="list">
+          {active.map((key) => (
+            <li key={key.id} className="row wrap">
+              <span className="main">
+                <span className="title">{key.label}</span>
+                <span className="meta">
+                  {[
+                    me.groups.length > 1 && key.group_name,
+                    key.scopes.map((scope) => k.scopes[scope]).join(', '),
+                    key.last_used_at ? k.lastUsed(f.date(key.last_used_at)) : k.neverUsed,
+                    key.expires_at && k.expires(f.date(key.expires_at)),
+                  ].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <button type="button" className="button small" onClick={() => void ask(key)} disabled={revoke.isPending}>{k.revoke}</button>
+            </li>
+          ))}
+        </ul>
+      ))}
+      <details>
+        <summary className="link-button">{k.add}</summary>
+        <form className="form" onSubmit={submit}>
+          <label className="field">
+            <span>{k.label}</span>
+            <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} required placeholder={k.labelHint} />
+          </label>
+          {me.groups.length > 1 && (
+            <label className="field">
+              <span>{k.household}</span>
+              <select value={groupId} onChange={(e) => setGroupId(Number(e.target.value))}>
+                {me.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            </label>
+          )}
+          <fieldset className="plain">
+            <legend>{k.may}</legend>
+            <label className="check"><input type="checkbox" checked={read} onChange={(e) => setRead(e.target.checked)} />{k.scopeHints.read}</label>
+            <label className="check"><input type="checkbox" checked={shopping} onChange={(e) => setShopping(e.target.checked)} />{k.scopeHints.shopping}</label>
+          </fieldset>
+          <label className="field">
+            <span>{k.validity}</span>
+            <select value={expiry} onChange={(e) => setExpiry(e.target.value)}>
+              <option value="">{k.untilRevoked}</option>
+              {[30, 90, 365].map((days) => <option key={days} value={days}>{k.days(days)}</option>)}
+            </select>
+          </label>
+          {!read && !shopping && <p className="error" role="alert">{k.chooseOne}</p>}
+          <div className="button-row mt-0">
+            <button type="submit" className="button primary" disabled={create.isPending || !label.trim() || (!read && !shopping)}>{k.create}</button>
+          </div>
+        </form>
+      </details>
+      {(create.isError || revoke.isError) && <p className="error" role="alert">{errorText(create.error ?? revoke.error)}</p>}
     </section>
   );
 }

@@ -6,8 +6,8 @@ import { gzipSync } from 'node:zlib';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
 // What index.html loads at once: the entry chunk and the chunks it imports statically
-// 0.12: 494 kB, before the pages were split 591 kB
-const START_LIMIT_KB = 520;
+// 0.5: 512 kB; 0.6: 426 kB with only the language shown and the pantry as a page of its own
+const START_LIMIT_KB = 470;
 // Vite's own warning limit; no chunk may come near it again
 const CHUNK_LIMIT_KB = 400;
 

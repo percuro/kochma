@@ -4,7 +4,7 @@
 
 A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a shopping list and a pantry that know about each other. Plan the week from your recipes, get a shopping list that leaves out what is already there, tick things off in the shop without a connection, and let cooking take from the pantry what the recipe used.
 
-> Status: **in development.** Recipes, the meal plan, the shopping list, the pantry, reminders and barcodes work; see the roadmap for what follows.
+> Status: **beta.** Recipes, the meal plan, the shopping list, the pantry, reminders and barcodes work, and updates are tested from the first release; see the roadmap for what follows.
 
 ## What is there
 
@@ -12,13 +12,14 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - **Import from a web address:** paste the address of a recipe page, read the result through, save. The server reads the page itself; no outside service is involved.
 - **Import from other recipe apps:** the export of Paprika, Nextcloud Cookbook, Mealie or Tandoor, read on your device, with photos. See [docs/importing.md](docs/importing.md).
 - **Import from a photo or a text** (optional, with your own key for the Anthropic API): photograph a cookbook page or a handwritten card, add screenshots of a post or paste its caption, and a model fills in the form for you to check. It transcribes instead of guessing and says what it could not read. Without a key this part is hidden and nothing leaves your server.
-- **Cooking mode:** one step at a time in large type, the screen stays on, times in the text become timers, ingredients for the portions you cook to tick off.
+- **Cooking mode:** one step at a time in large type, the screen stays on, times in the text become timers, ingredients for the portions you cook to tick off. At the end, say how it was: everyone rates for themselves, and the list finds what the household likes.
 - **Photos**, stored as files next to the database, without the position data a phone puts into them.
 - **A shopping list for the whole household:** sorted by the aisles of your shop, amounts of the same thing added up, filled from recipes with a tap. It keeps working without a connection and catches up afterwards; what someone else ticks appears within seconds; a line changed on two devices is never overwritten silently.
 - **A pantry that counts exactly:** what is there, where and until when, in exact amounts. Put the shopping away with a tap, let cooking book out what the recipe used, take stock per shelf, undo any step. Below its minimum a product goes on the shopping list by itself, and each ingredient of a recipe says whether it is there. Works without a connection like the list. Scan a barcode to book a pack in: each code is taught once, with a suggestion from Open Food Facts. See [docs/pantry.md](docs/pantry.md).
-- **A meal plan that knows the pantry:** a week of recipes, leftovers and free entries in your own meals of the day. Each planned recipe says what is missing; "what can I cook?" ranks recipes by what is there and uses up what runs out soon; one button puts what the chosen days need on the list, minus the pantry and what is listed already. Cooking from the plan keeps the leftovers to plan for another day. See [docs/meal-plan.md](docs/meal-plan.md).
+- **A meal plan that knows the pantry:** a week of recipes, leftovers and free entries in your own meals of the day, moved by dragging or from a sheet. Each planned recipe says what is missing; "what can I cook?" ranks recipes by what is there and uses up what runs out soon; one button puts what the chosen days need on the list, minus the pantry and what is listed already. Cooking from the plan keeps the leftovers to plan for another day. See [docs/meal-plan.md](docs/meal-plan.md).
 - **Reminders on your phone** (optional, per person): in the morning what runs out, in the evening what to thaw, soak or still buy for tomorrow.
-- **Households with roles:** every person has their own login; admins invite others with a one-time link. A person can be in several households.
+- **Households with roles:** every person has their own login; admins invite others with a one-time link. A person can be in several households. A household moves to another instance with its export.
+- **Keys for other apps:** Home Assistant shows what is for dinner, a shortcut puts milk on the list; a key can read and write the list, nothing else. See [docs/api.md](docs/api.md).
 - **Login through your own provider** (optional): Authelia, Authentik, Pocket ID, Keycloak or any other OpenID Connect provider, next to passwords or instead of them. See [docs/oidc.md](docs/oidc.md).
 - **Optional e-mail:** forgot password, confirmed addresses, invitations by mail. Without it, everything works with links.
 - **Your data stays yours:** see and log out your devices, download what is stored about your account, or delete it.
@@ -28,7 +29,7 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 
 ## Roadmap
 
-- **0.6** beta hardening, **1.0** stable API and export formats
+- **1.0** stable API and export formats, a demo instance, checks with screen readers
 
 ## Documentation
 
@@ -36,7 +37,8 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - [Configuration](docs/configuration.md): all environment variables
 - [The pantry](docs/pantry.md): how it counts and books
 - [The meal plan](docs/meal-plan.md): the week, what can be cooked, shopping for the plan, leftovers
-- [Importing recipes](docs/importing.md): from a web address, a photo, a text or another recipe app
+- [Importing recipes](docs/importing.md): from a web address, a photo, a text or another recipe app, and a whole household from another instance
+- [Keys for other apps](docs/api.md): Home Assistant, iPhone shortcuts
 - [Login through your own provider](docs/oidc.md)
 - [Development](docs/development.md): running and testing from source
 - [Design notes](docs/design.md): why it works the way it does

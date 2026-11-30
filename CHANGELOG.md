@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0-rc.1 (2026-12-01)
+
+Beta: tested updates, faster lists, keys for other apps, ratings, dragging in the plan, moving a household.
+
+- **Keys for other apps:** in the profile, a key for one household that may read it and/or write its shopping list, for Home Assistant or an iPhone shortcut ("put milk on the list") without a login. Shown once, stored as a hash, revocable, optionally expiring; nothing else is reachable with it. `GET …/today` gives today's meals, the open list and what runs out today or tomorrow in one small answer. See [docs/api.md](docs/api.md).
+- **Ratings per person:** one to five stars on the recipe and at the end of cooking (also without a connection), everyone's stars and their mean on the recipe, the mean in the list, the filter "well rated". "What can I cook?" puts the better liked first among equals.
+- **Dragging in the plan:** with a mouse, an entry is dragged to another day; the drop is marked by a frame and a word and announced. The sheet does the same by keyboard and touch.
+- **Moving a household:** a household's export (and its photos.zip) becomes a new household on another instance, with the importing person as admin. Ratings stay behind. See [docs/importing.md](docs/importing.md). The export holds a few more details for this (unit keys, leftovers, the journal's entries); files of 0.5 still import.
+- **Updates are tested** from the first release and from the previous one, with data, in a container (`e2e/upgrade/`), and the migrations alone with a household of 0.1 in the unit tests.
+- **Faster** with 400 recipes and a full pantry (median on the same machine, `backend/tests/bench.py`): the recipe list 150 → 14 ms (read as plain rows), a recipe 30 → 9 ms and "what can I cook?" 241 → 89 ms (the pantry counted once and only for what is needed), the week 59 → 31 ms, the pantry 46 → 23 ms. SQLite waits less for the disk (`synchronous=NORMAL` with WAL). The app starts with about 85 kB less code: only the language it shows, and the pantry as a page of its own. Pages switched within 15 seconds do not ask the server again.
+- **Accessibility:** arrow keys move between the steps of cooking; the sheets, the end of cooking, putting away, sharing and the page of an unknown household are checked by axe in both schemes.
+- New tables `recipe_ratings` and `api_tokens` (migrations `0006`, `0007`).
+
 ## 0.5.0-rc.2 (2026-11-30)
 
 - A barcode Open Food Facts does not know now says so ("Open Food Facts does not know this code") instead of "could not be reached": its API answers an unknown code with 404, which the lookup took for a failure. Checked against the real service.

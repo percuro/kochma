@@ -8,7 +8,7 @@
  * (stocktaking) carries the version it was made on: if someone booked the product in between,
  * the server refuses and the count stays here with its error, to be made again or discarded.
  * A question the server asks ("how much is one pack?") also keeps the booking here until it is
- * answered.
+ * answered. The stars given at the end of cooking travel the same way, after the cooking itself.
  */
 import { ApiError, apiRequest } from './api';
 import { add, parseFraction, subtract, toAmount, ZERO, compare } from './fraction';
@@ -55,7 +55,9 @@ export type PantryAction =
   | { kind: 'count'; product_id: number; version: number; amount?: Amount; unit_id?: number | null; present?: boolean; location_id?: number | null; per_unit?: Amount }
   | { kind: 'putAway'; lines: PutAwayLine[] }
   | { kind: 'cooked'; recipe_id: number; servings: number; used: UsedLine[]; leftovers?: { servings: number } | null; plan_entry_id?: number | null }
-  | { kind: 'undo'; batch: number };
+  | { kind: 'undo'; batch: number }
+  /** The own rating of a recipe; null takes it back */
+  | { kind: 'rate'; recipe_id: number; stars: number | null };
 
 export type QueuedBooking = Queued<PantryAction>;
 
@@ -65,7 +67,14 @@ const outbox = createOutbox<PantryAction>(PANTRY_QUEUE_KEY);
 
 export const allBookings = (): QueuedBooking[] => outbox.all();
 export const subscribeBookings = (listener: () => void) => outbox.subscribe(listener);
-export const queueBooking = (userId: number, groupId: number, action: PantryAction) => outbox.add(userId, groupId, action);
+export function queueBooking(userId: number, groupId: number, action: PantryAction) {
+  // A rating that waits is replaced by a newer one of the same recipe
+  const replaces =
+    action.kind === 'rate'
+      ? (waiting: QueuedBooking) => waiting.action.kind === 'rate' && waiting.action.recipe_id === action.recipe_id && !waiting.error
+      : undefined;
+  return outbox.add(userId, groupId, action, replaces);
+}
 export const removeBooking = (id: string) => outbox.remove(id);
 export const clearBookings = () => outbox.clear();
 export const bookingError = (queued: QueuedBooking) => queuedError(queued);
@@ -112,6 +121,10 @@ async function send(queued: QueuedBooking): Promise<BookingOutcome> {
         return { action, booked: await post(`/pantry/entries/${action.entry_id}`, without(action, 'kind', 'entry_id', 'product_id'), 'PATCH') };
       case 'cooked':
         return { action, booked: await post(`/recipes/${action.recipe_id}/cooked`, without(action, 'kind', 'recipe_id')) };
+      case 'rate':
+        if (action.stars === null) await post(`/recipes/${action.recipe_id}/rating`, {}, 'DELETE');
+        else await post(`/recipes/${action.recipe_id}/rating`, { stars: action.stars }, 'PUT');
+        return { action, booked: null };
     }
   } catch (error) {
     // The entry is gone already (used up elsewhere): moving or opening it has nothing left to do
@@ -163,6 +176,15 @@ export function applyBookings(pantry: Pantry, waiting: QueuedBooking[]): Pantry 
     });
   }
   return { ...pantry, products };
+}
+
+/** The own stars of a recipe as the person sees them: a rating that still waits wins. */
+export function waitingRating(waiting: QueuedBooking[], recipeId: number): number | null | undefined {
+  let stars: number | null | undefined;
+  for (const queued of waiting) {
+    if (!queued.error && queued.action.kind === 'rate' && queued.action.recipe_id === recipeId) stars = queued.action.stars;
+  }
+  return stars;
 }
 
 /** For tests */

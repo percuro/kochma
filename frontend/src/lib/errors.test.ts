@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadMessages } from '../i18n';
 import { describeError, isErrorDetail } from './errors';
 import { createFormat } from './format';
 
@@ -6,6 +7,10 @@ import { createFormat } from './format';
 const de = createFormat('de');
 
 describe('describeError', () => {
+  beforeAll(async () => {
+    await loadMessages('en');
+  });
+
   it('translates known codes with their parameters', () => {
     const detail = { code: 'limit_reached', params: { limit: 'members_per_group', max: 5 }, message: 'Limit reached: at most 5' };
     expect(describeError(detail, de)).toBe('Limit reached: a household can have at most 5 members here.');

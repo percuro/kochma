@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClockIcon, PlusIcon, PotIcon, SearchIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
+import { RatingBadge } from '../components/StarRating';
+import { useFormat } from '../hooks/useFormat';
+import { intlLocale } from '../lib/format';
 import { useGroup, useGroupId } from '../hooks/useGroupData';
 import { useRecipes } from '../hooks/useKitchen';
 import { useCookSuggestions } from '../hooks/usePlan';
@@ -10,6 +13,8 @@ import { photoUrl, totalMinutes } from '../lib/recipes';
 import type { RecipeSummary } from '../lib/types';
 
 const QUICK_MINUTES = 30;
+// "Liked": a mean of at least four stars
+const LIKED_STARS = 4;
 const LONG_AGO_DAYS = 30;
 const TAG_CHIPS = 8;
 
@@ -50,9 +55,12 @@ export function RecipesPage() {
         if (filter === 'quick') return (totalMinutes(recipe) ?? Infinity) <= QUICK_MINUTES;
         if (filter === 'longAgo') return !recipe.last_cooked_on || !today || daysBetween(recipe.last_cooked_on, today) > LONG_AGO_DAYS;
         if (filter === 'cookable') return !!covers.get(recipe.id)?.all_there;
+        if (filter === 'liked') return (recipe.rating ?? 0) >= LIKED_STARS;
         return recipe.tags.includes(filter.slice(4));
       });
     });
+    // Liked: the best first
+    if (filters.includes('liked') && !filters.includes('cookable')) return found.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
     if (!filters.includes('cookable')) return found;
     // What uses up food that runs out soon comes first
     return found.sort((a, b) => (covers.get(a.id)?.rank ?? 0) - (covers.get(b.id)?.rank ?? 0));
@@ -88,6 +96,7 @@ export function RecipesPage() {
             {suggestions.data && chip('cookable', r.cookable)}
             {chip('quick', r.quick)}
             {chip('longAgo', r.longAgo)}
+            {all!.some((recipe) => recipe.rating !== null) && chip('liked', r.liked)}
             {tags.map((tag) => chip(`tag:${tag}`, tag))}
           </div>
           {shown.length === 0 ? <p className="empty">{r.noMatch}</p> : (
@@ -106,6 +115,7 @@ export function RecipesPage() {
 
 function RecipeRow({ recipe, gid, lacking }: { recipe: RecipeSummary; gid: number; lacking: number }) {
   const r = useT().recipes;
+  const locale = intlLocale(useFormat().lang);
   const minutes = totalMinutes(recipe);
   return (
     <li>
@@ -119,6 +129,7 @@ function RecipeRow({ recipe, gid, lacking }: { recipe: RecipeSummary; gid: numbe
             {minutes !== null && <><ClockIcon /> {r.minutes(minutes)}</>}
             {minutes !== null && recipe.tags.length > 0 && ' · '}
             {recipe.tags.slice(0, 3).join(', ')}
+            {recipe.rating !== null && <>{(minutes !== null || recipe.tags.length > 0) && ' · '}<RatingBadge rating={recipe.rating} locale={locale} /></>}
           </span>
         </span>
         {lacking > 0 && <span className="badge warn">{r.lacking(lacking)}</span>}

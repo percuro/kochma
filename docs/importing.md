@@ -22,3 +22,14 @@ Choose the export file of the other app. It is read **on your device**; only the
 | **Tandoor** | *Export* → format *Default*: a zip with one zip per recipe | title, description, portions, working and waiting time, ingredients with their headers, steps, keywords as tags, photo |
 
 What the app has no field for is left out: ratings, nutrition, comments, the other app's units and food database. A recipe longer than the app takes (more than 200 ingredients, 100 steps, 20 tags, or a very long text) is shortened and marked so in the list. A file of another kind is refused with a message, and recipes in an export that cannot be read are counted, not guessed at.
+
+## A household from another instance
+
+To move a household (to your own server, or from a friend's instance to yours), download its export there under **Household → Export**: the data as `.json` and, if it has photos, `photos.zip`. On the new instance, under **New household** (on the start page, or **Create another household** in the profile), choose **Take over a household from an export** and pick the `.json` file. The app shows what it holds; add `photos.zip` if you have it, then **Create household**.
+
+- The household is new, with you as its admin. Bring the others in with a link afterwards; their old accounts are not part of the file.
+- Recipes, products and units, barcodes, the pantry with its journal, the shopping list, the meals and the plan come along. What someone did (cooked, booked, put on the list) is kept under your name.
+- Ratings stay behind: they belong to the people who gave them, not to the household.
+- The photos are read on your device and uploaded one by one, so a big archive is no problem; a broken connection does not add a photo twice. Photos cannot be added later through the import; add them to the recipes by hand if you skipped them.
+- Files of 0.5 and later can be imported. A file that refers to something it does not contain is refused, and nothing is created.
+

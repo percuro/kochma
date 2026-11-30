@@ -291,6 +291,33 @@ export interface RecipeSummary {
   last_cooked_on: string | null;
   cooked_count: number;
   created_at: string;
+  /** The household's mean (one decimal), how many rated, and the own stars */
+  rating: number | null;
+  rating_count: number;
+  my_rating: number | null;
+}
+
+export interface ApiKey {
+  id: number;
+  label: string;
+  group_id: number;
+  group_name: string;
+  scopes: ('read' | 'shopping')[];
+  created_at: string;
+  last_used_at: string | null;
+  expires_at: string | null;
+  revoked_at: string | null;
+}
+
+export interface ApiKeyCreated extends ApiKey {
+  /** Shown once */
+  token: string;
+}
+
+export interface Rating {
+  user_id: number;
+  name: string;
+  stars: number;
 }
 
 export interface Recipe extends RecipeSummary {
@@ -305,6 +332,8 @@ export interface Recipe extends RecipeSummary {
   version: number;
   created_by: number;
   updated_at: string;
+  /** Every rating, the highest first */
+  ratings: Rating[];
 }
 
 export interface IngredientLine {

@@ -20,6 +20,8 @@ staticClients:
     secret: app-e2e-secret
     redirectURIs:
       - http://localhost:8000/api/v1/auth/oidc/callback
+      # e2e/local.sh with PORT=8010, when 8000 is taken on the machine
+      - http://localhost:8010/api/v1/auth/oidc/callback
 
 staticPasswords:
   - email: anna@example.org

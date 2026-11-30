@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useFeedback } from '../components/feedback-context';
 import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, MinusIcon, PlusIcon } from '../components/Icons';
+import { StarRating } from '../components/StarRating';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { useRecipe } from '../hooks/useKitchen';
@@ -127,6 +128,7 @@ function Cooking({ recipe }: { recipe: Recipe }) {
   const [index, setIndex] = useState(0);
   const [used, setUsed] = useState<Set<number>>(() => new Set());
   const [confirming, setConfirming] = useState(false);
+  const [stars, setStars] = useState<number | null>(null);
   const book = useBook();
   const { timers, now, start, remove } = useTimers();
   const heading = useRef<HTMLParagraphElement>(null);
@@ -141,6 +143,25 @@ function Cooking({ recipe }: { recipe: Recipe }) {
     requestAnimationFrame(() => heading.current?.focus());
   };
 
+  // Arrow keys move between the steps (a keyboard on the counter, a page turner), except while
+  // typing in a field or with a dialog open
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable], dialog')) return;
+      if (event.key === 'ArrowRight' && index < steps.length - 1) {
+        event.preventDefault();
+        go(index + 1);
+      } else if (event.key === 'ArrowLeft' && index > 0) {
+        event.preventDefault();
+        go(index - 1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   // Noting that it was cooked (and what it took from the pantry) waits on the device without a connection
   const finish = (used: UsedLine[]) => {
     book({
@@ -151,6 +172,7 @@ function Cooking({ recipe }: { recipe: Recipe }) {
       leftovers: leftovers > 0 ? { servings: leftovers } : null,
       plan_entry_id: planEntry,
     });
+    if (stars !== null) book({ kind: 'rate', recipe_id: recipe.id, stars });
     toast(c.enjoy);
     navigate(planEntry ? '../../../plan' : '..', { relative: 'path' });
   };
@@ -211,11 +233,13 @@ function Cooking({ recipe }: { recipe: Recipe }) {
       {confirming && (kept.length ? (
         <FromPantry recipe={recipe} servings={servings} locale={locale} onFinish={finish}>
           <Leftovers value={leftovers} onChange={setLeftovers} />
+          <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
         </FromPantry>
       ) : (
         <section className="card" aria-labelledby="finish">
           <h2 id="finish" className="mt-0">{c.done}</h2>
           <Leftovers value={leftovers} onChange={setLeftovers} />
+          <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
           <div className="button-row">
             <button type="button" className="button primary" onClick={() => finish([])}>{c.finish}</button>
           </div>

@@ -4,11 +4,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
 import { PlanRecipeSheet } from '../components/PlanRecipeSheet';
+import { StarRating } from '../components/StarRating';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useRecipe } from '../hooks/useKitchen';
 import { useOnline } from '../hooks/useOnline';
+import { useRating } from '../hooks/usePantry';
 import { useT } from '../i18n';
 import { ApiError, apiFetch, errorText } from '../lib/api';
 import { intlLocale } from '../lib/format';
@@ -70,6 +72,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
       {facts.length > 0 && <p className="facts">{minutes !== null && <ClockIcon />}{facts.join(' · ')}</p>}
       {recipe.description && <p className="lead">{recipe.description}</p>}
       {recipe.prep_ahead && <p className="notice">{r.prepAhead(recipe.prep_ahead)}</p>}
+      <Ratings recipe={recipe} locale={locale} />
 
       <div className="button-row">
         <Link className="button primary" to={`cook?servings=${servings}`}><PotIcon />{r.cook}</Link>
@@ -139,6 +142,26 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
         </p>
       )}
     </article>
+  );
+}
+
+/** The own stars, and everyone's in the household (with their mean once two or more rated). */
+function Ratings({ recipe, locale }: { recipe: Recipe; locale: string }) {
+  const r = useT().recipes;
+  const { mine, rate } = useRating(recipe);
+  const mean = recipe.rating !== null && recipe.rating_count > 1
+    ? recipe.rating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    : null;
+  return (
+    <div className="rating-box">
+      <StarRating value={mine} onChange={rate} label={r.yourRating} />
+      {recipe.ratings.length > 0 && (
+        <p className="subtle small m-0">
+          {mean && <>{r.ratingMean(mean, recipe.rating_count)} · </>}
+          {recipe.ratings.map((rating) => r.ratingBy(rating.name, rating.stars)).join(', ')}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -180,3 +180,23 @@ test('without a connection the week can be read', async ({ page, request, contex
   await expect(page.getByText('Ohne Verbindung siehst du den Plan')).toBeVisible();
   await context.setOffline(false);
 });
+
+test('drag an entry to another day with the mouse', async ({ page, request }, testInfo) => {
+  // Only with a fine pointer; on the phone the sheet moves entries (tested above)
+  test.skip(testInfo.project.name !== 'chromium', 'mouse only');
+  const { group } = await createHousehold(request);
+  const today = await todayOf(request, group.id);
+  const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
+  // A week in the future, so the card for today stays out of the way
+  const monday = addDays(today, 14 - weekday);
+  await plan(request, group.id, { day: monday, kind: 'note', note: 'Grillen bei Oma' });
+  await page.goto(`/g/${group.id}/plan?week=${monday}`);
+
+  const entry = page.getByRole('button', { name: /Grillen bei Oma/ });
+  const wednesday = page.locator('.plan-week li').filter({ hasText: 'Mittwoch:' });
+  await entry.dragTo(wednesday);
+  await expect(page.getByRole('status').filter({ hasText: 'Grillen bei Oma auf Mittwoch verschoben' })).toBeVisible();
+  await expect(page.locator('.plan-week li').filter({ hasText: 'Grillen bei Oma' })).toContainText('Mi');
+  const week = (await (await request.get(`/api/v1/groups/${group.id}/plan?week=${monday}`)).json()) as { entries: { day: string }[] };
+  expect(week.entries.map((item) => item.day)).toEqual([addDays(monday, 2)]);
+});

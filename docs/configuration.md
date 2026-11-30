@@ -114,7 +114,7 @@ iOS lists only native apps under "Share". A shortcut fills the gap; each person 
 
 The page takes whatever was shared: a link alone goes to the import from a web address (or, for a TikTok post, fetches its caption), a text with a link in it (how most apps share a post) keeps the link as the source and the text for the model. Without a key for the model, sharing still works for recipe sites.
 
-The shortcut opens the address in Safari, not in the app on the home screen: the two keep separate logins, so log in once in Safari as well. The draft opens in the household used last in Safari.
+The shortcut opens the address in Safari, not in the app on the home screen: the two keep separate logins, so log in once in Safari as well. The draft opens in the household used last in Safari. To put something on the shopping list from Siri without Safari, use a key for other apps ([docs/api.md](api.md#iphone-put-it-on-the-list)).
 
 ## Import from a web address
 

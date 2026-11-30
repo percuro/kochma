@@ -4,8 +4,12 @@ import { RouterProvider } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { registerSW } from 'virtual:pwa-register';
 import { router } from './app/router';
+import { loadChunk } from './app/lazy';
 import { queryClient } from './app/query-client';
 import { Language } from './i18n/Language';
+import { loadMessages, resolveLanguage } from './i18n';
+import { ME_KEY } from './hooks/useMe';
+import type { Me } from './lib/types';
 import { FeedbackProvider } from './components/Feedback';
 import { persistCache, restoreCache } from './lib/offline-cache';
 import './index.css';
@@ -20,14 +24,21 @@ window.addEventListener('app:apply-update', () => void updateServiceWorker(true)
 restoreCache(queryClient);
 persistCache(queryClient);
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <Language>
-        <FeedbackProvider>
-          <RouterProvider router={router} />
-        </FeedbackProvider>
-      </Language>
-    </QueryClientProvider>
-  </React.StrictMode>,
-);
+function render() {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <Language>
+          <FeedbackProvider>
+            <RouterProvider router={router} />
+          </FeedbackProvider>
+        </Language>
+      </QueryClientProvider>
+    </React.StrictMode>,
+  );
+}
+
+// The texts of the language the app starts in (the profile's, as far as the offline copy knows it)
+const language = resolveLanguage(queryClient.getQueryData<Me>(ME_KEY)?.locale);
+// (after an update the old chunk may be gone: loadChunk reloads once to get the new one)
+void loadChunk(() => loadMessages(language)).then(render);

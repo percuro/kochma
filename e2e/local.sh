@@ -3,7 +3,9 @@
 #
 #   e2e/local.sh                 both browsers
 #   e2e/local.sh chromium        one of them (chromium or webkit)
+#   e2e/local.sh all tests/api.spec.ts   only these tests (further arguments go to Playwright)
 #   ENGINE=docker e2e/local.sh   with Docker instead of Podman
+#   PORT=8010 e2e/local.sh       when port 8000 is taken (Dex knows 8000 and 8010)
 #
 # The instance and Dex run on the host network (ports 8000 and 5556 must be free). Chromium
 # runs from e2e/node_modules; WebKit runs inside the Playwright container, so it also works
@@ -11,7 +13,10 @@
 set -euo pipefail
 
 engine="${ENGINE:-podman}"
+port="${PORT:-8000}"
+base="http://localhost:$port"
 only="${1:-all}"
+shift || true
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 name="app-e2e-$$"
@@ -30,33 +35,34 @@ mkdir -m 777 "$work/mail" "$work/push"
 "$engine" run -d --name "$dex" --network host \
   -v "$root/e2e/oidc/dex.yaml:/etc/dex/config.yaml:ro,Z" \
   ghcr.io/dexidp/dex:v2.46.1 dex serve /etc/dex/config.yaml > /dev/null
-"$engine" run -d --name "$name" --network host -e PUBLIC_URL=http://localhost:8000 \
+"$engine" run -d --name "$name" --network host -e PUBLIC_URL="$base" \
   -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=app -e OIDC_CLIENT_SECRET=app-e2e-secret -e OIDC_LABEL=Dex \
   -e REGISTRATION=open -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
   -e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v "$work/mail:/mail$label" \
   -e PUSH_DIR=/push -v "$work/push:/push$label" -e IMPORT_ALLOWED_HOSTS=localhost \
-  -e ANTHROPIC_API_KEY=test -e ANTHROPIC_BASE_URL=http://localhost:8766 -e BARCODE_LOOKUP_URL=http://localhost:8767 app:e2e > /dev/null
+  -e ANTHROPIC_API_KEY=test -e ANTHROPIC_BASE_URL=http://localhost:8766 -e BARCODE_LOOKUP_URL=http://localhost:8767 app:e2e \
+  sh -c "alembic upgrade head && exec uvicorn app.web:application --host 0.0.0.0 --port $port --proxy-headers --forwarded-allow-ips='*'" > /dev/null
 
 for _ in $(seq 1 60); do
-  curl -fsS http://localhost:8000/api/health > /dev/null 2>&1 && break
+  curl -fsS "$base/api/health" > /dev/null 2>&1 && break
   sleep 1
 done
 token="$("$engine" logs "$name" 2>&1 | grep -E '^    [A-Za-z0-9_-]{20,}$' | tail -1 | tr -d ' ')"
 test -n "$token" || { echo "The instance did not start:"; "$engine" logs "$name"; exit 1; }
 
-export E2E_SETUP_TOKEN="$token" E2E_BASE_URL=http://localhost:8000 E2E_OIDC=1 E2E_IMPORT=1 E2E_AI=1 E2E_BARCODE=1
+export E2E_SETUP_TOKEN="$token" E2E_BASE_URL="$base" E2E_OIDC=1 E2E_IMPORT=1 E2E_AI=1 E2E_BARCODE=1
 export E2E_MAIL_DIR="$work/mail" E2E_PUSH_DIR="$work/push"
 cd "$root/e2e"
 test -d node_modules || npm ci
 
 status=0
 if [ "$only" = all ] || [ "$only" = chromium ]; then
-  npx playwright test --project=chromium || status=$?
+  npx playwright test --project=chromium "$@" || status=$?
 fi
 if [ "$only" = all ] || [ "$only" = webkit ]; then
   version="$(node -p "require('@playwright/test/package.json').version")"
   "$engine" run --rm --network host --ipc=host -v "$root:/work$label" -v "$work:$work$label" -w /work/e2e \
     -e E2E_SETUP_TOKEN -e E2E_BASE_URL -e E2E_OIDC -e E2E_IMPORT -e E2E_AI -e E2E_BARCODE -e E2E_MAIL_DIR -e E2E_PUSH_DIR \
-    "mcr.microsoft.com/playwright:v$version-noble" npx playwright test --project=iphone-webkit || status=$?
+    "mcr.microsoft.com/playwright:v$version-noble" npx playwright test --project=iphone-webkit "$@" || status=$?
 fi
 exit "$status"

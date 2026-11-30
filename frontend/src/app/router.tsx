@@ -6,7 +6,6 @@ import { StartPage } from '../pages/StartPage';
 import { PlanPage } from '../pages/PlanPage';
 import { RecipesPage } from '../pages/RecipesPage';
 import { ShoppingPage } from '../pages/ShoppingPage';
-import { PantryPage } from '../pages/PantryPage';
 import { lazyPage } from './lazy';
 
 // The start and the four places of a household are what people open most, so they are in the
@@ -25,6 +24,7 @@ const page = {
   cook: lazyPage(() => import('../pages/CookPage'), (m) => m.CookPage),
   aisles: lazyPage(() => import('../pages/AislesPage'), (m) => m.AislesPage),
   putAway: lazyPage(() => import('../pages/PutAwayPage'), (m) => m.PutAwayPage),
+  pantry: lazyPage(() => import('../pages/PantryPage'), (m) => m.PantryPage),
   pantryProduct: lazyPage(() => import('../pages/PantryProductPage'), (m) => m.PantryProductPage),
   inventory: lazyPage(() => import('../pages/InventoryPage'), (m) => m.InventoryPage),
   places: lazyPage(() => import('../pages/PlacesPage'), (m) => m.PlacesPage),
@@ -71,7 +71,7 @@ export const router = createBrowserRouter([
               { path: 'shopping', element: <ShoppingPage /> },
               { path: 'shopping/aisles', lazy: page.aisles },
               { path: 'shopping/put-away', lazy: page.putAway },
-              { path: 'pantry', element: <PantryPage /> },
+              { path: 'pantry', lazy: page.pantry },
               { path: 'pantry/inventory', lazy: page.inventory },
               { path: 'pantry/places', lazy: page.places },
               { path: 'pantry/:productId', lazy: page.pantryProduct },

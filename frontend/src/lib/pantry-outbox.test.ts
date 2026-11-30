@@ -7,6 +7,7 @@ import {
   resetBookingsForTests,
   retryBooking,
   syncBookings,
+  waitingRating,
   type BookingOutcome,
 } from './pantry-outbox';
 import type { Pantry, PantryProduct, Unit } from './types';
@@ -102,6 +103,41 @@ describe('sending', () => {
     queueBooking(1, 7, { kind: 'entry', entry_id: 3, product_id: 5, opened: true });
     vi.mocked(fetch).mockResolvedValueOnce(answer(404, { detail: { code: 'entry_not_found', params: {}, message: '…' } }));
     expect((await syncBookings(1, () => undefined)).sent).toBe(1);
+    expect(allBookings()).toEqual([]);
+  });
+});
+
+describe('ratings', () => {
+  it('keeps only the newest waiting rating of a recipe and shows it', () => {
+    queueBooking(1, 7, { kind: 'rate', recipe_id: 9, stars: 2 });
+    queueBooking(1, 7, { kind: 'rate', recipe_id: 4, stars: 5 });
+    queueBooking(1, 7, { kind: 'rate', recipe_id: 9, stars: 4 });
+    expect(allBookings().map((q) => q.action)).toEqual([
+      { kind: 'rate', recipe_id: 4, stars: 5 },
+      { kind: 'rate', recipe_id: 9, stars: 4 },
+    ]);
+    expect(waitingRating(allBookings(), 9)).toBe(4);
+    expect(waitingRating(allBookings(), 3)).toBeUndefined();
+    queueBooking(1, 7, { kind: 'rate', recipe_id: 9, stars: null });
+    expect(waitingRating(allBookings(), 9)).toBeNull();
+  });
+
+  it('sends a rating after the cooking, and taking it back as DELETE', async () => {
+    queueBooking(1, 7, { kind: 'cooked', recipe_id: 9, servings: 2, used: [] });
+    queueBooking(1, 7, { kind: 'rate', recipe_id: 9, stars: 5 });
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(answer(200, { batch: null, short: [] }))
+      .mockResolvedValueOnce(answer(200, { rating: 5, rating_count: 1, my_rating: 5, ratings: [] }));
+    await syncBookings(1, () => undefined);
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(String(calls[1][0])).toContain('/v1/groups/7/recipes/9/rating');
+    expect(calls[1][1]?.method).toBe('PUT');
+    expect(JSON.parse(String(calls[1][1]?.body))).toEqual({ stars: 5 });
+
+    queueBooking(1, 7, { kind: 'rate', recipe_id: 9, stars: null });
+    vi.mocked(fetch).mockResolvedValueOnce(answer(200, { rating: null, rating_count: 0, my_rating: null, ratings: [] }));
+    await syncBookings(1, () => undefined);
+    expect(vi.mocked(fetch).mock.calls[2][1]?.method).toBe('DELETE');
     expect(allBookings()).toEqual([]);
   });
 });

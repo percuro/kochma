@@ -9,11 +9,12 @@ import {
   subscribeBookings,
   subscribeLastBooking,
   syncBookings,
+  waitingRating,
   type BookingOutcome,
   type PantryAction,
   type QueuedBooking,
 } from '../lib/pantry-outbox';
-import type { Journal, Pantry, PantryProduct, StorageLocation } from '../lib/types';
+import type { Journal, Pantry, PantryProduct, RecipeSummary, StorageLocation } from '../lib/types';
 import { groupKey, useGroupId, useGroupQuery } from './useGroupData';
 import { useOnline } from './useOnline';
 import { useSession } from './useSession';
@@ -83,7 +84,18 @@ export function usePantry() {
     pantry,
     book,
     online,
-    waiting: queue.filter((q) => !q.error).length,
+    // Ratings travel in the same queue but are not bookings of the pantry
+    waiting: queue.filter((q) => !q.error && q.action.kind !== 'rate').length,
     refused: queue.filter((q) => q.error),
   };
+}
+
+/** The own stars of a recipe (a rating that still waits on the device wins) and a way to change them. */
+export function useRating(recipe: RecipeSummary): { mine: number | null; rate: (stars: number | null) => void } {
+  const gid = useGroupId();
+  const book = useBook();
+  const queue = usePantryQueue(gid);
+  const waiting = waitingRating(queue, recipe.id);
+  const rate = useCallback((stars: number | null) => book({ kind: 'rate', recipe_id: recipe.id, stars }), [book, recipe.id]);
+  return { mine: waiting === undefined ? recipe.my_rating : waiting, rate };
 }
