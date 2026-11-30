@@ -1,11 +1,14 @@
+import re
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
 from app.errors import error_body
 
-# Every request is small JSON; 1 MB leaves room for long notes and big lists.
-# Uploads (photos, imports) will read their body in pieces, stop at their own limit and be exempt here.
+# Everything except an upload is small JSON; 1 MB leaves room for long recipes and big lists
 MAX_BODY_BYTES = 1024 * 1024
+# Uploads read their body in pieces and stop at their own limit (MAX_PHOTO_KB)
+UPLOAD_PATHS = re.compile(r"^/v1/groups/\d+/recipes/\d+/photos$")
 
 
 async def limit_body(request: Request, call_next):
@@ -13,6 +16,8 @@ async def limit_body(request: Request, call_next):
     dependency runs. The server enforces Content-Length, so a body cannot be longer than it says.
     A body sent in chunks has no length to check and is refused; browsers, curl and reverse
     proxies send a length."""
+    if UPLOAD_PATHS.match(request.scope["path"]):
+        return await call_next(request)
     length = request.headers.get("Content-Length")
     if length is not None:
         if not length.isdigit() or int(length) > MAX_BODY_BYTES:

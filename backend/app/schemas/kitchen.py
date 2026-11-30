@@ -1,0 +1,288 @@
+"""Units, aisles, products, recipes and the shopping list as the API sends and takes them."""
+
+from datetime import date, datetime
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.services.ingredient_parser import clean
+from app.services.quantity import Amount
+
+
+def _cleaned(value: str | None) -> str | None:
+    """Single spaces, no line breaks; empty becomes None."""
+    if value is None:
+        return None
+    return clean(value) or None
+
+
+def _text(value: str | None) -> str | None:
+    """Longer text keeps its line breaks; empty becomes None."""
+    if value is None:
+        return None
+    return value.replace("\r\n", "\n").strip() or None
+
+
+class UnitRead(BaseModel):
+    id: int
+    name: str
+    plural: str | None
+    kind: str
+    factor: Amount | None
+
+
+class AisleRead(BaseModel):
+    id: int
+    name: str
+    position: int
+
+
+class AisleWrite(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        if not (value := clean(value)):
+            raise ValueError("empty")
+        return value
+
+
+class AisleOrder(BaseModel):
+    ids: list[int] = Field(max_length=200)
+
+
+class ProductRead(BaseModel):
+    id: int
+    name: str
+    aisle_id: int | None
+    # Recipes that use it
+    recipes: int = 0
+
+
+class ProductUpdate(BaseModel):
+    """Only the fields that are sent change."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    aisle_id: int | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str | None) -> str | None:
+        if value is not None and not clean(value):
+            raise ValueError("empty")
+        return value
+
+
+class ProductMerge(BaseModel):
+    into: int
+
+
+# ---------- Recipes ----------
+
+
+class ProductRef(BaseModel):
+    id: int
+    name: str
+
+
+class IngredientRead(BaseModel):
+    id: int
+    section: str | None
+    amount: Amount | None
+    unit: UnitRead | None
+    product: ProductRef
+    note: str | None
+
+
+class IngredientLine(BaseModel):
+    """A line as it is written ("200 g flour, sifted"); the server takes it apart."""
+
+    text: str = Field(min_length=1, max_length=300)
+    section: str | None = Field(default=None, max_length=80)
+
+    _section = field_validator("section")(_cleaned)
+
+
+class PhotoRead(BaseModel):
+    id: int
+    # Its address: /v1/groups/<id>/photos/<file>, the small copy with ?size=small
+    file: str
+    width: int
+    height: int
+
+
+class RecipeWrite(BaseModel):
+    title: str = Field(min_length=1, max_length=160)
+    description: str | None = Field(default=None, max_length=2000)
+    servings: int = Field(default=4, ge=1, le=999)
+    prep_minutes: int | None = Field(default=None, ge=0, le=10_000)
+    cook_minutes: int | None = Field(default=None, ge=0, le=10_000)
+    source_url: str | None = Field(default=None, max_length=500, pattern=r"^https?://\S+$")
+    source_name: str | None = Field(default=None, max_length=120)
+    notes: str | None = Field(default=None, max_length=10_000)
+    tags: list[str] = Field(default_factory=list, max_length=20)
+    ingredients: list[IngredientLine] = Field(default_factory=list, max_length=200)
+    steps: list[str] = Field(default_factory=list, max_length=100)
+    # The version the form was opened with; a change by someone else in between is not overwritten
+    version: int | None = None
+
+    _one_line = field_validator("source_name")(_cleaned)
+    _long = field_validator("description", "notes")(_text)
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, value: str) -> str:
+        if not (value := clean(value)):
+            raise ValueError("empty")
+        return value
+
+    @field_validator("tags")
+    @classmethod
+    def _tags(cls, value: list[str]) -> list[str]:
+        tags = [clean(tag).lstrip("#") for tag in value]
+        if any(len(tag) > 40 for tag in tags):
+            raise ValueError("a tag has at most 40 characters")
+        return [tag for tag in tags if tag]
+
+    @field_validator("steps")
+    @classmethod
+    def _steps(cls, value: list[str]) -> list[str]:
+        steps = [text for text in (_text(step) for step in value) if text]
+        if any(len(step) > 5000 for step in steps):
+            raise ValueError("a step has at most 5000 characters")
+        return steps
+
+
+class RecipeSummary(BaseModel):
+    id: int
+    title: str
+    servings: int
+    prep_minutes: int | None
+    cook_minutes: int | None
+    tags: list[str]
+    # File of the cover photo, None without one
+    photo: str | None
+    # Names of what goes in, for the search
+    products: list[str]
+    last_cooked_on: date | None
+    cooked_count: int
+    created_at: datetime
+
+
+class RecipeRead(RecipeSummary):
+    description: str | None
+    source_url: str | None
+    source_name: str | None
+    notes: str | None
+    ingredients: list[IngredientRead]
+    steps: list[str]
+    photos: list[PhotoRead]
+    version: int
+    created_by: int
+    updated_at: datetime
+
+
+class ParseRequest(BaseModel):
+    lines: list[str] = Field(max_length=200)
+
+    @field_validator("lines")
+    @classmethod
+    def _lines(cls, value: list[str]) -> list[str]:
+        if any(len(line) > 300 for line in value):
+            raise ValueError("a line has at most 300 characters")
+        return value
+
+
+class ParsedLineRead(BaseModel):
+    """How a line will be understood, before anything is saved."""
+
+    text: str
+    amount: Amount | None
+    unit: str | None
+    product: str
+    # The household has this product already; otherwise saving adds it
+    known: bool
+    note: str | None
+
+
+class ImportUrl(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+class RecipeDraft(BaseModel):
+    """What a web page says about a recipe: fills the form, nothing is saved yet."""
+
+    title: str
+    description: str | None
+    servings: int | None
+    prep_minutes: int | None
+    cook_minutes: int | None
+    source_url: str
+    source_name: str | None
+    tags: list[str]
+    ingredients: list[IngredientLine]
+    steps: list[str]
+    # Address of the page's photo; POST …/photos/from-url takes it over after saving
+    image_url: str | None
+
+
+class PhotoFromUrl(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+class Cooked(BaseModel):
+    servings: int | None = Field(default=None, ge=1, le=999)
+
+
+class ToShopping(BaseModel):
+    """Put a recipe's ingredients on the shopping list, for this many portions."""
+
+    servings: int = Field(ge=1, le=999)
+    # None = all of them
+    ingredient_ids: list[int] | None = Field(default=None, max_length=200)
+
+
+class ShoppingAdded(BaseModel):
+    added: int
+
+
+# ---------- Shopping list ----------
+
+
+class RecipeRef(BaseModel):
+    id: int
+    title: str
+
+
+class ShoppingItemRead(BaseModel):
+    id: int
+    product: ProductRef
+    aisle_id: int | None
+    amount: Amount | None
+    unit: UnitRead | None
+    note: str | None
+    recipe: RecipeRef | None
+    checked: bool
+    version: int
+
+
+class ShoppingItemCreate(BaseModel):
+    """A line as it is typed: "2 l milk"."""
+
+    text: str = Field(min_length=1, max_length=300)
+
+
+class ShoppingItemUpdate(BaseModel):
+    """Ticking needs nothing else. Changing the line needs the version it was read with."""
+
+    checked: bool | None = None
+    text: str | None = Field(default=None, min_length=1, max_length=300)
+    version: int | None = None
+
+
+class ShoppingList(BaseModel):
+    items: list[ShoppingItemRead]
+
+
+class Cleared(BaseModel):
+    removed: int

@@ -10,8 +10,12 @@ from app.errors import AppError
 from app.models.audit import AuditEntry
 from app.models.group import ROLE_ADMIN, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
+from app.models.product import Aisle, Product, Unit
+from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeTag, Step
+from app.models.shopping import ShoppingItem
 from app.models.user import User
 from app.schemas.group import GroupUpdate
+from app.services import catalog_service, photo_store
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.auth_service import AuthService, utcnow
@@ -29,11 +33,13 @@ def groups_of(db: Session, user: User) -> list[dict]:
     return [{"id": group.id, "name": group.name, "role": membership.role} for membership, group in rows]
 
 
-def create_group(db: Session, user: User, name: str) -> Group:
+def create_group(db: Session, user: User, name: str, language: str | None = None) -> Group:
     check_new_group(db, user.id)
-    group = Group(name=name.strip())
+    language = language or (user.locale or "")[:2]
+    group = Group(name=name.strip(), language=language if language in ("de", "en") else "en")
     db.add(group)
     db.flush()
+    catalog_service.seed(db, group)
     db.add(Membership(group_id=group.id, user_id=user.id, role=ROLE_ADMIN))
     db.commit()
     db.refresh(group)
@@ -53,6 +59,7 @@ def group_read(ctx: GroupContext, today: date) -> dict:
         "name": ctx.group.name,
         "timezone": ctx.group.timezone,
         "effective_timezone": ctx.group.timezone or get_default_timezone_name(),
+        "language": ctx.group.language,
         "today": today.isoformat(),
         "my_role": ctx.membership.role,
         "members": [
@@ -145,6 +152,9 @@ def delete_group_data(db: Session, group_id: int) -> None:
     (tests/test_isolation.py checks the list against the models).
     """
     member_ids = list(db.scalars(select(Membership.user_id).where(Membership.group_id == group_id)))
+    for model in (ShoppingItem, CookLog, RecipePhoto, RecipeTag, Step, Ingredient, Recipe, Product, Aisle, Unit):
+        db.execute(delete(model).where(model.group_id == group_id))
+    photo_store.remove_after_commit(db, group_id=group_id)
     db.execute(delete(AuditEntry).where(AuditEntry.group_id == group_id))
     db.execute(delete(IdempotencyKey).where(IdempotencyKey.group_id == group_id))
     db.execute(delete(Invite).where(Invite.group_id == group_id))

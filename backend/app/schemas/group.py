@@ -5,6 +5,8 @@ from app.schemas.auth import Email
 
 class GroupCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
+    # Language of the units and aisles the household starts with; default: the account's language
+    language: str | None = Field(default=None, pattern=r"^(de|en)$")
 
 
 class GroupUpdate(BaseModel):
@@ -40,6 +42,7 @@ class GroupRead(BaseModel):
     name: str
     timezone: str | None
     effective_timezone: str
+    language: str
     today: str
     my_role: str
     members: list[MemberRead]

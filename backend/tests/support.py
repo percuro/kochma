@@ -1,5 +1,6 @@
 """Test environment: in-memory SQLite, fixed clock, TestClients with logged-in users."""
 
+import tempfile
 from datetime import date
 from unittest import mock
 
@@ -56,6 +57,10 @@ TEST_ENV = {
     "TERMS_URL": "",
     "REGISTRATION": "",
     "SECURITY_LOG_DAYS": "",
+    # Recipes: no outgoing requests unless a test replaces safe_fetch
+    "URL_IMPORT": "",
+    "IMPORT_ALLOWED_HOSTS": "",
+    "MAX_PHOTO_KB": "",
 }
 HEADERS = {"X-App-CSRF": "1", "Origin": TEST_ORIGIN}
 
@@ -63,7 +68,9 @@ HEADERS = {"X-App-CSRF": "1", "Origin": TEST_ORIGIN}
 class ApiTestEnvironment:
     def __init__(self, today: date = date(2026, 11, 24)):
         self.today = today
-        self._env = mock.patch.dict("os.environ", TEST_ENV)
+        # Photos go to a directory of their own, removed with the environment
+        self._photos = tempfile.TemporaryDirectory()
+        self._env = mock.patch.dict("os.environ", {**TEST_ENV, "PHOTOS_DIR": self._photos.name})
         self._env.start()
         self.engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
         configure_sqlite(self.engine)
@@ -111,6 +118,7 @@ class ApiTestEnvironment:
         app.dependency_overrides.clear()
         self.engine.dispose()
         self._env.stop()
+        self._photos.cleanup()
 
 
 def token_of(url: str) -> str:
@@ -131,7 +139,7 @@ class GroupSetupMixin:
         self.env = ApiTestEnvironment()
         self.env.create_user("alex", display_name="Alex", role="admin")
         self.alex = self.env.client("alex")
-        group = self.alex.post("/v1/groups", json={"name": "Test household"}).json()
+        group = self.alex.post("/v1/groups", json={"name": "Test household", "language": "de"}).json()
         self.gid = group["id"]
         self.alex_id = group["members"][0]["user_id"]
         invite = self.alex.post(f"/v1/groups/{self.gid}/invites").json()

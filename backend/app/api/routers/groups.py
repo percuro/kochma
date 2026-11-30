@@ -1,16 +1,18 @@
 from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_user
 from app.api.dependencies.clock import Clock, get_clock, get_group_today
 from app.api.dependencies.group import require_member
+from app.config import APP_SLUG
 from app.db.database import get_db
 from app.schemas.audit import AuditRead
 from app.schemas.group import GroupCreate, GroupDelete, GroupRead, GroupUpdate, InviteCreate, MemberUpdate
 from app.schemas.invitation import GroupInviteCreated
-from app.services import audit_service, group_service
+from app.services import audit_service, export_service, group_service
 from app.services.access import GroupContext, load_group_context
 from app.services.client_address import client_ip
 from app.services.invitation_service import InvitationService
@@ -23,7 +25,7 @@ router = APIRouter()
 def create_group(
     data: GroupCreate, user=Depends(require_user), db: Session = Depends(get_db), clock: Clock = Depends(get_clock)
 ):
-    group = group_service.create_group(db, user, data.name)
+    group = group_service.create_group(db, user, data.name, data.language)
     return group_service.group_read(load_group_context(db, user, group.id), clock.today(group.timezone))
 
 
@@ -72,6 +74,18 @@ def create_invite(
     if email:
         InvitationService(ctx.db, background).send_group_invite(ctx.user, ctx.group, created, email, request)
     return {**created, "email_sent": bool(email)}
+
+
+@router.get("/{group_id}/export.json")
+def export_household(ctx: GroupContext = Depends(require_member)):
+    """Everything the household keeps as one JSON document; the photos are in photos.zip."""
+    return JSONResponse(
+        export_service.household(ctx),
+        headers={
+            "Content-Disposition": f'attachment; filename="{APP_SLUG}-household-{ctx.group.id}.json"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.get("/{group_id}/audit", response_model=list[AuditRead])

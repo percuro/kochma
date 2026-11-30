@@ -1,0 +1,62 @@
+"""Units, aisles and products of a household."""
+
+from fastapi import APIRouter, Depends, status
+
+from app.api.dependencies.group import require_member
+from app.schemas.kitchen import AisleOrder, AisleRead, AisleWrite, ProductMerge, ProductRead, ProductUpdate, UnitRead
+from app.services import catalog_service
+from app.services.access import GroupContext
+
+router = APIRouter()
+
+
+@router.get("/units", response_model=list[UnitRead])
+def list_units(ctx: GroupContext = Depends(require_member)):
+    return catalog_service.list_units(ctx)
+
+
+@router.get("/aisles", response_model=list[AisleRead])
+def list_aisles(ctx: GroupContext = Depends(require_member)):
+    return catalog_service.list_aisles(ctx)
+
+
+@router.post("/aisles", response_model=AisleRead, status_code=status.HTTP_201_CREATED)
+def create_aisle(data: AisleWrite, ctx: GroupContext = Depends(require_member)):
+    return catalog_service.create_aisle(ctx, data.name)
+
+
+@router.put("/aisles/order", response_model=list[AisleRead])
+def order_aisles(data: AisleOrder, ctx: GroupContext = Depends(require_member)):
+    """The order in which the shop is walked through: all aisle ids, first to last."""
+    return catalog_service.order_aisles(ctx, data.ids)
+
+
+@router.patch("/aisles/{aisle_id}", response_model=AisleRead)
+def rename_aisle(aisle_id: int, data: AisleWrite, ctx: GroupContext = Depends(require_member)):
+    return catalog_service.rename_aisle(ctx, aisle_id, data.name)
+
+
+@router.delete("/aisles/{aisle_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_aisle(aisle_id: int, ctx: GroupContext = Depends(require_member)):
+    catalog_service.delete_aisle(ctx, aisle_id)
+
+
+@router.get("/products", response_model=list[ProductRead])
+def list_products(ctx: GroupContext = Depends(require_member)):
+    return catalog_service.list_products(ctx)
+
+
+@router.patch("/products/{product_id}", response_model=ProductRead)
+def update_product(product_id: int, data: ProductUpdate, ctx: GroupContext = Depends(require_member)):
+    return catalog_service.update_product(ctx, product_id, data.model_dump(exclude_unset=True))
+
+
+@router.post("/products/{product_id}/merge", response_model=ProductRead)
+def merge_product(product_id: int, data: ProductMerge, ctx: GroupContext = Depends(require_member)):
+    """Two names for the same thing: everything that used this product uses ``into`` afterwards."""
+    return catalog_service.merge_product(ctx, product_id, data.into)
+
+
+@router.delete("/products/{product_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_product(product_id: int, ctx: GroupContext = Depends(require_member)):
+    catalog_service.delete_product(ctx, product_id)

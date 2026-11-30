@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from app.db.database import Base
 from app.main import app
 from app.models.idempotency import IdempotencyKey
+from tests.kitchen_support import SHAKSHUKA, photo
 from tests.support import PASSWORD, ApiTestEnvironment, accept
 
 # (method, path) -> (expected status for an outsider, request body)
@@ -25,6 +26,22 @@ ROUTES = {
     ("PATCH", "/v1/groups/{group_id}/members/{user_id}"): (404, {"role": "admin"}),
     ("POST", "/v1/groups/{group_id}/invites"): (404, None),
     ("GET", "/v1/groups/{group_id}/audit"): (404, None),
+    ("PATCH", "/v1/groups/{group_id}/aisles/{aisle_id}"): (404, {"name": "taken over"}),
+    ("DELETE", "/v1/groups/{group_id}/aisles/{aisle_id}"): (404, None),
+    ("PATCH", "/v1/groups/{group_id}/products/{product_id}"): (404, {"name": "taken over"}),
+    ("POST", "/v1/groups/{group_id}/products/{product_id}/merge"): (404, {"into": 1}),
+    ("DELETE", "/v1/groups/{group_id}/products/{product_id}"): (404, None),
+    ("GET", "/v1/groups/{group_id}/recipes/{recipe_id}"): (404, None),
+    ("PUT", "/v1/groups/{group_id}/recipes/{recipe_id}"): (404, {"title": "taken over"}),
+    ("DELETE", "/v1/groups/{group_id}/recipes/{recipe_id}"): (404, None),
+    ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/cooked"): (404, None),
+    ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/shopping"): (404, {"servings": 2}),
+    ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/photos"): (404, None),
+    ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/photos/from-url"): (404, {"url": "https://example.org/a.jpg"}),
+    ("DELETE", "/v1/groups/{group_id}/recipes/{recipe_id}/photos/{photo_id}"): (404, None),
+    ("GET", "/v1/groups/{group_id}/photos/{file}"): (404, None),
+    ("PATCH", "/v1/groups/{group_id}/shopping/{item_id}"): (404, {"checked": True}),
+    ("DELETE", "/v1/groups/{group_id}/shopping/{item_id}"): (404, None),
     ("DELETE", "/v1/account/sessions/{session_id}"): (404, None),
     # Admin routes act on other accounts by design: a normal account gets 403
     ("PATCH", "/v1/admin/users/{user_id}"): (403, {"is_active": False}),
@@ -35,9 +52,25 @@ ROUTES = {
 }
 
 # Routes inside a household that take the ID of an object of that household
-OBJECT_ROUTES = {
-    ("PATCH", "/v1/groups/{group_id}/members/{user_id}"),
-}
+OBJECT_ROUTES = {route for route in ROUTES if route[1].startswith("/v1/groups/{group_id}/") and route[1].count("{") > 1}
+
+# Routes of a household without an object's ID: an outsider gets 404 for these as well
+GROUP_ROUTES = [
+    ("GET", "/units", None),
+    ("GET", "/aisles", None),
+    ("POST", "/aisles", {"name": "x"}),
+    ("PUT", "/aisles/order", {"ids": []}),
+    ("GET", "/products", None),
+    ("GET", "/recipes", None),
+    ("POST", "/recipes", {"title": "x"}),
+    ("POST", "/recipes/parse", {"lines": ["1 x"]}),
+    ("POST", "/recipes/import-url", {"url": "https://example.org/"}),
+    ("GET", "/photos.zip", None),
+    ("GET", "/shopping", None),
+    ("POST", "/shopping", {"text": "x"}),
+    ("POST", "/shopping/clear-checked", None),
+    ("GET", "/export.json", None),
+]
 
 
 def routes_with_ids() -> set[tuple[str, str]]:
@@ -67,9 +100,19 @@ class IsolationTest(unittest.TestCase):
         with self.env.SessionLocal() as db:
             db.add(IdempotencyKey(group_id=gid, user_id=bert_id, key="draft-0001", kind="item", entity_id=1))
             db.commit()
+        recipe = self.bert.post(f"{self.base}/recipes", json=SHAKSHUKA).json()
+        added = self.bert.post(f"{self.base}/recipes/{recipe['id']}/photos", content=photo(40, 30)).json()
+        self.bert.post(f"{self.base}/recipes/{recipe['id']}/cooked")
+        item = self.bert.post(f"{self.base}/shopping", json={"text": "2 l Milch"}).json()
         self.bert_ids = {
             "group_id": gid,
             "user_id": carl_id,
+            "aisle_id": self.bert.get(f"{self.base}/aisles").json()[0]["id"],
+            "product_id": item["product"]["id"],
+            "recipe_id": recipe["id"],
+            "photo_id": added["id"],
+            "file": added["file"],
+            "item_id": item["id"],
             "session_id": self.bert.get("/v1/account/sessions").json()[0]["id"],
             "invitation_id": self.anna.post("/v1/admin/invitations", json={}).json()["id"],
         }
@@ -81,7 +124,10 @@ class IsolationTest(unittest.TestCase):
         self.env.close()
 
     def snapshot(self) -> dict:
-        return {"group": self.bert.get(self.base).json(), "audit": self.bert.get(f"{self.base}/audit").json()}
+        paths = ("", "/audit", "/units", "/aisles", "/products", "/recipes", "/shopping", "/export.json")
+        state = {path: self.bert.get(f"{self.base}{path}").json() for path in paths}
+        state["/export.json"].pop("exported_at")
+        return state
 
     def rows(self, table) -> int:
         with self.env.SessionLocal() as db:
@@ -89,7 +135,9 @@ class IsolationTest(unittest.TestCase):
             return db.scalar(query)
 
     def test_every_route_with_an_id_is_covered(self):
-        self.assertEqual(routes_with_ids() - set(ROUTES), set(), "add the new route to ROUTES")
+        without_object = {(method, f"/v1/groups/{{group_id}}{path}") for method, path, _ in GROUP_ROUTES}
+        missing = routes_with_ids() - set(ROUTES) - without_object
+        self.assertEqual(missing, set(), "add the new route to ROUTES or GROUP_ROUTES")
         self.assertEqual(set(OBJECT_ROUTES) - set(ROUTES), set())
 
     def test_outsider_gets_404_for_a_foreign_household(self):
@@ -100,6 +148,14 @@ class IsolationTest(unittest.TestCase):
                 url = path.format(**self.bert_ids)
                 response = outsider.request(method, url, json=body)
                 self.assertEqual(response.status_code, expected, response.text)
+
+    def test_outsider_gets_404_for_everything_else_of_a_household(self):
+        self.env.create_user("dora")
+        outsider = self.env.client("dora")
+        for method, path, body in GROUP_ROUTES:
+            with self.subTest(method=method, path=path):
+                response = outsider.request(method, f"{self.base}{path}", json=body)
+                self.assertEqual(response.status_code, 404, response.text)
 
     def test_foreign_object_ids_inside_own_household_give_404(self):
         for method, path in sorted(OBJECT_ROUTES):
@@ -115,6 +171,11 @@ class IsolationTest(unittest.TestCase):
         for (method, path), (_expected, body) in ROUTES.items():
             if not path.startswith("/v1/admin"):
                 outsider.request(method, path.format(**self.bert_ids), json=body)
+                # ... and with Bert's IDs inside the household Anna belongs to
+                if (method, path) in OBJECT_ROUTES:
+                    self.anna.request(method, path.format(**{**self.bert_ids, "group_id": self.anna_gid}), json=body)
+        for method, path, body in GROUP_ROUTES:
+            outsider.request(method, f"{self.base}{path}", json=body)
         self.assertEqual(self.snapshot(), self.before)
 
     def test_deleting_a_household_leaves_nothing_behind(self):

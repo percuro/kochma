@@ -9,6 +9,7 @@ from app.config import (
     get_registration_mode,
     mail_enabled,
     password_login_enabled,
+    url_import_enabled,
 )
 from app.db.database import get_db
 from app.schemas.invitation import MetaRead
@@ -34,4 +35,5 @@ def meta(db: Session = Depends(get_db)):
         inactive_delete_months=get_inactive_delete_months(),
         password_login=password_login_enabled(),
         oidc=OidcMeta(label=oidc.label) if oidc is not None else None,
+        url_import=url_import_enabled(),
     )

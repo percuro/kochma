@@ -19,6 +19,8 @@ class Group(Base):
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     # IANA time zone that defines "today" for this group; NULL = the instance's DEFAULT_TIMEZONE
     timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Language of what the app writes into the household itself: its first units and aisles
+    language: Mapped[str] = mapped_column(String(5), nullable=False, default="en")
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
     memberships: Mapped[list["Membership"]] = relationship(back_populates="group", cascade="all, delete-orphan")

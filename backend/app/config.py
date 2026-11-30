@@ -407,6 +407,35 @@ def push_enabled() -> bool:
     return get_push_settings() is not None
 
 
+def get_photos_dir() -> Path:
+    """Where recipe photos are stored: PHOTOS_DIR, or "photos" next to the SQLite file."""
+    value = os.getenv("PHOTOS_DIR", "").strip()
+    if value:
+        return Path(value)
+    url = get_database_url()
+    prefix = "sqlite:///"
+    path = url[len(prefix) :] if url.startswith(prefix) else ""
+    if not path or path == ":memory:" or path.startswith("file:"):
+        raise ConfigError("Set PHOTOS_DIR (recipe photos): the database is not a SQLite file to put them next to")
+    return Path(path).resolve().parent / "photos"
+
+
+def get_max_photo_bytes() -> int:
+    """Largest photo accepted. The app shrinks photos before sending; the server stores its own smaller copy."""
+    return env_positive_int("MAX_PHOTO_KB", 12 * 1024) * 1024
+
+
+def url_import_enabled() -> bool:
+    """Recipes can be read from a web address (the server fetches the page); URL_IMPORT=off turns it off."""
+    return env_bool("URL_IMPORT", True)
+
+
+def get_import_allowed_hosts() -> frozenset[str]:
+    """Hosts the import may fetch although they are in a private network (an own recipe site at home)."""
+    value = os.getenv("IMPORT_ALLOWED_HOSTS", "")
+    return frozenset(host.strip().lower() for host in value.split(",") if host.strip())
+
+
 def validate() -> None:
     """Fail fast at startup with a readable message instead of on the first request."""
     get_public_url()
@@ -427,4 +456,7 @@ def validate() -> None:
     get_inactive_delete_months()
     get_mail_settings()
     get_push_settings()
+    get_photos_dir()
+    get_max_photo_bytes()
+    url_import_enabled()
     _validate_oidc()

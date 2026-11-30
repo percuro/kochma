@@ -5,13 +5,16 @@ from app.api.dependencies.auth import require_admin, require_user
 from app.api.routers.account import router as account_router
 from app.api.routers.admin import router as admin_router
 from app.api.routers.auth import router as auth_router
+from app.api.routers.catalog import router as catalog_router
 from app.api.routers.groups import router as groups_router
 from app.api.routers.health import router as health_router
 from app.api.routers.invitations import router as invitations_router
 from app.api.routers.meta import router as meta_router
 from app.api.routers.notifications import router as notifications_router
 from app.api.routers.oidc import router as oidc_router
+from app.api.routers.recipes import router as recipes_router
 from app.api.routers.setup import router as setup_router
+from app.api.routers.shopping import router as shopping_router
 from app.config import APP_NAME, api_docs_enabled
 from app.middleware.body_limit import limit_body
 from app.middleware.csrf import enforce_csrf
@@ -41,3 +44,7 @@ app.include_router(account_router, prefix="/v1/account", tags=["account"], depen
 app.include_router(notifications_router, prefix="/v1/account", tags=["notifications"], dependencies=protected)
 app.include_router(admin_router, prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 app.include_router(groups_router, prefix="/v1/groups", tags=["groups"], dependencies=protected)
+in_group = {"prefix": "/v1/groups/{group_id}", "dependencies": protected}
+app.include_router(catalog_router, tags=["products"], **in_group)
+app.include_router(recipes_router, tags=["recipes"], **in_group)
+app.include_router(shopping_router, tags=["shopping"], **in_group)

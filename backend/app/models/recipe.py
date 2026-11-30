@@ -1,0 +1,123 @@
+from datetime import date, datetime
+from fractions import Fraction
+
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.database import Base
+from app.db.types import Quantity
+from app.models.product import Product, Unit
+
+MAX_PHOTOS_PER_RECIPE = 5
+
+
+class Recipe(Base):
+    __tablename__ = "recipes"
+    __table_args__ = (CheckConstraint("servings > 0", name="ck_recipe_servings"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    servings: Mapped[int] = mapped_column(Integer, nullable=False, default=4)
+    prep_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cook_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    source_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Counts up with every change: a form that was opened before someone else saved is told so
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+
+    ingredients: Mapped[list["Ingredient"]] = relationship(
+        back_populates="recipe", cascade="all, delete-orphan", order_by="Ingredient.position"
+    )
+    steps: Mapped[list["Step"]] = relationship(cascade="all, delete-orphan", order_by="Step.position")
+    tags: Mapped[list["RecipeTag"]] = relationship(cascade="all, delete-orphan", order_by="RecipeTag.name_key")
+    photos: Mapped[list["RecipePhoto"]] = relationship(
+        back_populates="recipe", cascade="all, delete-orphan", order_by="RecipePhoto.position"
+    )
+
+
+class Ingredient(Base):
+    """One line of a recipe: how much of which product, and how ("finely chopped")."""
+
+    __tablename__ = "ingredients"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipe_id: Mapped[int] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False, index=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Heading the line stands under ("Dough", "Topping"); NULL = none
+    section: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    amount: Mapped[Fraction | None] = mapped_column(Quantity, nullable=True)
+    unit_id: Mapped[int | None] = mapped_column(ForeignKey("units.id"), nullable=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), nullable=False, index=True)
+    note: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+    recipe: Mapped[Recipe] = relationship(back_populates="ingredients")
+    unit: Mapped[Unit | None] = relationship()
+    product: Mapped[Product] = relationship()
+
+
+class Step(Base):
+    __tablename__ = "steps"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipe_id: Mapped[int] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False, index=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class RecipeTag(Base):
+    __tablename__ = "recipe_tags"
+    __table_args__ = (UniqueConstraint("recipe_id", "name_key", name="uq_recipe_tag"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipe_id: Mapped[int] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(40), nullable=False)
+    name_key: Mapped[str] = mapped_column(String(40), nullable=False)
+
+
+class RecipePhoto(Base):
+    """A photo of a recipe; the first one is its cover.
+
+    The image is two files in the photo directory (app.services.photo_store): ``file`` and a
+    small copy for lists. Both are JPEGs the server wrote itself from what was sent.
+    """
+
+    __tablename__ = "recipe_photos"
+    __table_args__ = (CheckConstraint("bytes > 0", name="ck_photo_bytes"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipe_id: Mapped[int] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False, index=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Random file name inside the household's directory, e.g. "3f2a….jpg"; also its address
+    file: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    # Both files together
+    bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+
+    recipe: Mapped[Recipe] = relationship(back_populates="photos")
+
+
+class CookLog(Base):
+    """A recipe was cooked: tells when it was last on the table."""
+
+    __tablename__ = "cook_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipe_id: Mapped[int] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    cooked_on: Mapped[date] = mapped_column(Date, nullable=False)
+    servings: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())

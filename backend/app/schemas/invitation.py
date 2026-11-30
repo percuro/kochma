@@ -114,3 +114,5 @@ class MetaRead(BaseModel):
     # Passwords can be used (PASSWORD_LOGIN), and the OIDC provider if one is set up
     password_login: bool = True
     oidc: OidcMeta | None = None
+    # Recipes can be read from a web address (URL_IMPORT)
+    url_import: bool = True
