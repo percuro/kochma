@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0-rc.1 (2026-11-30)
+
+Recipes from photos and texts.
+
+- **Import from a photo or a text**, read by Claude with a key the operator brings (`ANTHROPIC_API_KEY`): a cookbook page, a handwritten card, screenshots of a post or a pasted caption become a draft in the form. The model transcribes instead of guessing; what it could not read with certainty is listed above the form, and several recipes in one go offer a choice. A photo the recipe was read from can become its picture. Without a key this part is hidden and nothing leaves the instance.
+- Settings of the instance: `AI_MODEL`, `AI_EFFORT`, and `AI_IMPORTS_PER_DAY` (30 per household by default). The instance notes the tokens each import used, not its content.
+- **Posts on social platforms:** a TikTok link fetches the caption into the text field; for platforms that give a server nothing (Instagram) the app asks for the caption or screenshots and keeps the link as the source.
+- **Share target:** installed on Android, the app takes a link or a text from "Share" in other apps (`/share`).
+- New table `ai_usage` (migration `0002`).
+
 ## 0.1.0-rc.2 (2026-11-30)
 
 The import, tried against real recipe sites.

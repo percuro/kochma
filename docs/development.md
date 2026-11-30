@@ -14,6 +14,7 @@ Dockerfile  single image: builds the frontend, serves it and the API (/api) with
 | `backend/app/services/ingredient_parser.py`, `unit_catalog.py` | How a line like "200 g flour, sifted" becomes amount, unit, product and note |
 | `backend/app/services/quantity.py`, `frontend/src/lib/fraction.ts` | Amounts are exact fractions ("3/2"), never floats |
 | `backend/app/services/safe_fetch.py` | The only place that fetches an address a person names |
+| `backend/app/services/recipe_ai.py` | The only place that talks to a model: the instructions it gets, the shape it fills in, every way it can fail |
 | `frontend/src/lib/shopping-outbox.ts` | The queue that keeps the shopping list working offline |
 | `frontend/src/i18n/de.ts`, `en.ts` | All interface texts, including those for error codes |
 | `frontend/src/lib/format.ts` | Formatting by language |
@@ -83,7 +84,7 @@ docker run -d --name app-e2e --network host -e PUBLIC_URL=http://localhost:8000 
 E2E_OIDC=1 E2E_BASE_URL=http://localhost:8000 npx playwright test
 ```
 
-Without `E2E_OIDC=1` they are skipped. The tests of the import from a web address serve a recipe page on `localhost:8765` themselves; the instance may only fetch it when started with `-e IMPORT_ALLOWED_HOSTS=localhost` on the host network. Set `E2E_IMPORT=1` then; without it they are skipped. The backend unit tests use an in-process fake provider (`backend/tests/oidc_fake.py`).
+Without `E2E_OIDC=1` they are skipped. The tests of the import from a web address serve a recipe page on `localhost:8765` themselves; the instance may only fetch it when started with `-e IMPORT_ALLOWED_HOSTS=localhost` on the host network. Set `E2E_IMPORT=1` then; without it they are skipped. The tests of the import by photo and text (`ai-import.spec.ts`) start a stand-in for the Anthropic API on `localhost:8766`; start the instance with `-e ANTHROPIC_API_KEY=test -e ANTHROPIC_BASE_URL=http://localhost:8766` and set `E2E_AI=1`. The real client library runs in them, only the address differs; what the real model makes of a real photo is not something a test here can tell. The backend unit tests use an in-process fake provider (`backend/tests/oidc_fake.py`).
 
 Accessibility: `design.spec.ts` and `accessibility.spec.ts` scan pages and dialogs with axe (WCAG 2.2 AA); see [Accessibility](accessibility.md).
 

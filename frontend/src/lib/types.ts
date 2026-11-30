@@ -79,6 +79,8 @@ export interface Meta {
   password_login: boolean;
   /** Recipes can be read from a web address */
   url_import: boolean;
+  /** Recipes can be read from photos and texts by a model (the operator brought a key) */
+  ai_import: boolean;
   /** Login through an OIDC provider; null = not set up. label: name on the button */
   oidc: { label: string | null } | null;
 }
@@ -305,12 +307,14 @@ export interface RecipeDraft {
   servings: number | null;
   prep_minutes: number | null;
   cook_minutes: number | null;
-  source_url: string;
+  source_url: string | null;
   source_name: string | null;
   tags: string[];
   ingredients: IngredientLine[];
   steps: string[];
   image_url: string | null;
+  /** What a model could not read with certainty; shown above the form */
+  warnings: string[];
 }
 
 /** How the server will understand a line */

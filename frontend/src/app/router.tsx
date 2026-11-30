@@ -24,6 +24,7 @@ const page = {
   recipeImport: lazyPage(() => import('../pages/RecipeImportPage'), (m) => m.RecipeImportPage),
   cook: lazyPage(() => import('../pages/CookPage'), (m) => m.CookPage),
   aisles: lazyPage(() => import('../pages/AislesPage'), (m) => m.AislesPage),
+  share: lazyPage(() => import('../pages/SharePage'), (m) => m.SharePage),
 };
 
 // Pages without the app's frame: one-time links (token in the fragment) and registration
@@ -45,6 +46,7 @@ export const router = createBrowserRouter([
           { index: true, element: <StartPage /> },
           { path: 'profile', lazy: page.profile },
           { path: 'admin', lazy: page.admin },
+          { path: 'share', lazy: page.share },
           {
             path: 'g/:groupId',
             element: <HouseholdFrame />,

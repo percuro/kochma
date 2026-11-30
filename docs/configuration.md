@@ -43,6 +43,10 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `MAX_PHOTO_KB` | `12288` (12 MB) | Largest photo accepted. The app shrinks photos before sending, so this only matters for uploads through the API. |
 | `URL_IMPORT` | on | Recipes can be read from a web address; `off` turns that off. See [Import from a web address](#import-from-a-web-address). |
 | `IMPORT_ALLOWED_HOSTS` | – | Hosts the import may fetch although they are in a private network, comma-separated. |
+| `ANTHROPIC_API_KEY` | – (off) | Your key for the Anthropic API. With it, recipes can be read from photos and pasted texts; without it that part of the app is hidden and nothing leaves the instance. `ANTHROPIC_API_KEY_FILE` reads it from a file (e.g. a Docker secret). See [Recipes from photos and texts](#recipes-from-photos-and-texts). |
+| `AI_MODEL` | `claude-opus-5-5` | The model that reads. A smaller one (`claude-sonnet-5-5`, `claude-haiku-5-5`) costs less per recipe and may read small print or handwriting less reliably. |
+| `AI_EFFORT` | `medium` | How much the model thinks before it answers: `low`, `medium`, `high`, `xhigh` or `max`. More costs more and takes longer. |
+| `AI_IMPORTS_PER_DAY` | `30` | Imports with the model per household within 24 hours, so a mistake cannot become expensive. `0` = unlimited. |
 | `FRONTEND_DIST` | `/app/frontend` in the image | Directory with the built frontend. Unset: API only (development with Vite). |
 
 ## E-mail
@@ -80,6 +84,17 @@ Every recipe can have up to five photos. The app shrinks a photo on the device b
 - JPEG, PNG, WebP and AVIF are accepted, up to `MAX_PHOTO_KB` each. A photo is only served to members of its household, with headers that keep a browser from running anything in it.
 - Household → *Data* offers all photos as a ZIP next to the JSON export.
 - Deleting a recipe, a household or an account that takes its households along removes the photos; leftovers of an interrupted upload are removed after an hour.
+
+## Recipes from photos and texts
+
+With a key for the Anthropic API (`ANTHROPIC_API_KEY`), the import offers two more ways: **photos** (a cookbook page, a handwritten card, screenshots of a post; up to six, which count as one recipe across pages) and a pasted **text** (the caption of a post, a typed note). The model fills in a fixed shape (title, servings, times, ingredients as lines, steps) and the result opens in the same form as an import from a web address. Nothing is saved until the person has read it through. The model is told to transcribe, not to improve: what the material does not state stays empty, and what it could not read with certainty is listed above the form.
+
+- **Every instance brings its own key.** Create one at console.anthropic.com; it is billed by use, separately from any Claude subscription. The key is only read from the environment and never shown in the app.
+- **What leaves the instance:** for each such import, its photos (re-encoded, at most 1600 pixels, without the data a phone puts into a picture) and its text go to Anthropic to be read. The instance keeps neither; it notes who asked, the model and the number of tokens (table `ai_usage`), which is what the daily limit counts. A photo is only stored when the person takes it as the recipe's picture in the form.
+- **Cost:** by tokens. As an estimate, a cookbook page is around 2,500 input tokens and the answer 1,000 to 3,000 output tokens, depending on the recipe and on `AI_EFFORT`; measure it on your own material. Check the current prices of the model you set; `SELECT model, sum(input_tokens), sum(output_tokens) FROM ai_usage GROUP BY model` shows what an instance has used.
+- **Posts on social platforms:** a link alone is rarely enough. TikTok gives a server the caption of a post, which the app puts into the text field; Instagram gives a server nothing, so the app asks for the caption or screenshots and keeps the link as the source. Videos are never loaded: a recipe that is only spoken is in no text.
+- **Sharing into the app:** installed on Android, the app appears under "Share" in other apps and takes a link or a text. iOS does not offer installed web apps there; a shortcut that opens `https://<your address>/share?url=<the shared link>` does the same from the share sheet.
+- If a request fails, the app says why in words (key refused, model unknown, busy, too slow); the server log names the setting to look at.
 
 ## Import from a web address
 

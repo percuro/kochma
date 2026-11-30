@@ -64,7 +64,7 @@ export function RecipesPage() {
     <>
       <div className="head-row">
         <h1>{r.title}</h1>
-        {meta.data?.url_import !== false && <Link className="button" to="import">{r.import}</Link>}
+        {(meta.data?.url_import !== false || meta.data?.ai_import) && <Link className="button" to="import">{r.import}</Link>}
         <Link className="button primary" to="new"><PlusIcon />{r.add}</Link>
       </div>
       {state ?? (all!.length === 0 ? (

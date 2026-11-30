@@ -12,6 +12,7 @@ import { apiFetch, errorText } from '../lib/api';
 import { parseFraction, showAmount } from '../lib/fraction';
 import { intlLocale } from '../lib/format';
 import { linesFromText, minutesFromText, stepsFromText, tagsFromText, textFromIngredients, textFromLines, textFromSteps } from '../lib/recipe-form';
+import { importPhotos, type ImportPhoto } from '../lib/import-photos';
 import { MAX_PHOTOS_PER_RECIPE, newKey, photoUrl, shrinkImage, uploadPhoto } from '../lib/recipes';
 import type { ParsedLine, Photo, Recipe, RecipeDraft, RecipeWrite } from '../lib/types';
 
@@ -59,7 +60,7 @@ function fieldsOfDraft(draft: RecipeDraft): Fields {
     ingredients: textFromLines(draft.ingredients),
     steps: textFromSteps(draft.steps),
     notes: '',
-    sourceUrl: draft.source_url,
+    sourceUrl: text(draft.source_url),
     sourceName: text(draft.source_name),
   };
 }
@@ -71,11 +72,12 @@ export function RecipeFormPage() {
   const id = Number(useParams().recipeId);
   const editing = Number.isInteger(id) && id > 0;
   const recipe = useRecipe(id, editing);
-  const draft = (useLocation().state as { draft?: RecipeDraft } | null)?.draft ?? null;
+  const state = useLocation().state as { draft?: RecipeDraft; photosId?: string | null } | null;
+  const draft = state?.draft ?? null;
   if (editing) {
-    return queryState([recipe], !!recipe.data) ?? <RecipeForm key={recipe.data!.version} recipe={recipe.data!} draft={null} initial={fieldsOf(recipe.data!, locale)} />;
+    return queryState([recipe], !!recipe.data) ?? <RecipeForm key={recipe.data!.version} recipe={recipe.data!} draft={null} initial={fieldsOf(recipe.data!, locale)} sources={[]} />;
   }
-  return <RecipeForm recipe={null} draft={draft} initial={draft ? fieldsOfDraft(draft) : EMPTY} />;
+  return <RecipeForm recipe={null} draft={draft} initial={draft ? fieldsOfDraft(draft) : EMPTY} sources={importPhotos(state?.photosId)} />;
 }
 
 interface Picked {
@@ -84,7 +86,7 @@ interface Picked {
   url: string;
 }
 
-function RecipeForm({ recipe, draft, initial }: { recipe: Recipe | null; draft: RecipeDraft | null; initial: Fields }) {
+function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null; draft: RecipeDraft | null; initial: Fields; sources: ImportPhoto[] }) {
   const t = useT();
   const r = t.recipes;
   const f = t.recipeForm;
@@ -96,6 +98,8 @@ function RecipeForm({ recipe, draft, initial }: { recipe: Recipe | null; draft: 
   const [removed, setRemoved] = useState<number[]>([]);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [takeImage, setTakeImage] = useState(!!draft?.image_url);
+  // Photos the recipe was read from: a page of a book is rarely the picture of the dish, so none is taken unasked
+  const [taken, setTaken] = useState<string[]>([]);
   const [key] = useState(newKey);
   const base = `/v1/groups/${gid}/recipes`;
 
@@ -107,7 +111,7 @@ function RecipeForm({ recipe, draft, initial }: { recipe: Recipe | null; draft: 
   useEffect(() => () => urls.current.forEach((url) => URL.revokeObjectURL(url)), []);
 
   const kept = (recipe?.photos ?? []).filter((photo) => !removed.includes(photo.id));
-  const room = MAX_PHOTOS_PER_RECIPE - kept.length - picked.length - (takeImage ? 1 : 0);
+  const room = MAX_PHOTOS_PER_RECIPE - kept.length - picked.length - taken.length - (takeImage ? 1 : 0);
   const pick = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = [...(event.target.files ?? [])].slice(0, Math.max(0, room));
     event.target.value = '';
@@ -149,6 +153,9 @@ function RecipeForm({ recipe, draft, initial }: { recipe: Recipe | null; draft: 
       };
       for (const photoId of removed) await attempt(() => apiFetch(`${base}/${saved.id}/photos/${photoId}`, { method: 'DELETE' }));
       for (const photo of picked) await attempt(() => uploadPhoto(gid, saved.id, photo.blob, photo.key));
+      for (const photo of sources.filter((source) => taken.includes(source.key))) {
+        await attempt(() => uploadPhoto(gid, saved.id, photo.blob, photo.key));
+      }
       if (takeImage && draft?.image_url) {
         const url = draft.image_url;
         await attempt(() => apiFetch<Photo>(`${base}/${saved.id}/photos/from-url`, { method: 'POST', body: JSON.stringify({ url }) }));
@@ -186,6 +193,14 @@ function RecipeForm({ recipe, draft, initial }: { recipe: Recipe | null; draft: 
       </p>
       <h1>{recipe ? f.editTitle : draft ? f.importedTitle : f.newTitle}</h1>
       {draft && <p className="notice info">{f.importedHint}</p>}
+      {draft && draft.warnings.length > 0 && (
+        <div className="notice warn-box" role="note">
+          <div>
+            <p className="m-0"><strong>{f.unclear}</strong></p>
+            <ul className="plain-list">{draft.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+          </div>
+        </div>
+      )}
       <form className="form" onSubmit={submit}>
         <section className="card form">
           <label className="field">
@@ -250,6 +265,23 @@ function RecipeForm({ recipe, draft, initial }: { recipe: Recipe | null; draft: 
                 </li>
               ))}
             </ul>
+          )}
+          {sources.length > 0 && (
+            <fieldset className="plain">
+              <legend>{f.sourcePhotos}</legend>
+              <ul className="photo-grid">
+                {sources.map((photo, index) => (
+                  <li key={photo.key}>
+                    <img src={photo.url} alt="" />
+                    <label className="check">
+                      <input type="checkbox" checked={taken.includes(photo.key)} disabled={!taken.includes(photo.key) && room <= 0}
+                        onChange={(e) => setTaken((current) => (e.target.checked ? [...current, photo.key] : current.filter((key) => key !== photo.key)))} />
+                      <span>{f.takeSourcePhoto(index + 1)}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
           )}
           {draft?.image_url && (
             <label className="check">
