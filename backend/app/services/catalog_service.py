@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import AppError
 from app.models.group import Group
-from app.models.product import Aisle, Product, Unit
+from app.models.product import Aisle, Location, Product, Unit
 from app.models.recipe import Ingredient
 from app.models.shopping import ShoppingItem
 from app.services import unit_catalog
@@ -30,12 +30,17 @@ def _new_unit(group_id: int, entry: CatalogUnit, language: str) -> Unit:
 
 
 def seed(db: Session, group: Group) -> None:
-    """What a new household starts with: the common units and the departments of a shop (the caller commits)."""
+    """What a new household starts with: the common units, the departments of a shop and the places
+    things are kept (the caller commits)."""
     language = group.language if group.language in unit_catalog.LANGUAGES else "en"
     db.add_all(_new_unit(group.id, entry, language) for entry in unit_catalog.CATALOG if entry.seeded)
     db.add_all(
         Aisle(group_id=group.id, name=name, position=position)
         for position, name in enumerate(unit_catalog.AISLES[language])
+    )
+    db.add_all(
+        Location(group_id=group.id, name=name, position=position, frozen=frozen)
+        for position, (name, frozen) in enumerate(unit_catalog.LOCATIONS[language])
     )
 
 
@@ -194,7 +199,18 @@ def _uses(ctx: GroupContext) -> dict[int, int]:
 
 
 def product_read(product: Product, recipes: int = 0) -> dict:
-    return {"id": product.id, "name": product.name, "aisle_id": product.aisle_id, "recipes": recipes}
+    return {
+        "id": product.id,
+        "name": product.name,
+        "aisle_id": product.aisle_id,
+        "recipes": recipes,
+        "tracked": product.tracked,
+        "presence_only": product.presence_only,
+        "stock_unit": unit_read(product.stock_unit),
+        "min_amount": product.min_amount,
+        "location_id": product.location_id,
+        "shelf_days": product.shelf_days,
+    }
 
 
 def list_products(ctx: GroupContext) -> list[dict]:
@@ -221,8 +237,38 @@ def update_product(ctx: GroupContext, product_id: int, fields: dict) -> dict:
         product.name, product.name_key = clean(fields["name"]), key
     if "aisle_id" in fields:
         product.aisle_id = None if fields["aisle_id"] is None else get_aisle(ctx, fields["aisle_id"]).id
+    _pantry_settings(ctx, product, fields)
     ctx.db.commit()
     return product_read(product, _uses(ctx).get(product.id, 0))
+
+
+def _pantry_settings(ctx: GroupContext, product: Product, fields: dict) -> None:
+    """How the pantry keeps the product: counted or not, in which unit, how much at least, where, how long."""
+    from app.services import stock_service
+
+    if "tracked" in fields:
+        product.tracked = fields["tracked"]
+    if "presence_only" in fields and fields["presence_only"] is not None:
+        if fields["presence_only"] != product.presence_only and stock_service.has_stock(ctx, product):
+            raise AppError(
+                status.HTTP_409_CONFLICT,
+                "product_in_stock",
+                "Use up or count the product first; then it can be kept the other way",
+            )
+        product.presence_only = fields["presence_only"]
+    if "stock_unit_id" in fields:
+        stock_service.change_stock_unit(ctx, product, fields["stock_unit_id"])
+    if "min_amount" in fields:
+        product.min_amount = fields["min_amount"]
+    if "location_id" in fields:
+        location_id = fields["location_id"]
+        product.location_id = None if location_id is None else stock_service.get_location(ctx, location_id).id
+    if "shelf_days" in fields:
+        product.shelf_days = fields["shelf_days"]
+    if {"min_amount", "presence_only", "stock_unit_id"} & fields.keys():
+        product.stock_version += 1
+        ctx.db.flush()
+        stock_service._refill(ctx, product)
 
 
 def merge_product(ctx: GroupContext, product_id: int, into_id: int) -> dict:
@@ -230,6 +276,9 @@ def merge_product(ctx: GroupContext, product_id: int, into_id: int) -> dict:
     product, into = get_product(ctx, product_id), get_product(ctx, into_id)
     if product.id == into.id:
         raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "merge_same", "A product cannot be merged into itself")
+    from app.services import stock_service
+
+    stock_service.merge_into(ctx, product, into)
     for model in (Ingredient, ShoppingItem):
         ctx.db.execute(update(model).where(model.product_id == product.id).values(product_id=into.id))
     if into.aisle_id is None:
@@ -244,13 +293,18 @@ def delete_product(ctx: GroupContext, product_id: int) -> None:
     product = get_product(ctx, product_id)
     used = ctx.db.scalar(select(func.count()).select_from(Ingredient).where(Ingredient.product_id == product.id))
     listed = ctx.db.scalar(select(func.count()).select_from(ShoppingItem).where(ShoppingItem.product_id == product.id))
-    if used or listed:
+    from app.services import stock_service
+
+    stocked = stock_service.has_stock(ctx, product)
+    if used or listed or stocked:
         raise AppError(
             status.HTTP_409_CONFLICT,
             "product_in_use",
-            "The product is used by recipes or is on the shopping list",
+            "The product is used by recipes, is on the shopping list or in the pantry",
             recipes=used,
             items=listed,
+            stock=stocked,
         )
+    stock_service.forget(ctx, product)
     ctx.db.delete(product)
     ctx.db.commit()

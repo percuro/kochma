@@ -234,6 +234,15 @@ export interface Product {
   aisle_id: number | null;
   /** Recipes that use it */
   recipes: number;
+  /** Whether the pantry keeps count of it: null = not asked yet, false = never */
+  tracked: boolean | null;
+  /** Only there or used up, no amounts */
+  presence_only: boolean;
+  /** null = counted in pieces */
+  stock_unit: Unit | null;
+  min_amount: Amount | null;
+  location_id: number | null;
+  shelf_days: number | null;
 }
 
 export interface Ingredient {
@@ -243,6 +252,16 @@ export interface Ingredient {
   unit: Unit | null;
   product: { id: number; name: string };
   note: string | null;
+  /** What the pantry has of the product; null when it does not keep count of it */
+  stock?: IngredientStock | null;
+}
+
+export interface IngredientStock {
+  present: boolean;
+  /** In the ingredient's unit; null when the two cannot be compared */
+  available: Amount | null;
+  /** Only there or used up, no amounts */
+  presence_only: boolean;
 }
 
 export interface Photo {
@@ -337,8 +356,108 @@ export interface ShoppingItem {
   recipe: { id: number; title: string } | null;
   checked: boolean;
   version: number;
+  /** Put into the pantry already (or skipped there) */
+  stocked: boolean;
+  /** Whether the pantry keeps count of the product: null = not asked yet, false = never */
+  tracked: boolean | null;
 }
 
 export interface ShoppingList {
   items: ShoppingItem[];
+}
+
+// ---------- Pantry ----------
+
+export interface StorageLocation {
+  id: number;
+  name: string;
+  position: number;
+  /** A freezer: what goes in notes the day it was frozen */
+  frozen: boolean;
+}
+
+export interface StockEntry {
+  id: number;
+  location_id: number | null;
+  /** In the product's stock unit; null for a product that is only there or not */
+  amount: Amount | null;
+  best_before: string | null;
+  opened_on: string | null;
+  frozen_on: string | null;
+  created_at: string;
+}
+
+export interface PantryProduct {
+  product: { id: number; name: string };
+  tracked: boolean | null;
+  presence_only: boolean;
+  /** null = pieces */
+  unit: Unit | null;
+  /** null for a product that is only there or not */
+  total: Amount | null;
+  present: boolean;
+  /** What the entries there now were bought with */
+  bought: Amount | null;
+  min_amount: Amount | null;
+  low: boolean;
+  location_id: number | null;
+  shelf_days: number | null;
+  units: { unit: Unit; amount: Amount }[];
+  /** Sent back with a count */
+  version: number;
+  /** Opened first, then the earliest date */
+  entries: StockEntry[];
+  /** Shown while a booking of this product waits on the device */
+  waiting?: boolean;
+}
+
+export interface Pantry {
+  locations: StorageLocation[];
+  products: PantryProduct[];
+  /** Past its date or within three days */
+  soon: { product_id: number; name: string; entry_id: number; best_before: string }[];
+}
+
+export interface Short {
+  product_id: number;
+  name: string;
+  amount: Amount;
+  unit: Unit | null;
+}
+
+export interface Booked {
+  batch: number | null;
+  short: Short[];
+  replayed: boolean;
+}
+
+export interface Suggestion {
+  ingredient_id: number;
+  product: { id: number; name: string };
+  presence_only: boolean;
+  amount: Amount | null;
+  unit: Unit | null;
+  stock_amount: Amount | null;
+  stock_unit: Unit | null;
+  available: Amount | null;
+  present: boolean;
+  state: 'enough' | 'short' | 'missing' | 'unknown';
+}
+
+export interface JournalLine {
+  id: number;
+  batch: number;
+  kind: 'purchase' | 'consume' | 'spoiled' | 'correct' | 'move' | 'open';
+  product: { id: number; name: string };
+  change: Amount | null;
+  presence: number | null;
+  recipe_id: number | null;
+  user: string | null;
+  created_at: string;
+  undone: boolean;
+}
+
+export interface Journal {
+  lines: JournalLine[];
+  next: number | null;
 }

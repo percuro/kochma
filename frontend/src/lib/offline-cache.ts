@@ -1,15 +1,15 @@
 /**
  * What the app needs without a connection is kept on this device and restored when the app
  * starts: the account, the household with its members, the recipes that were opened (to cook
- * from in a kitchen without a signal) and the shopping list (for the shop).
+ * from in a kitchen without a signal), the shopping list (for the shop) and the pantry.
  */
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { Me } from './types';
 
 export const CACHE_KEY = 'app:cache';
 const VERSION = 2;
-// The household, its recipes (the list and every recipe that was opened) and the shopping list
-const GROUP_PATHS = /^(|\/recipes(\/\d+)?|\/shopping|\/aisles)$/;
+// The household, its recipes (the list and every recipe that was opened), the shopping list and the pantry
+const GROUP_PATHS = /^(|\/recipes(\/\d+)?|\/shopping|\/aisles|\/pantry|\/locations|\/units)$/;
 
 interface Saved {
   v: number;

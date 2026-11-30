@@ -12,6 +12,7 @@ from app.api.routers.invitations import router as invitations_router
 from app.api.routers.meta import router as meta_router
 from app.api.routers.notifications import router as notifications_router
 from app.api.routers.oidc import router as oidc_router
+from app.api.routers.pantry import router as pantry_router
 from app.api.routers.recipes import router as recipes_router
 from app.api.routers.setup import router as setup_router
 from app.api.routers.shopping import router as shopping_router
@@ -48,3 +49,4 @@ in_group = {"prefix": "/v1/groups/{group_id}", "dependencies": protected}
 app.include_router(catalog_router, tags=["products"], **in_group)
 app.include_router(recipes_router, tags=["recipes"], **in_group)
 app.include_router(shopping_router, tags=["shopping"], **in_group)
+app.include_router(pantry_router, tags=["pantry"], **in_group)

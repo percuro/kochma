@@ -62,3 +62,20 @@ export function writeAmount(amount: Fraction, locale: string): string {
   // Not a short decimal (1/7): written as the fraction it is
   return Number(text.replace(',', '.')) * amount.d === amount.n ? text : `${amount.n}/${amount.d}`;
 }
+
+/** Signed, as the pantry's journal sends a change: "-200", "3/2". */
+export function parseSigned(text: Amount | null | undefined): Fraction | null {
+  if (text?.startsWith('-')) {
+    const positive = parseFraction(text.slice(1));
+    return positive ? { n: -positive.n, d: positive.d } : null;
+  }
+  return parseFraction(text);
+}
+
+export const add = (a: Fraction, b: Fraction): Fraction => reduced(a.n * b.d + b.n * a.d, a.d * b.d);
+export const subtract = (a: Fraction, b: Fraction): Fraction => reduced(a.n * b.d - b.n * a.d, a.d * b.d);
+export const compare = (a: Fraction, b: Fraction): number => Math.sign(a.n * b.d - b.n * a.d);
+export const ZERO: Fraction = { n: 0, d: 1 };
+
+/** As the API takes an amount: "200", "3/2". */
+export const toAmount = (amount: Fraction): Amount => (amount.d === 1 ? String(amount.n) : `${amount.n}/${amount.d}`);

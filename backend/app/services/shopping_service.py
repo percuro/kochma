@@ -1,9 +1,10 @@
 """The shopping list of a household.
 
-Lines of the same product are merged when their amounts can be added (same unit, or two mass or
-two volume units). Ticking is a state anyone may set at any time, the last one wins. Changing a
-line needs the version it was read with: a change made on another device in between is reported
-(409 changed_elsewhere), never overwritten silently.
+Lines of the same product are merged when their amounts can be added (same unit, two mass or
+two volume units, or a unit the household has given the product, see app.services.units).
+Ticking is a state anyone may set at any time, the last one wins. Changing a line needs the
+version it was read with: a change made on another device in between is reported (409
+changed_elsewhere), never overwritten silently.
 """
 
 from fractions import Fraction
@@ -13,10 +14,10 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import selectinload
 
 from app.errors import AppError
-from app.models.product import KIND_COUNT, Product, Unit
+from app.models.product import Product, Unit
 from app.models.recipe import Recipe
 from app.models.shopping import ShoppingItem
-from app.services import idempotency
+from app.services import idempotency, units
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
 from app.services.catalog_service import Kitchen, unit_read
@@ -34,6 +35,9 @@ def item_read(item: ShoppingItem) -> dict:
         "recipe": {"id": item.recipe.id, "title": item.recipe.title} if item.recipe else None,
         "checked": item.checked,
         "version": item.version,
+        # For "put it into the pantry": whether it is there already, and whether the pantry keeps the product
+        "stocked": item.stocked_at is not None,
+        "tracked": item.product.tracked,
     }
 
 
@@ -57,16 +61,14 @@ def get_item(ctx: GroupContext, item_id: int) -> ShoppingItem:
 
 
 def added_amount(amount: Fraction | None, unit: Unit | None, to: ShoppingItem) -> Fraction | None:
-    """``amount`` in the unit of the line ``to``, if the two can be added; None otherwise."""
+    """``amount`` in the unit of the line ``to``, if the two can be added; None otherwise.
+
+    Besides two mass or two volume units, the product's own units count: a pack of butter and
+    100 g of butter add up once the household has said what a pack weighs.
+    """
     if amount is None or to.amount is None:
         return None
-    if (unit.id if unit else None) == to.unit_id:
-        return amount
-    if unit is None or to.unit is None or unit.kind != to.unit.kind or unit.kind == KIND_COUNT:
-        return None
-    if not unit.factor or not to.unit.factor:
-        return None
-    return amount * unit.factor / to.unit.factor
+    return units.convert(to.product, amount, unit, to.unit)
 
 
 def add_line(

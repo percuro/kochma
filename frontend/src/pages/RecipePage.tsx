@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
-import { ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
+import { AlertIcon, CheckIcon, ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
@@ -11,7 +11,8 @@ import { useT } from '../i18n';
 import { ApiError, apiFetch, errorText } from '../lib/api';
 import { intlLocale } from '../lib/format';
 import { amountText, photoUrl, sections, totalMinutes } from '../lib/recipes';
-import type { Recipe } from '../lib/types';
+import { coverage } from '../lib/pantry';
+import type { Ingredient, Recipe } from '../lib/types';
 
 export function RecipePage() {
   const t = useT();
@@ -101,6 +102,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
                         <span className="title">{item.product.name}</span>
                         {item.note && <span className="meta">, {item.note}</span>}
                       </span>
+                      <Cover item={item} servings={servings} base={recipe.servings} />
                     </li>
                   ))}
                 </ul>
@@ -179,5 +181,17 @@ function ShoppingPicker({ recipe, servings, locale, onDone }: { recipe: Recipe; 
         <button type="button" className="button" onClick={onDone}>{t.common.cancel}</button>
       </div>
     </form>
+  );
+}
+
+/** Whether the pantry has what the ingredient needs for these portions: always a word with the symbol. */
+function Cover({ item, servings, base }: { item: Ingredient; servings: number; base: number }) {
+  const words = useT().recipes.cover;
+  const state = coverage(item, servings, base);
+  if (!state) return null;
+  return (
+    <span className={`cover ${state === 'enough' ? 'ok' : state}`}>
+      {state === 'enough' ? <CheckIcon /> : <AlertIcon />}{words[state]}
+    </span>
   );
 }

@@ -140,3 +140,9 @@ AISLES = {
         "Household",
     ),
 }
+
+# Where a new household keeps things: (name, is a freezer)
+LOCATIONS = {
+    "de": (("Kühlschrank", False), ("Tiefkühler", True), ("Speis", False)),
+    "en": (("Fridge", False), ("Freezer", True), ("Cupboard", False)),
+}

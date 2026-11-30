@@ -4,11 +4,12 @@ from app.models.group import Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
 from app.models.invitation import Invitation
 from app.models.oidc_state import OidcLoginState
-from app.models.product import Aisle, Product, Unit
+from app.models.product import Aisle, Location, Product, ProductUnit, Unit
 from app.models.push import InstanceKey, PushSubscription, SentNotification
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeTag, Step
 from app.models.security_event import SecurityEvent
 from app.models.shopping import ShoppingItem
+from app.models.stock import StockEntry, StockLog
 from app.models.user import OidcIdentity, User, UserSession
 
 __all__ = [
@@ -22,10 +23,12 @@ __all__ = [
     "InstanceKey",
     "Invitation",
     "Invite",
+    "Location",
     "Membership",
     "OidcIdentity",
     "OidcLoginState",
     "Product",
+    "ProductUnit",
     "PushSubscription",
     "Recipe",
     "RecipePhoto",
@@ -34,6 +37,8 @@ __all__ = [
     "SentNotification",
     "ShoppingItem",
     "Step",
+    "StockEntry",
+    "StockLog",
     "Unit",
     "User",
     "UserSession",

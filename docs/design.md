@@ -36,8 +36,12 @@ The token of a one-time link sits in the URL fragment (`/invite#<token>`), which
 
 ## Starting without a connection
 
-The app's files are kept by a service worker, the account and the household by the app itself, so it starts in a shop's basement. What a view needs offline is added view by view; changes made offline will be queued with an Idempotency-Key, so a request whose answer got lost is never saved twice.
+The app's files are kept by a service worker, the account and the household by the app itself, so it starts in a shop's basement. What a view needs offline is added view by view; changes made offline (the shopping list, the pantry) are queued with an Idempotency-Key, so a request whose answer got lost is never saved twice.
 
 ## Accessibility
 
 See [accessibility.md](accessibility.md): keyboard, screen readers, contrast and text size are part of every view, and checked automatically.
+
+## The pantry: changes, not states
+
+A booking says what changed ("250 g taken"), never what the total is now. Changes add up in any order, so two people booking at the same time, or one of them offline for an hour, never overwrite each other and nothing needs merging. The only absolute statement is a stocktaking, and it carries the version it was made on: if anything was booked since, it is refused and shown instead of overwriting the booking it did not know about. Every change is a line in a journal that keeps what is needed to undo it, so undo works long after the fact and brings back an entry that was used up. Details in [pantry.md](pantry.md).

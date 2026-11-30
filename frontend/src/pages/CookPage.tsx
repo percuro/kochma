@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
 import { ChevronLeftIcon, ChevronRightIcon, ClockIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
-import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useRecipe } from '../hooks/useKitchen';
+import { useBook } from '../hooks/usePantry';
 import { useT } from '../i18n';
-import { apiFetch, isNetworkError } from '../lib/api';
 import { intlLocale } from '../lib/format';
 import { amountText, clock, findDurations, sections, type Duration } from '../lib/recipes';
-import type { Recipe } from '../lib/types';
+import { parseFraction, scale, writeAmount } from '../lib/fraction';
+import { coverage, isAmount } from '../lib/pantry';
+import type { UsedLine } from '../lib/pantry-outbox';
+import type { Ingredient, Recipe } from '../lib/types';
 
 /** Keeps the screen on while cooking; the browser takes the lock back whenever the page is hidden. */
 function useWakeLock() {
@@ -112,9 +113,7 @@ export function CookPage() {
 function Cooking({ recipe }: { recipe: Recipe }) {
   const t = useT();
   const c = t.cook;
-  const gid = useGroupId();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { toast } = useFeedback();
   const format = useFormat();
   const locale = intlLocale(format.lang);
@@ -123,6 +122,8 @@ function Cooking({ recipe }: { recipe: Recipe }) {
   const servings = Number.isInteger(wanted) && wanted > 0 && wanted <= 999 ? wanted : recipe.servings;
   const [index, setIndex] = useState(0);
   const [used, setUsed] = useState<Set<number>>(() => new Set());
+  const [confirming, setConfirming] = useState(false);
+  const book = useBook();
   const { timers, now, start, remove } = useTimers();
   const heading = useRef<HTMLParagraphElement>(null);
   useWakeLock();
@@ -136,16 +137,13 @@ function Cooking({ recipe }: { recipe: Recipe }) {
     requestAnimationFrame(() => heading.current?.focus());
   };
 
-  const finish = useMutation({
-    // Without a connection the meal is cooked all the same: leaving must not depend on the server
-    mutationFn: () => apiFetch(`/v1/groups/${gid}/recipes/${recipe.id}/cooked`, { method: 'POST', body: JSON.stringify({ servings }) }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: groupKey(gid) });
-      toast(c.enjoy);
-    },
-    onError: (error) => toast(isNetworkError(error) ? c.notNoted : c.enjoy),
-    onSettled: () => navigate('..', { relative: 'path' }),
-  });
+  // Noting that it was cooked (and what it took from the pantry) waits on the device without a connection
+  const finish = (used: UsedLine[]) => {
+    book({ kind: 'cooked', recipe_id: recipe.id, servings, used });
+    toast(c.enjoy);
+    navigate('..', { relative: 'path' });
+  };
+  const kept = recipe.ingredients.filter((item) => item.stock);
 
   const toggle = (itemId: number) =>
     setUsed((current) => {
@@ -193,11 +191,13 @@ function Cooking({ recipe }: { recipe: Recipe }) {
           <ChevronLeftIcon />{c.previous}
         </button>
         {last ? (
-          <button type="button" className="button primary" onClick={() => finish.mutate()} disabled={finish.isPending}>{c.done}</button>
+          <button type="button" className="button primary" onClick={() => (kept.length ? setConfirming(true) : finish([]))} aria-expanded={confirming}>{c.done}</button>
         ) : (
           <button type="button" className="button primary" onClick={() => go(index + 1)}>{c.next}<ChevronRightIcon /></button>
         )}
       </div>
+
+      {confirming && <FromPantry recipe={recipe} servings={servings} locale={locale} onFinish={finish} />}
 
       {recipe.ingredients.length > 0 && (
         <details className="card" open={steps.length === 0}>
@@ -224,5 +224,69 @@ function Cooking({ recipe }: { recipe: Recipe }) {
         </details>
       )}
     </div>
+  );
+}
+
+interface Taken {
+  take: boolean;
+  amount: string;
+}
+
+/** What cooking took from the pantry: ticked lines are booked out, with the amount as changed. */
+function FromPantry({ recipe, servings, locale, onFinish }: { recipe: Recipe; servings: number; locale: string; onFinish: (used: UsedLine[]) => void }) {
+  const t = useT();
+  const c = t.cook;
+  const kept = recipe.ingredients.filter((item) => item.stock);
+  const start = (item: Ingredient): Taken => {
+    const amount = parseFraction(item.amount);
+    const scaled = amount ? writeAmount(scale(amount, servings, recipe.servings), locale) : '';
+    // Something only kept as there or not is still there unless it is said to be used up
+    if (item.stock?.presence_only) return { take: false, amount: '' };
+    return { take: !!item.stock?.present && !!scaled, amount: scaled };
+  };
+  const [rows, setRows] = useState<Record<number, Taken>>(() => Object.fromEntries(kept.map((item) => [item.id, start(item)])));
+  const set = (id: number, change: Partial<Taken>) => setRows({ ...rows, [id]: { ...rows[id], ...change } });
+  const valid = kept.every((item) => !rows[item.id].take || item.stock?.presence_only || isAmount(rows[item.id].amount));
+  const submit = () => {
+    const used: UsedLine[] = kept
+      .filter((item) => rows[item.id].take)
+      .map((item) =>
+        item.stock?.presence_only
+          ? { product_id: item.product.id }
+          : { product_id: item.product.id, amount: rows[item.id].amount.trim(), ...(item.unit ? { unit_id: item.unit.id } : { pieces: true }) },
+      );
+    onFinish(used);
+  };
+  return (
+    <section className="card" aria-labelledby="from-pantry">
+      <h2 id="from-pantry" className="mt-0">{c.fromPantry}</h2>
+      <p className="subtle small">{c.fromPantryHint}</p>
+      <ul className="list ingredients">
+        {kept.map((item) => {
+          const row = rows[item.id];
+          const state = coverage(item, servings, recipe.servings);
+          return (
+            <li key={item.id} className="row wrap">
+              <label className="pick main-row">
+                <input type="checkbox" checked={row.take} onChange={(e) => set(item.id, { take: e.target.checked })} />
+                <span className="main"><span className="title">{item.stock?.presence_only ? c.usedUp(item.product.name) : item.product.name}</span></span>
+                {state && !item.stock?.presence_only && <span className={`cover ${state === 'enough' ? 'ok' : state}`}>{t.recipes.cover[state]}</span>}
+              </label>
+              {!item.stock?.presence_only && row.take && (
+                <span className="add-row mt-0">
+                  <input className="count-input" value={row.amount} onChange={(e) => set(item.id, { amount: e.target.value })} inputMode="decimal"
+                    aria-label={c.amountOf(item.product.name)} aria-invalid={!isAmount(row.amount)} />
+                  <span>{item.unit?.name ?? ''}</span>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="button-row">
+        <button type="button" className="button primary" disabled={!valid} onClick={submit}>{c.bookAndDone}</button>
+        <button type="button" className="button" onClick={() => onFinish([])}>{c.doneWithout}</button>
+      </div>
+    </section>
   );
 }

@@ -41,6 +41,13 @@ ROUTES = {
     ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/photos/from-url"): (404, {"url": "https://example.org/a.jpg"}),
     ("DELETE", "/v1/groups/{group_id}/recipes/{recipe_id}/photos/{photo_id}"): (404, None),
     ("GET", "/v1/groups/{group_id}/photos/{file}"): (404, None),
+    ("GET", "/v1/groups/{group_id}/recipes/{recipe_id}/consumption"): (404, None),
+    ("GET", "/v1/groups/{group_id}/pantry/products/{product_id}"): (404, None),
+    ("PATCH", "/v1/groups/{group_id}/pantry/entries/{entry_id}"): (404, {"opened": True}),
+    ("POST", "/v1/groups/{group_id}/pantry/log/{batch}/undo"): (404, None),
+    ("PUT", "/v1/groups/{group_id}/products/{product_id}/units"): (404, {"units": []}),
+    ("PATCH", "/v1/groups/{group_id}/locations/{location_id}"): (404, {"name": "taken over"}),
+    ("DELETE", "/v1/groups/{group_id}/locations/{location_id}"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/shopping/{item_id}"): (404, {"checked": True}),
     ("DELETE", "/v1/groups/{group_id}/shopping/{item_id}"): (404, None),
     ("DELETE", "/v1/account/sessions/{session_id}"): (404, None),
@@ -73,6 +80,16 @@ GROUP_ROUTES = [
     ("POST", "/shopping", {"text": "x"}),
     ("POST", "/shopping/clear-checked", None),
     ("GET", "/export.json", None),
+    ("GET", "/pantry", None),
+    ("POST", "/pantry/purchase", {"text": "x"}),
+    ("POST", "/pantry/consume", {"product_id": 1}),
+    ("POST", "/pantry/count", {"product_id": 1, "version": 0}),
+    ("GET", "/pantry/put-away", None),
+    ("POST", "/pantry/put-away", {"lines": []}),
+    ("GET", "/pantry/log", None),
+    ("GET", "/locations", None),
+    ("POST", "/locations", {"name": "x"}),
+    ("PUT", "/locations/order", {"ids": []}),
 ]
 
 
@@ -108,6 +125,15 @@ class IsolationTest(unittest.TestCase):
         added = self.bert.post(f"{self.base}/recipes/{recipe['id']}/photos", content=photo(40, 30)).json()
         self.bert.post(f"{self.base}/recipes/{recipe['id']}/cooked")
         item = self.bert.post(f"{self.base}/shopping", json={"text": "2 l Milch"}).json()
+        # The pantry: an entry, a journal, a unit of the product's own
+        flour = self.bert.post(f"{self.base}/pantry/purchase", json={"text": "1 kg Mehl"}).json()
+        self.bert.post(f"{self.base}/pantry/consume", json={"product_id": flour["product_id"], "amount": "200"})
+        pack = next(unit for unit in self.bert.get(f"{self.base}/units").json() if unit["name"] in ("Packung", "pack"))
+        self.bert.put(
+            f"{self.base}/products/{flour['product_id']}/units",
+            json={"units": [{"unit_id": pack["id"], "amount": "1000"}]},
+        )
+        stock = self.bert.get(f"{self.base}/pantry/products/{flour['product_id']}").json()
         self.bert_ids = {
             "group_id": gid,
             "user_id": carl_id,
@@ -117,6 +143,9 @@ class IsolationTest(unittest.TestCase):
             "photo_id": added["id"],
             "file": added["file"],
             "item_id": item["id"],
+            "entry_id": stock["entries"][0]["id"],
+            "batch": flour["batch"],
+            "location_id": self.bert.get(f"{self.base}/locations").json()[0]["id"],
             "session_id": self.bert.get("/v1/account/sessions").json()[0]["id"],
             "invitation_id": self.anna.post("/v1/admin/invitations", json={}).json()["id"],
         }
@@ -128,7 +157,7 @@ class IsolationTest(unittest.TestCase):
         self.env.close()
 
     def snapshot(self) -> dict:
-        paths = ("", "/audit", "/units", "/aisles", "/products", "/recipes", "/shopping", "/export.json")
+        paths = ("", "/audit", "/units", "/aisles", "/products", "/recipes", "/shopping", "/export.json", "/pantry")
         state = {path: self.bert.get(f"{self.base}{path}").json() for path in paths}
         state["/export.json"].pop("exported_at")
         return state

@@ -5,10 +5,11 @@ from sqlalchemy import select
 from app import __version__
 from app.models.product import Product, Unit
 from app.models.recipe import CookLog
-from app.services import recipe_service, shopping_service
+from app.models.stock import StockEntry, StockLog
+from app.services import recipe_service, shopping_service, stock_service
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
-from app.services.catalog_service import list_aisles, unit_read
+from app.services.catalog_service import list_aisles, product_read, unit_read
 
 EXPORT_FORMAT = "household-export/1"
 
@@ -33,6 +34,9 @@ def _plain(value):
 def household(ctx: GroupContext) -> dict:
     gid = ctx.group.id
     recipes = ctx.db.scalars(recipe_service._query(ctx)).all()
+    stock = stock_service.coverage(ctx)
+    entries = ctx.db.scalars(select(StockEntry).where(StockEntry.group_id == gid).order_by(StockEntry.id))
+    journal = ctx.db.scalars(select(StockLog).where(StockLog.group_id == gid).order_by(StockLog.id))
     return _plain(
         {
             "format": EXPORT_FORMAT,
@@ -41,11 +45,40 @@ def household(ctx: GroupContext) -> dict:
             "household": {"name": ctx.group.name, "timezone": ctx.group.timezone, "language": ctx.group.language},
             "units": [unit_read(unit) for unit in ctx.db.scalars(select(Unit).where(Unit.group_id == gid))],
             "aisles": [{"id": aisle.id, "name": aisle.name, "position": aisle.position} for aisle in list_aisles(ctx)],
+            "locations": [stock_service.location_read(location) for location in stock_service.list_locations(ctx)],
             "products": [
-                {"id": product.id, "name": product.name, "aisle_id": product.aisle_id}
+                {
+                    **product_read(product),
+                    "units": [{"unit_id": own.unit_id, "amount": own.amount} for own in product.units],
+                }
                 for product in ctx.db.scalars(select(Product).where(Product.group_id == gid).order_by(Product.id))
             ],
-            "recipes": [recipe_service.recipe_read(ctx, recipe) for recipe in recipes],
+            "stock": [
+                {
+                    "product_id": entry.product_id,
+                    "location_id": entry.location_id,
+                    "amount": entry.amount,
+                    "best_before": entry.best_before,
+                    "opened_on": entry.opened_on,
+                    "frozen_on": entry.frozen_on,
+                    "created_at": entry.created_at,
+                }
+                for entry in entries
+            ],
+            "stock_log": [
+                {
+                    "batch": line.batch,
+                    "kind": line.kind,
+                    "product_id": line.product_id,
+                    "change": line.change,
+                    "presence": line.presence,
+                    "recipe_id": line.recipe_id,
+                    "created_at": line.created_at,
+                    "undone_at": line.undone_at,
+                }
+                for line in journal
+            ],
+            "recipes": [recipe_service.recipe_read(ctx, recipe, stock) for recipe in recipes],
             "cook_log": [
                 {"recipe_id": row.recipe_id, "cooked_on": row.cooked_on, "servings": row.servings}
                 for row in ctx.db.scalars(select(CookLog).where(CookLog.group_id == gid).order_by(CookLog.id))

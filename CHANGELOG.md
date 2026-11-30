@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0-rc.1 (2026-11-30)
+
+The pantry.
+
+- **What is there, where, until when:** entries with amount, storage place and best-before date, grouped by the household's own places (a new household starts with fridge, freezer and cupboard). A gauge shows each product against its minimum or against what was bought; what runs out within three days is named at the top.
+- **Exact counting:** each product is counted in one unit (grams and millilitres for mass and volume), in fractions that are never rounded. Own units per product ("1 pack = 250 g") are asked for once when needed, and also add up lines on the shopping list.
+- **Booking in and out:** a typed line, the ticked lines of the shopping list ("put away", with place and suggested date, or never for this product), taking an amount or everything, spoiled, moving between places (the freezer notes the day), opening. Taking takes the opened and the earliest first and never goes below zero.
+- **Cooking books out:** "done" in cooking mode offers what the recipe used for the portions cooked, to change or untick. Noting that a recipe was cooked now also works without a connection.
+- **Recipes say what is there:** every ingredient of a product the pantry keeps shows "there", "not enough" or "missing", in words and with a symbol, for the portions chosen.
+- **Stocktaking** per place or everywhere; a count made before someone else booked is shown instead of taken over.
+- **Minimum:** below it, a product goes on the shopping list once by itself. Products only kept as there or not (salt, oil) have no amounts.
+- **Undo** of anything one action booked, also later from a product's history.
+- **Without a connection** bookings wait on the device and are sent afterwards, each exactly once.
+- The household export holds places, entries, own units and the history.
+- New tables `locations`, `product_units`, `stock_entries`, `stock_log`, new columns on `products` and `shopping_items` (migration `0003`).
+
 ## 0.2.0-rc.2 (2026-11-30)
 
 - **Sharing from an iPhone or iPad:** the configuration guide shows how to build the shortcut that puts the app into the share sheet.

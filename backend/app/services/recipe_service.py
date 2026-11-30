@@ -10,7 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.errors import AppError
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipeTag, Step
 from app.schemas.kitchen import RecipeWrite
-from app.services import idempotency, photo_store, shopping_service
+from app.services import idempotency, photo_store, shopping_service, stock_service
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.auth_service import utcnow
@@ -73,7 +73,9 @@ def _summary(recipe: Recipe, cooked: dict[int, tuple[date, int]]) -> dict:
     }
 
 
-def recipe_read(ctx: GroupContext, recipe: Recipe) -> dict:
+def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None) -> dict:
+    """``stock``: stock_service.coverage(ctx), passed in when many recipes are read at once."""
+    stock = stock_service.coverage(ctx) if stock is None else stock
     return {
         **_summary(recipe, _cooked(ctx, recipe.id)),
         "description": recipe.description,
@@ -88,6 +90,7 @@ def recipe_read(ctx: GroupContext, recipe: Recipe) -> dict:
                 "unit": unit_read(ingredient.unit),
                 "product": {"id": ingredient.product.id, "name": ingredient.product.name},
                 "note": ingredient.note,
+                "stock": stock_service.ingredient_stock(stock.get(ingredient.product_id), ingredient),
             }
             for ingredient in recipe.ingredients
         ],
@@ -183,13 +186,24 @@ def delete_recipe(ctx: GroupContext, recipe_id: int) -> None:
     ctx.db.commit()
 
 
-def mark_cooked(ctx: GroupContext, recipe_id: int, today: date, servings: int | None) -> dict:
+def mark_cooked(
+    ctx: GroupContext,
+    recipe_id: int,
+    today: date,
+    servings: int | None,
+    used: list[stock_service.Used] | None = None,
+    key: str | None = None,
+) -> dict:
+    """Note that the recipe was cooked; ``used`` is what it took from the pantry, booked as one batch."""
     recipe = get_recipe(ctx, recipe_id)
-    ctx.db.add(
-        CookLog(group_id=ctx.group.id, recipe_id=recipe.id, user_id=ctx.user.id, cooked_on=today, servings=servings)
-    )
-    ctx.db.commit()
-    return recipe_read(ctx, recipe)
+    if idempotency.previous(ctx, key, "cooked") is not None:
+        return {**recipe_read(ctx, recipe), "batch": None, "short": []}
+    log = CookLog(group_id=ctx.group.id, recipe_id=recipe.id, user_id=ctx.user.id, cooked_on=today, servings=servings)
+    ctx.db.add(log)
+    booked = stock_service.cooked(ctx, recipe, used or [])
+    ctx.db.flush()
+    idempotency.commit(ctx, key, "cooked", log.id)
+    return {**recipe_read(ctx, recipe), **booked}
 
 
 def to_shopping(ctx: GroupContext, recipe_id: int, servings: int, ingredient_ids: list[int] | None) -> int:

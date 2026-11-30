@@ -11,9 +11,10 @@ from app.models.ai_usage import AiUsage
 from app.models.audit import AuditEntry
 from app.models.group import ROLE_ADMIN, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
-from app.models.product import Aisle, Product, Unit
+from app.models.product import Aisle, Location, Product, ProductUnit, Unit
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeTag, Step
 from app.models.shopping import ShoppingItem
+from app.models.stock import StockEntry, StockLog
 from app.models.user import User
 from app.schemas.group import GroupUpdate
 from app.services import catalog_service, photo_store
@@ -153,7 +154,23 @@ def delete_group_data(db: Session, group_id: int) -> None:
     (tests/test_isolation.py checks the list against the models).
     """
     member_ids = list(db.scalars(select(Membership.user_id).where(Membership.group_id == group_id)))
-    kitchen = (AiUsage, ShoppingItem, CookLog, RecipePhoto, RecipeTag, Step, Ingredient, Recipe, Product, Aisle, Unit)
+    kitchen = (
+        AiUsage,
+        StockLog,
+        StockEntry,
+        ShoppingItem,
+        CookLog,
+        RecipePhoto,
+        RecipeTag,
+        Step,
+        Ingredient,
+        Recipe,
+        ProductUnit,
+        Product,
+        Location,
+        Aisle,
+        Unit,
+    )
     for model in kitchen:
         db.execute(delete(model).where(model.group_id == group_id))
     photo_store.remove_after_commit(db, group_id=group_id)

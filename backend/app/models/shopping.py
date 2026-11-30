@@ -26,6 +26,8 @@ class ShoppingItem(Base):
     checked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     checked_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    # Put into the pantry (or skipped there) after it was bought: not offered a second time
+    stocked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Counts up when the line itself changes (not when it is ticked): see shopping_service.update
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)

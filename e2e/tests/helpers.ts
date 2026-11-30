@@ -209,6 +209,7 @@ export interface ShoppingItem {
   checked: boolean;
   version: number;
   aisle_id: number | null;
+  stocked: boolean;
 }
 
 export async function addToList(request: APIRequestContext, groupId: number, text: string) {
@@ -229,4 +230,24 @@ export async function samplePhoto(browser: Browser): Promise<Buffer> {
   const png = await page.screenshot();
   await context.close();
   return png;
+}
+
+export interface PantryProduct {
+  product: { id: number; name: string };
+  total: string | null;
+  present: boolean;
+  version: number;
+  entries: { id: number; amount: string | null; best_before: string | null; location_id: number | null }[];
+}
+
+/** Book something into the pantry ("1 kg Mehl"); returns the product's id. */
+export async function stockUp(request: APIRequestContext, groupId: number, text: string, fields: object = {}): Promise<number> {
+  const response = await request.post(`/api/v1/groups/${groupId}/pantry/purchase`, { data: { text, ...fields } });
+  expect(response.status(), await response.text()).toBe(200);
+  return ((await response.json()) as { product_id: number }).product_id;
+}
+
+export async function stockOf(request: APIRequestContext, groupId: number, productId: number): Promise<PantryProduct> {
+  const response = await request.get(`/api/v1/groups/${groupId}/pantry/products/${productId}`);
+  return (await response.json()) as PantryProduct;
 }

@@ -15,7 +15,7 @@ import {
 import type { ShoppingItem } from './types';
 
 const item = (id: number, name: string, checked = false, version = 1): ShoppingItem => ({
-  id, product: { id, name }, aisle_id: null, amount: null, unit: null, note: null, recipe: null, checked, version,
+  id, product: { id, name }, aisle_id: null, amount: null, unit: null, note: null, recipe: null, checked, version, stocked: false, tracked: null,
 });
 
 function answer(status: number, body: unknown): Response {

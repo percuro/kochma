@@ -6,7 +6,7 @@ import json
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Path, Request, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import ValidationError
 
@@ -18,6 +18,7 @@ from app.schemas.kitchen import (
     AiDrafts,
     AiImport,
     Cooked,
+    CookedRecipe,
     ImportUrl,
     ParsedLineRead,
     ParseRequest,
@@ -31,8 +32,10 @@ from app.schemas.kitchen import (
     SocialText,
     SocialUrl,
     ToShopping,
+    fields_of,
 )
-from app.services import photo_service, recipe_ai, recipe_import, recipe_service, social_text
+from app.schemas.pantry import Suggestion
+from app.services import photo_service, recipe_ai, recipe_import, recipe_service, social_text, stock_service
 from app.services.access import GroupContext
 from app.services.idempotency import idempotency_key
 
@@ -140,14 +143,30 @@ def delete_recipe(recipe_id: int, ctx: GroupContext = Depends(require_member)):
     recipe_service.delete_recipe(ctx, recipe_id)
 
 
-@router.post("/recipes/{recipe_id}/cooked", response_model=RecipeRead)
+@router.post("/recipes/{recipe_id}/cooked", response_model=CookedRecipe)
 def mark_cooked(
     recipe_id: int,
     data: Cooked | None = None,
     ctx: GroupContext = Depends(require_member),
     today: date = Depends(get_group_today),
+    key: str | None = Depends(idempotency_key),
 ):
-    return recipe_service.mark_cooked(ctx, recipe_id, today, data.servings if data else None)
+    """Note that the recipe was cooked; ``used`` (from GET …/consumption, as confirmed) is taken from
+    the pantry as one batch."""
+    data = data or Cooked()
+    used = [stock_service.Used(**fields_of(item)) for item in data.used]
+    return recipe_service.mark_cooked(ctx, recipe_id, today, data.servings, used, key)
+
+
+@router.get("/recipes/{recipe_id}/consumption", response_model=list[Suggestion])
+def consumption(
+    recipe_id: int,
+    servings: int | None = Query(default=None, ge=1, le=999),
+    ctx: GroupContext = Depends(require_member),
+):
+    """What cooking the recipe for ``servings`` (default: the recipe's) would take from the pantry."""
+    recipe = recipe_service.get_recipe(ctx, recipe_id)
+    return stock_service.suggest_consumption(ctx, recipe, servings or recipe.servings)
 
 
 @router.post("/recipes/{recipe_id}/shopping", response_model=ShoppingAdded)

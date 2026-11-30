@@ -1,0 +1,33 @@
+# The pantry
+
+What a household has, where, how much and until when, so that the shopping list and the recipes can know about it. It is only as exact as the bookings in it; the app tries to make booking cost almost nothing.
+
+## How it counts
+
+- **Entries:** what was bought together is one entry, with its amount, its place (fridge, freezer, cupboard: the household sets its own places and their order) and its best-before date. Two packs of milk bought on different days are two entries with two dates.
+- **One unit per product:** the pantry counts a product in one unit, set by the first time it is booked in. Mass is counted in grams and volume in millilitres whatever it was bought in (a kilogram of flour is 1000 g, shown as 1 kg); anything else in its own unit (packs, jars) or in pieces.
+- **Exact amounts:** amounts are fractions, never rounded on the way. Three times a third of a pack is one pack; 1/2 cup scaled to six portions from four is 3/4 cup.
+- **Own units of a product:** "1 pack of butter = 250 g", "1 tablespoon of flour = 10 g", "1 l of milk = 1030 g". When something is booked in a unit the pantry cannot convert yet, the app asks once and keeps the answer. Own units also let the shopping list add "1 pack of butter" and "100 g of butter" into one line.
+- **Only there or not:** salt, oil and spices nobody weighs can be kept without amounts: they are there until someone says they are used up.
+- **Not in the pantry:** a product can be left out for good (water, ice cubes); it is never offered for the pantry again.
+
+## Booking
+
+- **In:** type a line as on the shopping list ("500 g Mehl"), or put the shopping away: after the shop, the ticked lines are offered with amount, place and a suggested date, and each can be skipped or left out for good.
+- **Out:** the minus next to a product takes an amount, everything, or marks it spoiled. Taking takes the opened entry first, then the one that runs out first. More than is there is never booked: what was there is taken, and the app says how much was missing.
+- **Cooking:** "done" in cooking mode offers what the recipe used for the portions cooked, each line to untick or change, and books it as one step.
+- **Moving and opening:** an entry can move to another place (into the freezer notes the day), get another date, or be marked opened.
+- **Stocktaking:** per place or for everything, enter what is really there; the difference is booked.
+- **Undo:** everything one action booked (a whole shopping trip put away, a recipe cooked) is undone in one step, also after a while from the product's history. A used-up entry comes back with its place and date.
+
+## Minimum and running out
+
+A product with a minimum goes on the shopping list by itself when it falls below it, once (not again while it is still on the list). The pantry page says what runs out within three days or is past its date.
+
+## Without a connection
+
+Bookings wait on the device like changes to the shopping list and are sent when there is a connection again; a booking sent twice because an answer got lost is booked once. Buying and using add up in any order, so a late booking still counts. A stocktaking states an absolute amount: if someone booked the product in between, the count is not taken over silently but shown, to be confirmed or made again.
+
+## What it keeps
+
+The history of every booking (who, when, how much, from which recipe) is part of the household's export, together with the places, the entries and the own units.

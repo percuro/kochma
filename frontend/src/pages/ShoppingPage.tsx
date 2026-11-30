@@ -9,6 +9,7 @@ import { useAisles, useShopping } from '../hooks/useKitchen';
 import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
 import { intlLocale } from '../lib/format';
+import { inCart } from '../lib/pantry';
 import { amountText, ingredientLine } from '../lib/recipes';
 import { actionError, isLocal, removeAction, retryAction, type QueuedAction, type ShoppingAction } from '../lib/shopping-outbox';
 import type { Aisle, ShoppingItem } from '../lib/types';
@@ -50,6 +51,7 @@ export function ShoppingPage() {
 
   const open = useMemo(() => (items ?? []).filter((item) => !item.checked), [items]);
   const done = useMemo(() => (items ?? []).filter((item) => item.checked), [items]);
+  const cart = useMemo(() => inCart(items ?? []).length, [items]);
   const groups = useMemo(() => byAisle(open, aisles.data ?? [], s.noAisle), [open, aisles.data, s.noAisle]);
 
   const add = (event: FormEvent) => {
@@ -74,6 +76,12 @@ export function ShoppingPage() {
       </form>
       {waiting > 0 && !online && <p className="notice info" role="status">{s.waiting(waiting)}</p>}
       {refused.map((queued) => <Refused key={queued.id} queued={queued} items={query.data?.items ?? []} />)}
+      {cart > 0 && (
+        <div className="notice info" role="status">
+          <p>{t.pantry.inCart(cart)}</p>
+          <Link className="button small" to="put-away">{t.pantry.putAway}</Link>
+        </div>
+      )}
       {state ?? (
         <>
           {open.length === 0 && done.length === 0 && (

@@ -24,6 +24,10 @@ const page = {
   recipeImport: lazyPage(() => import('../pages/RecipeImportPage'), (m) => m.RecipeImportPage),
   cook: lazyPage(() => import('../pages/CookPage'), (m) => m.CookPage),
   aisles: lazyPage(() => import('../pages/AislesPage'), (m) => m.AislesPage),
+  putAway: lazyPage(() => import('../pages/PutAwayPage'), (m) => m.PutAwayPage),
+  pantryProduct: lazyPage(() => import('../pages/PantryProductPage'), (m) => m.PantryProductPage),
+  inventory: lazyPage(() => import('../pages/InventoryPage'), (m) => m.InventoryPage),
+  places: lazyPage(() => import('../pages/PlacesPage'), (m) => m.PlacesPage),
   share: lazyPage(() => import('../pages/SharePage'), (m) => m.SharePage),
 };
 
@@ -62,7 +66,11 @@ export const router = createBrowserRouter([
               { path: 'recipes/:recipeId/cook', lazy: page.cook },
               { path: 'shopping', element: <ShoppingPage /> },
               { path: 'shopping/aisles', lazy: page.aisles },
+              { path: 'shopping/put-away', lazy: page.putAway },
               { path: 'pantry', element: <PantryPage /> },
+              { path: 'pantry/inventory', lazy: page.inventory },
+              { path: 'pantry/places', lazy: page.places },
+              { path: 'pantry/:productId', lazy: page.pantryProduct },
               { path: 'household', lazy: page.household },
             ],
           },

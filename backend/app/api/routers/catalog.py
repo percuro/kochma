@@ -3,7 +3,16 @@
 from fastapi import APIRouter, Depends, status
 
 from app.api.dependencies.group import require_member
-from app.schemas.kitchen import AisleOrder, AisleRead, AisleWrite, ProductMerge, ProductRead, ProductUpdate, UnitRead
+from app.schemas.kitchen import (
+    AisleOrder,
+    AisleRead,
+    AisleWrite,
+    ProductMerge,
+    ProductRead,
+    ProductUpdate,
+    UnitRead,
+    fields_of,
+)
 from app.services import catalog_service
 from app.services.access import GroupContext
 
@@ -48,7 +57,7 @@ def list_products(ctx: GroupContext = Depends(require_member)):
 
 @router.patch("/products/{product_id}", response_model=ProductRead)
 def update_product(product_id: int, data: ProductUpdate, ctx: GroupContext = Depends(require_member)):
-    return catalog_service.update_product(ctx, product_id, data.model_dump(exclude_unset=True))
+    return catalog_service.update_product(ctx, product_id, fields_of(data, sent_only=True))
 
 
 @router.post("/products/{product_id}/merge", response_model=ProductRead)

@@ -1,7 +1,7 @@
 from datetime import datetime
 from fractions import Fraction
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
@@ -46,6 +46,19 @@ class Aisle(Base):
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
+class Location(Base):
+    """Where things are kept: fridge, freezer, cupboard. The pantry is grouped by ``position``."""
+
+    __tablename__ = "locations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # A freezer: what goes in notes the day it was frozen
+    frozen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
 class Product(Base):
     """What a household cooks with and buys: one row per thing, shared by recipes, list and pantry."""
 
@@ -60,4 +73,38 @@ class Product(Base):
     aisle_id: Mapped[int | None] = mapped_column(ForeignKey("aisles.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
+    # ----- Pantry -----
+    # Whether the pantry keeps count of it: None = not asked yet, False = never (water, ice cubes)
+    tracked: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # Only "there" or "used up", no amount: salt, oil, spices
+    presence_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # The unit the pantry counts it in; set by the first purchase
+    stock_unit_id: Mapped[int | None] = mapped_column(ForeignKey("units.id"), nullable=True)
+    # Below this (in the stock unit) it goes on the shopping list
+    min_amount: Mapped[Fraction | None] = mapped_column(Quantity, nullable=True)
+    location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), nullable=True)
+    # How long it usually keeps once bought; suggests the best-before date
+    shelf_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Counts up with every booking: a count made before someone else booked is not taken over silently
+    stock_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
     aisle: Mapped[Aisle | None] = relationship()
+    stock_unit: Mapped[Unit | None] = relationship()
+    location: Mapped[Location | None] = relationship()
+    units: Mapped[list["ProductUnit"]] = relationship(cascade="all, delete-orphan", order_by="ProductUnit.id")
+
+
+class ProductUnit(Base):
+    """What one unit of a product is in its stock unit: 1 pack of butter = 250 g, 1 tbsp of flour = 10 g."""
+
+    __tablename__ = "product_units"
+    __table_args__ = (UniqueConstraint("product_id", "unit_id", name="uq_product_unit"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    unit_id: Mapped[int] = mapped_column(ForeignKey("units.id"), nullable=False)
+    # One ``unit`` is this much of the product's stock unit
+    amount: Mapped[Fraction] = mapped_column(Quantity, nullable=False)
+
+    unit: Mapped[Unit] = relationship()

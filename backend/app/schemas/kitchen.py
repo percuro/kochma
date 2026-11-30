@@ -8,6 +8,12 @@ from app.services.ingredient_parser import clean
 from app.services.quantity import Amount
 
 
+def fields_of(model: BaseModel, sent_only: bool = False) -> dict:
+    """The fields as Python values (``model_dump`` would turn amounts into text)."""
+    names = model.model_fields_set if sent_only else type(model).model_fields
+    return {name: getattr(model, name) for name in names}
+
+
 def _cleaned(value: str | None) -> str | None:
     """Single spaces, no line breaks; empty becomes None."""
     if value is None:
@@ -57,6 +63,13 @@ class ProductRead(BaseModel):
     aisle_id: int | None
     # Recipes that use it
     recipes: int = 0
+    # How the pantry keeps it (see PantryProduct)
+    tracked: bool | None = None
+    presence_only: bool = False
+    stock_unit: UnitRead | None = None
+    min_amount: Amount | None = None
+    location_id: int | None = None
+    shelf_days: int | None = None
 
 
 class ProductUpdate(BaseModel):
@@ -64,6 +77,16 @@ class ProductUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=120)
     aisle_id: int | None = None
+    # Whether the pantry keeps count of it (False: never ask again)
+    tracked: bool | None = None
+    # Only there or used up, no amounts (salt, oil)
+    presence_only: bool | None = None
+    # Count it in another unit; what it has is converted (None = pieces)
+    stock_unit_id: int | None = None
+    # Below this (in the stock unit) it goes on the shopping list; None = no minimum
+    min_amount: Amount | None = None
+    location_id: int | None = None
+    shelf_days: int | None = Field(default=None, ge=1, le=3650)
 
     @field_validator("name")
     @classmethod
@@ -85,6 +108,16 @@ class ProductRef(BaseModel):
     name: str
 
 
+class IngredientStock(BaseModel):
+    """What the pantry has of an ingredient's product."""
+
+    present: bool
+    # In the ingredient's unit; None when the two cannot be compared (or the product has no amounts)
+    available: Amount | None
+    # Only there or used up, no amounts
+    presence_only: bool = False
+
+
 class IngredientRead(BaseModel):
     id: int
     section: str | None
@@ -92,6 +125,8 @@ class IngredientRead(BaseModel):
     unit: UnitRead | None
     product: ProductRef
     note: str | None
+    # None: the pantry does not keep count of the product
+    stock: IngredientStock | None = None
 
 
 class IngredientLine(BaseModel):
@@ -256,8 +291,37 @@ class PhotoFromUrl(BaseModel):
     url: str = Field(min_length=1, max_length=2000)
 
 
+class UsedFromPantry(BaseModel):
+    product_id: int
+    # None: all of it (a product without amounts: used up)
+    amount: Amount | None = None
+    # Left out: the product's stock unit
+    unit_id: int | None = None
+    # The amount counts pieces (an ingredient without a unit, "2 eggs")
+    pieces: bool = False
+    # Answer to "how much of the stock unit is one of this unit?", kept for the product
+    per_unit: Amount | None = None
+
+
 class Cooked(BaseModel):
     servings: int | None = Field(default=None, ge=1, le=999)
+    # What it took from the pantry, as confirmed by the person
+    used: list[UsedFromPantry] = Field(default_factory=list, max_length=200)
+
+
+class Short(BaseModel):
+    """Less was there than was used: how much was missing."""
+
+    product_id: int
+    name: str
+    amount: Amount
+    unit: UnitRead | None
+
+
+class CookedRecipe(RecipeRead):
+    # The batch in the pantry's journal (to undo), None if nothing was taken
+    batch: int | None = None
+    short: list[Short] = Field(default_factory=list)
 
 
 class ToShopping(BaseModel):
@@ -290,6 +354,10 @@ class ShoppingItemRead(BaseModel):
     recipe: RecipeRef | None
     checked: bool
     version: int
+    # Put into the pantry already (or skipped there)
+    stocked: bool = False
+    # Whether the pantry keeps count of the product: None = not asked yet, False = never
+    tracked: bool | None = None
 
 
 class ShoppingItemCreate(BaseModel):
