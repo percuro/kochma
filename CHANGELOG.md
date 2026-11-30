@@ -2,8 +2,16 @@
 
 ## Unreleased
 
-The foundation, taken from [fahrma](https://github.com/percuro/fahrma) 0.12.0 and reduced to what every household app needs.
+The first version with a kitchen in it: recipes and a shared shopping list.
 
-- Accounts, households with roles and one-time invitations, login through an OpenID Connect provider, optional e-mail, Web Push subscriptions, the security log and the audit log, limits per instance, backups.
-- A household opens with four places: plan, recipes, shopping and pantry. They have no content yet.
-- The look "aubergine": the third character of the design language shared with fahrma and pomale.
+- **Recipes** are written as lines ("200 g flour, sifted", "1 onion, diced", a line ending with a colon is a heading). The server takes them apart into amount, unit, product and note, and the form shows how it understood them and which products are new. Amounts are exact fractions, so portions scale without rounding errors.
+- **Units** come from a built-in catalogue in the household's language (German or English); a unit a recipe brings along (cups, ounces) is added on first use.
+- **Import from a web address:** reads the recipe a page describes as schema.org/Recipe into the form, with its photo. The fetch is protected against addresses inside the server's own network; `URL_IMPORT=off` turns it off.
+- **Cooking mode:** step by step, screen kept on, timers from the times a step mentions, ingredients for the chosen portions. A recipe remembers when it was last cooked.
+- **Photos:** up to five per recipe, re-encoded by the server and stored as files in `PHOTOS_DIR` (`/data/photos`). Back them up with the database.
+- **Shopping list:** typed lines, amounts of the same product added up, sorted by aisles in an order the household sets; a product remembers its aisle. Works offline through a queue on the device, follows changes of others within seconds, and reports a line changed elsewhere instead of overwriting it.
+- **Products** shared by recipes and the list, with merging of two names for the same thing. They are what the pantry will count.
+- **Export:** everything a household keeps as one JSON document, the photos as a ZIP.
+- The product name has one source, `brand.json`; nothing an installation stores carries it.
+
+The foundation is taken from [fahrma](https://github.com/percuro/fahrma) 0.12.0 and reduced to what every household app needs: accounts, households with roles and one-time invitations, login through an OpenID Connect provider, optional e-mail, Web Push subscriptions, the security log and the audit log, limits per instance, backups. The look "aubergine" is the third character of the design language shared with fahrma and pomale.

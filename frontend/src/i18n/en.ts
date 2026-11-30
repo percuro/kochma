@@ -137,6 +137,10 @@ export const en: Messages = {
     createAnother: 'Create another household',
   },
   group: {
+    data: 'Data',
+    dataHint: 'Everything the household keeps, to take along: recipes, products and the shopping list as one file, the photos as a ZIP.',
+    exportJson: 'Download data',
+    exportPhotos: 'Download photos',
     members: 'Members',
     admin: 'admin',
     left: 'left',
@@ -175,11 +179,14 @@ export const en: Messages = {
       member: 'Member',
       invite: 'Invitation',
       group: 'Household',
+      recipe: 'Recipe',
+      product: 'Product',
     } as Record<string, string>,
     actions: {
       create: 'created',
       update: 'changed',
       delete: 'deleted',
+      merge: 'merged',
     } as Record<string, string>,
   },
   profile: {

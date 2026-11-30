@@ -27,7 +27,7 @@ Open that address, enter the token, your name, a username and a password (at lea
 docker compose exec app python -m app.cli.create_user alex --name "Alex"
 ```
 
-Then create a household in the app and invite the others with a link (profile → *Members*). Everyone gets their own login; invitation links are valid for 7 days and can be used once.
+Then create a household in the app and invite the others with a link (profile → *Members*). Its first units and aisles are written in the language you use the app in at that moment. Everyone gets their own login; invitation links are valid for 7 days and can be used once.
 
 The container listens on `127.0.0.1:8000` only. Put one of the following reverse proxies in front.
 
@@ -97,7 +97,7 @@ docker compose up -d
 docker compose logs --tail=50 app
 ```
 
-Database migrations run automatically when the container starts. The image tag `:0` follows all 0.x releases; pin a specific version (e.g. `:0.2.0`) if you prefer to update deliberately. Read the [changelog](../CHANGELOG.md) before updating.
+Database migrations run automatically when the container starts. The image tag `:0` follows all 0.x releases; pin a specific version (e.g. `:0.1.0`) if you prefer to update deliberately. Read the [changelog](../CHANGELOG.md) before updating.
 
 Going back to an older release is only possible by restoring a backup.
 
@@ -106,38 +106,17 @@ Going back to an older release is only possible by restoring a backup.
 Release images are signed with [cosign](https://docs.sigstore.dev/) by the release workflow (keyless, no key to manage) and carry a build provenance attestation:
 
 ```bash
-cosign verify ghcr.io/percuro/kochma:0.12.0 \
+cosign verify ghcr.io/percuro/kochma:0.1.0 \
   --certificate-identity-regexp '^https://github.com/percuro/kochma/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-gh attestation verify oci://ghcr.io/percuro/kochma:0.12.0 --repo percuro/kochma
+gh attestation verify oci://ghcr.io/percuro/kochma:0.1.0 --repo percuro/kochma
 ```
 
-This needs cosign 3 or newer: the signatures are stored in the newer Sigstore bundle format, and cosign 2 answers "no signatures found". Releases before 0.12 have the attestation but no signature.
-
-## Upgrading to 0.4
-
-The database is migrated automatically (`0003`). **The oldest active account becomes the admin of the instance**, all others become normal accounts; change roles on the new administration page (profile → *Instance administration*). Invitation links now carry their token after a `#` (`/invite#…`); links created before still work. Accounts deleted from now on stay as an anonymous name in their groups, so balances do not change.
-
-## Upgrading to 0.3
-
-The database is migrated automatically. If you use the API directly: the fuel field `liters_ml` is now called `quantity_milli`, and the paths of the web interface are English (old paths redirect).
-
-## Upgrading from 0.1
-
-Version 0.1 ran as two containers (backend and an nginx frontend). From 0.2 on there is a single image. The old variable names `PUBLIC_APP_URL` and `APP_TZ` still work but log a deprecation warning; rename them to `PUBLIC_URL` and `DEFAULT_TIMEZONE`. Note that the default time zone is now `UTC`; set `DEFAULT_TIMEZONE` (e.g. `Europe/Vienna`) to keep the previous behaviour. To keep the existing data volume, point the new `data` volume at it in a `compose.override.yaml`:
-
-```yaml
-volumes:
-  data:
-    external: true
-    name: <old project name>_carshare_data
-```
-
-Invitation links from 0.1 (`/einladung/…`) keep working.
+This needs cosign 3 or newer: the signatures are stored in the newer Sigstore bundle format, and cosign 2 answers "no signatures found".
 
 ## Backup and restore
 
-All data is on the `data` volume, in one SQLite file. Create a consistent plain-SQL dump of the database while the app is running:
+All data is on the `data` volume: one SQLite file and, next to it, the directory `photos` with the recipe photos. A backup needs both. Create a consistent plain-SQL dump of the database while the app is running:
 
 ```bash
 docker compose exec -T app python -m app.cli.dump_sql > kochma.sql
@@ -149,12 +128,21 @@ The dump is uncompressed on purpose so that deduplicating backup tools such as r
 30 3 * * * cd /srv/kochma && restic backup --stdin-filename kochma.sql --stdin-from-command -- docker compose exec -T app python -m app.cli.dump_sql
 ```
 
+The photos are plain files that never change once written (a new photo is a new file), so they can be copied while the app runs:
+
+```bash
+docker compose cp app:/data/photos ./photos-backup
+```
+
+or back up the volume's `photos` directory directly with your backup tool. Take the photos after the dump: a photo without its row is removed by the app's cleanup, a row without its photo would be a hole.
+
 Restore into an empty data volume (the command refuses to overwrite an existing database):
 
 ```bash
 docker compose stop app
 docker compose run --rm --no-deps app sh -c 'mv /data/app.db /data/app.db.before-restore 2>/dev/null; rm -f /data/app.db-wal /data/app.db-shm'
 docker compose run --rm --no-deps -T app python -m app.cli.restore_sql < kochma.sql
+docker compose cp ./photos-backup/. app:/data/photos
 docker compose up -d
 ```
 
@@ -175,7 +163,7 @@ docker compose exec app python -m app.cli.stats                                 
 
 ### Security log
 
-Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration, operator API), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, instance invitations, password-reset links, changed plans and the warnings before unused accounts are deleted. Changes from the command line and from the operator API are marked as such. Filter by account or to failed attempts only.
+Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, instance invitations, password-reset links and the warnings before unused accounts are deleted. Changes from the command line are marked as such. Filter by account or to failed attempts only.
 
 - IP addresses are stored only shortened (IPv4 /24, IPv6 /48), and only for failed attempts and blocks. A block is logged once, not every refused request.
 - Passwords, tokens and links are never stored, nor usernames that do not exist.

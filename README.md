@@ -4,10 +4,15 @@
 
 A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a shopping list and a pantry that know about each other. Plan the week from your recipes, get a shopping list that leaves out what is already there, tick things off in the shop without a connection, and let cooking take from the pantry what the recipe used.
 
-> Status: **in development, nothing to use yet.** The foundation is in place (accounts, households, invitations, login through your own provider, offline start). The kitchen follows version by version; see the roadmap.
+> Status: **in development.** Recipes and the shopping list work; the pantry and the meal plan follow, see the roadmap.
 
 ## What is there
 
+- **Recipes written the way you would write them down:** one ingredient per line ("200 g flour, sifted"); the app takes the lines apart into amount, unit and product and shows how it understood them. Portions scale exactly: a third of a cup for four is half a cup for six.
+- **Import from a web address:** paste the address of a recipe page, read the result through, save. The server reads the page itself; no outside service is involved.
+- **Cooking mode:** one step at a time in large type, the screen stays on, times in the text become timers, ingredients for the portions you cook to tick off.
+- **Photos**, stored as files next to the database, without the position data a phone puts into them.
+- **A shopping list for the whole household:** sorted by the aisles of your shop, amounts of the same thing added up, filled from recipes with a tap. It keeps working without a connection and catches up afterwards; what someone else ticks appears within seconds; a line changed on two devices is never overwritten silently.
 - **Households with roles:** every person has their own login; admins invite others with a one-time link. A person can be in several households.
 - **Login through your own provider** (optional): Authelia, Authentik, Pocket ID, Keycloak or any other OpenID Connect provider, next to passwords or instead of them. See [docs/oidc.md](docs/oidc.md).
 - **Optional e-mail:** forgot password, confirmed addresses, invitations by mail. Without it, everything works with links.
@@ -18,7 +23,6 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 
 ## Roadmap
 
-- **0.1** recipes with a cooking mode and photos, import from a web address, a shared shopping list that works offline
 - **0.2** recipes from a photo, a text or a shared link, read by an AI model you bring a key for
 - **0.3** the pantry: amounts, best-before dates, storage places, booking in what was bought and out what was cooked
 - **0.4** the meal plan: a week of recipes, "what can I cook with what is there", a shopping list from the plan minus the pantry

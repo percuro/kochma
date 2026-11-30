@@ -95,7 +95,7 @@ jobs:
             -e OIDC_CLIENT_SECRET=app-e2e-secret -e OIDC_LABEL=Dex \
             -e REGISTRATION=open -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
             -e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail \
-            -e PUSH_DIR=/push -v /tmp/push:/push app:ci
+            -e PUSH_DIR=/push -v /tmp/push:/push -e IMPORT_ALLOWED_HOSTS=localhost app:ci
           for i in $(seq 1 60); do
             curl -fsS http://localhost:8000/api/health && break
             sleep 1
@@ -121,6 +121,8 @@ jobs:
           E2E_MAIL_DIR: /tmp/mail
           E2E_PUSH_DIR: /tmp/push
           E2E_OIDC: "1"
+          # The import tests serve a recipe page on localhost themselves
+          E2E_IMPORT: "1"
         run: npx playwright test
       - name: Server log
         if: failure()

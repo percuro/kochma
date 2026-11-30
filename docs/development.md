@@ -11,6 +11,10 @@ Dockerfile  single image: builds the frontend, serves it and the API (/api) with
 |---|---|
 | `backend/app/services/access.py` | `GroupContext`: the logged-in person in one household; every route of a household starts from it |
 | `backend/app/errors.py` | `AppError`: every intended error has a stable `code` and `params` |
+| `backend/app/services/ingredient_parser.py`, `unit_catalog.py` | How a line like "200 g flour, sifted" becomes amount, unit, product and note |
+| `backend/app/services/quantity.py`, `frontend/src/lib/fraction.ts` | Amounts are exact fractions ("3/2"), never floats |
+| `backend/app/services/safe_fetch.py` | The only place that fetches an address a person names |
+| `frontend/src/lib/shopping-outbox.ts` | The queue that keeps the shopping list working offline |
 | `frontend/src/i18n/de.ts`, `en.ts` | All interface texts, including those for error codes |
 | `frontend/src/lib/format.ts` | Formatting by language |
 | `brand.json` | Product name, read by the interface, the server and the tests (see [renaming.md](renaming.md)) |
@@ -29,7 +33,7 @@ export DATABASE_URL=sqlite:///./app.db PUBLIC_URL=http://localhost:5173 DEFAULT_
 ../.venv/bin/uvicorn app.web:application --reload --port 8000   # prints a setup token
 ```
 
-Set `API_DOCS=true` to get the OpenAPI documentation at `http://localhost:8000/api/docs`. To try e-mail without a mail server, set `MAIL_FROM=App <noreply@example.org>` and `MAIL_DIR=/tmp/kochma-mail`: every mail lands there as an `.eml` file.
+Set `API_DOCS=true` to get the OpenAPI documentation at `http://localhost:8000/api/docs`. To try e-mail without a mail server, set `MAIL_FROM=App <noreply@example.org>` and `MAIL_DIR=/tmp/mail`: every mail lands there as an `.eml` file.
 
 Tests and checks:
 
@@ -79,18 +83,15 @@ docker run -d --name app-e2e --network host -e PUBLIC_URL=http://localhost:8000 
 E2E_OIDC=1 E2E_BASE_URL=http://localhost:8000 npx playwright test
 ```
 
-Without `E2E_OIDC=1` they are skipped. The backend unit tests use an in-process fake provider (`backend/tests/oidc_fake.py`).
+Without `E2E_OIDC=1` they are skipped. The tests of the import from a web address serve a recipe page on `localhost:8765` themselves; the instance may only fetch it when started with `-e IMPORT_ALLOWED_HOSTS=localhost` on the host network. Set `E2E_IMPORT=1` then; without it they are skipped. The backend unit tests use an in-process fake provider (`backend/tests/oidc_fake.py`).
 
 Accessibility: `design.spec.ts` and `accessibility.spec.ts` scan pages and dialogs with axe (WCAG 2.2 AA); see [Accessibility](accessibility.md).
 
-## Upgrade test
+## All of it locally
 
-`e2e/upgrade/run.sh <old image> <new image>` starts an earlier release, creates data through its API, starts the new image on the same volume and checks that every row, both logins and the open balance survive, that the upgraded instance can book and settle, and that its SQL dump restores every row. CI runs it from 0.3.0 and from the newest release; locally, with Podman and another port:
+`e2e/local.sh` builds the image, starts it with Dex on the host network, and runs both browser projects against it: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). It uses Podman, or Docker with `ENGINE=docker`. Run it before opening a pull request; CI runs the same tests.
 
-```bash
-podman build -t app:local .
-ENGINE=podman PORT=8100 e2e/upgrade/run.sh ghcr.io/percuro/kochma:0.3.0 localhost/app:local
-```
+An upgrade test (start the previous release, create data, start the new image on the same volume) comes with the second release.
 
 Without Docker, run `uvicorn app.web:application` with `FRONTEND_DIST=../frontend/dist` (after `npm run build`) and a fresh database instead. The first run creates the account through the setup page; later runs log in (`E2E_USERNAME`/`E2E_PASSWORD`, defaults in `e2e/global-setup.ts`). Every test creates its own group, so tests do not depend on each other.
 

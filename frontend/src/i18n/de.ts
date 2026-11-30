@@ -142,6 +142,10 @@ export const de = {
     createAnother: 'Weiteren Haushalt anlegen',
   },
   group: {
+    data: 'Daten',
+    dataHint: 'Alles, was der Haushalt gespeichert hat, zum Mitnehmen: Rezepte, Produkte und Einkaufsliste als eine Datei, die Fotos als ZIP.',
+    exportJson: 'Daten herunterladen',
+    exportPhotos: 'Fotos herunterladen',
     members: 'Mitglieder',
     admin: 'verwaltet',
     left: 'ausgetreten',
@@ -180,11 +184,14 @@ export const de = {
       member: 'Mitglied',
       invite: 'Einladung',
       group: 'Haushalt',
+      recipe: 'Rezept',
+      product: 'Produkt',
     } as Record<string, string>,
     actions: {
       create: 'angelegt',
       update: 'geändert',
       delete: 'gelöscht',
+      merge: 'zusammengeführt',
     } as Record<string, string>,
   },
   profile: {

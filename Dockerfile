@@ -29,7 +29,7 @@ COPY backend/app ./app
 COPY brand.json ./brand.json
 COPY --from=frontend /src/dist ./frontend
 
-# /data holds the SQLite database; a named volume inherits these permissions
+# /data holds the SQLite database and the photos; a named volume inherits these permissions
 RUN groupadd --gid 10001 app \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin app \
     && install -d -o 10001 -g 10001 -m 700 /data

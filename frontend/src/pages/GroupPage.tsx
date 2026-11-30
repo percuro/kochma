@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { apiFetch, errorText } from '../lib/api';
+import { apiFetch, apiUrl, errorText } from '../lib/api';
 import type { Group, GroupInviteCreated, Member } from '../lib/types';
 import { useAudit, useGroup, useGroupMutation, useMemberNames } from '../hooks/useGroupData';
 import { ME_KEY } from '../hooks/useMe';
@@ -25,9 +25,25 @@ export function GroupPage() {
       <Members />
       {isAdmin && <Invite />}
       {isAdmin && <GroupSettings group={data} />}
+      <Data groupId={data.id} />
       <AuditLog />
       {isAdmin && <DeleteGroup group={data} />}
     </>
+  );
+}
+
+/** Everything the household keeps, to take along: one JSON document and the photos as a ZIP. */
+function Data({ groupId }: { groupId: number }) {
+  const g = useT().group;
+  return (
+    <section className="card">
+      <h2 className="mt-0">{g.data}</h2>
+      <p className="subtle small">{g.dataHint}</p>
+      <div className="button-row mt-0">
+        <a className="button" href={apiUrl(`/v1/groups/${groupId}/export.json`)} download>{g.exportJson}</a>
+        <a className="button" href={apiUrl(`/v1/groups/${groupId}/photos.zip`)} download>{g.exportPhotos}</a>
+      </div>
+    </section>
   );
 }
 
@@ -190,6 +206,13 @@ function AuditLog() {
   );
 }
 
+/** What an entry is about, where the server noted it: a recipe's title, or the two products that became one. */
+function auditSubject(diff: Record<string, unknown> | null): string | null {
+  if (typeof diff?.title === 'string') return diff.title;
+  if (typeof diff?.from === 'string' && typeof diff?.into === 'string') return `${diff.from} → ${diff.into}`;
+  return null;
+}
+
 function AuditList() {
   const t = useT();
   const g = t.group;
@@ -204,7 +227,7 @@ function AuditList() {
         <li key={a.id} className="row">
           <span className="main">
             <span className="title">{g.auditEntry(g.entities[a.entity] ?? a.entity, g.actions[a.action] ?? a.action)}</span>
-            <div className="meta">{name(a.user_id)} · {f.date(a.created_at)}</div>
+            <div className="meta">{[auditSubject(a.diff), name(a.user_id), f.date(a.created_at)].filter(Boolean).join(' · ')}</div>
           </span>
         </li>
       ))}
