@@ -207,10 +207,7 @@ def _draft(recipe: AiRecipe, source_url: str | None) -> dict | None:
     }
 
 
-def read(ctx: GroupContext, images: list[bytes], text: str | None, source_url: str | None = None) -> list[dict]:
-    """The recipes the pictures and the text hold, as drafts for the form; nothing is saved but the usage."""
-    settings = _settings()
-    text = (text or "").strip()
+def _check_material(images: list[bytes], text: str) -> None:
     if not images and not text:
         raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "ai_nothing", "Send at least a photo or a text")
     if len(images) > MAX_IMAGES:
@@ -221,8 +218,10 @@ def read(ctx: GroupContext, images: list[bytes], text: str | None, source_url: s
         raise AppError(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "ai_text_long", "The text is too long", max=MAX_TEXT_CHARS
         )
-    _check_limit(ctx, settings)
 
+
+def _content(images: list[bytes], text: str) -> list[dict]:
+    """The message to the model: the photos as they are sent (re-encoded), then the text or a note."""
     content: list[dict] = []
     for data in images:
         try:
@@ -237,8 +236,39 @@ def read(ctx: GroupContext, images: list[bytes], text: str | None, source_url: s
         content.append({"type": "text", "text": f"Pasted text:\n\n{text}"})
     else:
         content.append({"type": "text", "text": "The photos above are the material."})
+    return content
 
-    response = _ask(settings, content)
+
+def extract(settings: AiSettings, images: list[bytes], text: str | None):
+    """One reading of the material by the model, without a household: the model's whole answer.
+
+    The same way an import in the app goes, for trying a key or a model (app.cli.ai_try).
+    """
+    text = (text or "").strip()
+    _check_material(images, text)
+    return _ask(settings, _content(images, text))
+
+
+def drafts(response, source_url: str | None) -> list[dict]:
+    """The recipes of an answer as drafts for the form; raises when the answer holds none."""
+    if response.stop_reason == "refusal":
+        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "ai_refused", "The model declined to read this")
+    if response.stop_reason == "max_tokens" or response.parsed_output is None:
+        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "ai_too_much", "This is too much for one import")
+    found = [draft for recipe in response.parsed_output.recipes if (draft := _draft(recipe, source_url))]
+    if not found:
+        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "ai_no_recipe", "No recipe was found in this")
+    return found[:10]
+
+
+def read(ctx: GroupContext, images: list[bytes], text: str | None, source_url: str | None = None) -> list[dict]:
+    """The recipes the pictures and the text hold, as drafts for the form; nothing is saved but the usage."""
+    settings = _settings()
+    text = (text or "").strip()
+    _check_material(images, text)
+    _check_limit(ctx, settings)
+
+    response = _ask(settings, _content(images, text))
     usage = AiUsage(
         group_id=ctx.group.id,
         user_id=ctx.user.id,
@@ -251,13 +281,7 @@ def read(ctx: GroupContext, images: list[bytes], text: str | None, source_url: s
     ctx.db.add(usage)
     ctx.db.commit()
 
-    if response.stop_reason == "refusal":
-        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "ai_refused", "The model declined to read this")
-    if response.stop_reason == "max_tokens" or response.parsed_output is None:
-        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "ai_too_much", "This is too much for one import")
-    drafts = [draft for recipe in response.parsed_output.recipes if (draft := _draft(recipe, source_url))]
-    usage.recipes = len(drafts)
+    found = drafts(response, source_url)  # an answer without a recipe leaves the count at 0
+    usage.recipes = len(found)
     ctx.db.commit()
-    if not drafts:
-        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "ai_no_recipe", "No recipe was found in this")
-    return drafts[:10]
+    return found

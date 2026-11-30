@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-rc.2 (2026-11-30)
+
+- **Sharing from an iPhone or iPad:** the configuration guide shows how to build the shortcut that puts the app into the share sheet.
+- `python -m app.cli.ai_try` reads a photo or a text with the instance's key the way an import does and shows the draft, the tokens and the time, to try a key or compare models.
+- A link shared into the app opens the text tab even when the answer arrives before the app knows that reading texts is set up.
+- After linking an account with the login provider, the profile shows the result instead of keeping the section folded.
+
 ## 0.2.0-rc.1 (2026-11-30)
 
 Recipes from photos and texts.

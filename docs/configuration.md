@@ -93,8 +93,22 @@ With a key for the Anthropic API (`ANTHROPIC_API_KEY`), the import offers two mo
 - **What leaves the instance:** for each such import, its photos (re-encoded, at most 1600 pixels, without the data a phone puts into a picture) and its text go to Anthropic to be read. The instance keeps neither; it notes who asked, the model and the number of tokens (table `ai_usage`), which is what the daily limit counts. A photo is only stored when the person takes it as the recipe's picture in the form.
 - **Cost:** by tokens. As an estimate, a cookbook page is around 2,500 input tokens and the answer 1,000 to 3,000 output tokens, depending on the recipe and on `AI_EFFORT`; measure it on your own material. Check the current prices of the model you set; `SELECT model, sum(input_tokens), sum(output_tokens) FROM ai_usage GROUP BY model` shows what an instance has used.
 - **Posts on social platforms:** a link alone is rarely enough. TikTok gives a server the caption of a post, which the app puts into the text field; Instagram gives a server nothing, so the app asks for the caption or screenshots and keeps the link as the source. Videos are never loaded: a recipe that is only spoken is in no text.
-- **Sharing into the app:** installed on Android, the app appears under "Share" in other apps and takes a link or a text. iOS does not offer installed web apps there; a shortcut that opens `https://<your address>/share?url=<the shared link>` does the same from the share sheet.
+- **Sharing into the app:** installed on Android, the app appears under "Share" in other apps and takes a link or a text. iOS does not offer installed web apps there; a shortcut does the same from the share sheet (see below).
 - If a request fails, the app says why in words (key refused, model unknown, busy, too slow); the server log names the setting to look at.
+- **Trying a key or a model** before the household uses it: `docker compose exec app python -m app.cli.ai_try page.jpg` reads a photo (or `--text file`, `--text -` for standard input) the way an import does and shows the draft, what the model was unsure about, the tokens and the time. `--model` and `--effort` override the settings for this one request, `--json` prints the whole answer. It is billed to the key like an import but not counted in `ai_usage`.
+
+### Sharing from an iPhone or iPad
+
+iOS lists only native apps under "Share". A shortcut fills the gap; each person sets it up once in the Shortcuts app:
+
+1. New shortcut, name it after the app. In its details, turn on **Show in Share Sheet** and limit what it receives to **URLs** and **Text**. Set "If there's no input" to **Stop and Respond**.
+2. Add **URL Encode** (Encode) with the *Shortcut Input*.
+3. Add **Text** with `https://<your address>/share?text=` followed by the result of *URL Encode*.
+4. Add **Open URLs** with that text.
+
+The page takes whatever was shared: a link alone goes to the import from a web address (or, for a TikTok post, fetches its caption), a text with a link in it (how most apps share a post) keeps the link as the source and the text for the model. Without a key for the model, sharing still works for recipe sites.
+
+The shortcut opens the address in Safari, not in the app on the home screen: the two keep separate logins, so log in once in Safari as well. The draft opens in the household used last in Safari.
 
 ## Import from a web address
 

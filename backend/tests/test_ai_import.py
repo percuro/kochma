@@ -5,13 +5,19 @@ the end-to-end tests, against a stand-in for the API (e2e/tests/ai-import.spec.t
 """
 
 import base64
+import io
+import json
+import tempfile
 import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
 import anthropic
 import httpx2
 
+from app.cli import ai_try
 from app.models.ai_usage import AiUsage
 from app.services import recipe_ai, safe_fetch, social_text
 from app.services.recipe_ai import AiExtraction, AiIngredient, AiRecipe
@@ -271,6 +277,74 @@ class SocialTextTests(GroupSetupMixin, unittest.TestCase):
                 self.assertEqual((empty.status_code, empty.json()["detail"]["code"]), (422, "social_needs_text"))
         with mock.patch.dict("os.environ", {"URL_IMPORT": "off"}):
             self.assertEqual(self.text("https://www.tiktok.com/@a/video/1").json()["detail"]["code"], "import_off")
+
+
+class AiTryTests(unittest.TestCase):
+    """app.cli.ai_try: the same reading as an import, without a household, for trying a key or a model."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.page = Path(folder.name) / "page.png"
+        self.page.write_bytes(photo(3000, 2000, "PNG"))
+
+    def run_tool(self, *args: str, env=KEY, **answer) -> tuple[str, FakeMessages]:
+        messages = FakeMessages(**answer)
+        output = io.StringIO()
+        with (
+            mock.patch.dict("os.environ", env, clear=False),
+            mock.patch("sys.argv", ["ai_try", *args]),
+            mock.patch.object(recipe_ai, "_client", return_value=SimpleNamespace(messages=messages)),
+            redirect_stdout(output),
+        ):
+            ai_try.main()
+        return output.getvalue(), messages
+
+    def test_without_a_key_it_says_so(self):
+        with self.assertRaises(SystemExit) as raised:
+            self.run_tool(str(self.page), env={"ANTHROPIC_API_KEY": ""})
+        self.assertIn("No key", str(raised.exception))
+
+    def test_a_photo_with_another_model_as_json(self):
+        output, messages = self.run_tool("--model", "claude-haiku-5-5", "--effort", "low", "--json", str(self.page))
+        result = json.loads(output)
+        self.assertEqual((result["model"], result["effort"]), ("claude-haiku-5-5", "low"))
+        self.assertEqual((result["input_tokens"], result["output_tokens"]), (3200, 900))
+        self.assertEqual(result["drafts"][0]["title"], "Marillenknödel")
+        self.assertEqual(result["answer"]["recipes"][0]["unclear"], ["Menge Zucker schwer lesbar: 150 g oder 180 g"])
+        # The request is the one an import sends
+        [request] = messages.requests
+        self.assertEqual((request["model"], request["output_config"]), ("claude-haiku-5-5", {"effort": "low"}))
+        self.assertEqual(request["system"], recipe_ai.SYSTEM)
+        picture, _ = request["messages"][0]["content"]
+        self.assertEqual(picture["source"]["media_type"], "image/jpeg")
+
+    def test_the_report_reads_like_the_form(self):
+        output, _ = self.run_tool(str(self.page))
+        self.assertIn("# Marillenknödel", output)
+        self.assertIn("Für den Teig:\n  - 500 g Topfen", output)
+        self.assertIn("! Menge Zucker schwer lesbar", output)
+        self.assertIn("3200 tokens in, 900 out", output)
+
+    def test_a_text_from_standard_input(self):
+        with mock.patch("sys.stdin", io.StringIO("Marillenknödel: 500 g Topfen …")):
+            _, messages = self.run_tool("--text", "-")
+        [request] = messages.requests
+        self.assertEqual(request["messages"][0]["content"][0]["text"], "Pasted text:\n\nMarillenknödel: 500 g Topfen …")
+
+    def test_a_refusal_is_reported_and_ends_with_an_error(self):
+        output = io.StringIO()
+        with mock.patch.object(ai_try, "print", create=True, side_effect=lambda text: output.write(text)):
+            with self.assertRaises(SystemExit) as raised:
+                self.run_tool(str(self.page), stop_reason="refusal")
+        self.assertEqual(raised.exception.code, 1)
+        self.assertIn("No draft: ai_refused", output.getvalue())
+        self.assertIn("stop reason refusal", output.getvalue())
+
+    def test_nothing_to_read(self):
+        with self.assertRaises(SystemExit) as raised:
+            self.run_tool()
+        self.assertIn("ai_nothing", str(raised.exception))
 
 
 if __name__ == "__main__":
