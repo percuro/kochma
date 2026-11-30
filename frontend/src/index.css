@@ -1,0 +1,16 @@
+/*
+ * Styles in five layers, see docs/design-language.md:
+ *   tokens      spacing, type, sizes (shared with pomale) and the colours of fahrma
+ *   base        element defaults (shared)
+ *   components  app frame, buttons, forms, cards, dialogs (shared)
+ *   app         what only fahrma has
+ *   utilities   helper classes (shared); they win over everything below
+ */
+@layer tokens, base, components, app, utilities;
+
+@import './styles/tokens.css' layer(tokens);
+@import './styles/theme.css' layer(tokens);
+@import './styles/base.css' layer(base);
+@import './styles/components.css' layer(components);
+@import './styles/app.css' layer(app);
+@import './styles/utilities.css' layer(utilities);
