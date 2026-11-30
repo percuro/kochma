@@ -31,15 +31,22 @@ export function RecipeImportPage() {
   const ai = meta.data?.ai_import === true;
   const web = meta.data?.url_import !== false;
   const ways: Way[] = [...(web ? (['url'] as const) : []), ...(ai ? (['photo', 'text'] as const) : [])];
-  const requested = params.get('tab') as Way | null;
-  const way: Way = requested && ways.includes(requested) ? requested : (ways[0] ?? 'url');
-  const select = (next: Way) => setParams({ tab: next }, { replace: true, state: null });
+  // The way that is wanted, from the address or from what was shared. It takes effect as soon as the
+  // instance is known to offer it: the answer to a shared link may arrive before that is known
+  const [wanted, setWanted] = useState<Way | null>(params.get('tab') as Way | null);
+  const way: Way = wanted && ways.includes(wanted) ? wanted : (ways[0] ?? 'url');
+  const select = (next: Way) => {
+    setWanted(next);
+    setParams({ tab: next }, { replace: true, state: null });
+  };
 
   const [url, setUrl] = useState(shared?.url ?? '');
   const [text, setText] = useState(shared?.text ?? '');
   const [link, setLink] = useState('');
   const [photos, setPhotos] = useState<ImportPhoto[]>([]);
   const [note, setNote] = useState<string | null>(null);
+  // A post whose platform gives no text: what to say depends on whether text can be read here
+  const [needsText, setNeedsText] = useState(false);
   const [choice, setChoice] = useState<{ drafts: RecipeDraft[]; photosId: string | null } | null>(null);
   const [importId] = useState(newKey);
   const base = `/v1/groups/${gid}/recipes`;
@@ -59,13 +66,13 @@ export function RecipeImportPage() {
       setText(found.text);
       setLink(found.source_url);
       setNote(i.socialFound);
-      if (ai) select('text');
+      select('text');
     },
     onError: (error, address) => {
       if (!(error instanceof ApiError) || error.code !== 'social_needs_text') return;
       setLink(/^https?:\/\//i.test(address) ? address : `https://${address}`);
-      setNote(ai ? i.socialNeedsText : i.socialNoAi);
-      if (ai) select('text');
+      setNeedsText(true);
+      select('text');
     },
   });
 
@@ -91,15 +98,16 @@ export function RecipeImportPage() {
     if (handled.current || !shared) return;
     handled.current = true;
     if (shared.url && isSocialUrl(shared.url)) lookUp(shared.url);
-    else if (!shared.url && shared.text && ai) select('text');
+    else if (!shared.url && shared.text) select('text');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, with what was shared
-  }, [shared, ai]);
+  }, [shared]);
 
   const submitUrl = (event: FormEvent) => {
     event.preventDefault();
     const address = url.trim();
     if (!address) return;
     setNote(null);
+    setNeedsText(false);
     if (isSocialUrl(address)) social.mutate(address);
     else fromPage.mutate();
   };
@@ -156,13 +164,14 @@ export function RecipeImportPage() {
       {ways.length > 1 && (
         <div className="tabs-inline" role="group" aria-label={i.ways}>
           {ways.map((key) => (
-            <button key={key} type="button" className="chip" aria-pressed={way === key} onClick={() => { setNote(null); select(key); }}>
+            <button key={key} type="button" className="chip" aria-pressed={way === key} onClick={() => { setNote(null); setNeedsText(false); select(key); }}>
               {labels[key]}
             </button>
           ))}
         </div>
       )}
       {note && <p className="notice info" role="status">{note}</p>}
+      {needsText && meta.data && <p className="notice info" role="status">{ai ? i.socialNeedsText : i.socialNoAi}</p>}
 
       {way === 'url' && web && (
         <form className="card form" onSubmit={submitUrl}>
