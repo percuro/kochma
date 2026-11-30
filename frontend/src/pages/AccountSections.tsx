@@ -96,7 +96,7 @@ export function ChangePassword() {
 }
 
 /** The link to the OIDC provider: link (with the password), see it, remove it. */
-export function SignInSection() {
+export function SignInSection({ returned = false }: { returned?: boolean }) {
   const t = useT();
   const a = t.account;
   const me = useSession();
@@ -105,8 +105,10 @@ export function SignInSection() {
   const { toast, confirm } = useFeedback();
   const queryClient = useQueryClient();
   const [password, setPassword] = useState('');
-  // Open when linked, decided once: removing the link must not fold the section away
-  const [initiallyOpen] = useState(!!me.oidc);
+  // Open when linked, decided once: removing the link must not fold the section away. Also open when
+  // the person just came back from the provider: the account this device kept may still say "not
+  // linked" at that moment, and what they came back for (linked, confirmed, an error) is in here
+  const [initiallyOpen] = useState(!!me.oidc || returned);
   const hasPassword = me.has_password !== false;
   const passwords = meta.data?.password_login !== false;
   const link = useMutation({

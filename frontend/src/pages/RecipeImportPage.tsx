@@ -33,7 +33,9 @@ export function RecipeImportPage() {
   const ways: Way[] = [...(web ? (['url'] as const) : []), ...(ai ? (['photo', 'text'] as const) : [])];
   // The way that is wanted, from the address or from what was shared. It takes effect as soon as the
   // instance is known to offer it: the answer to a shared link may arrive before that is known
-  const [wanted, setWanted] = useState<Way | null>(params.get('tab') as Way | null);
+  const [wanted, setWanted] = useState<Way | null>(
+    () => (params.get('tab') as Way | null) ?? (shared && !shared.url && shared.text ? 'text' : null),
+  );
   const way: Way = wanted && ways.includes(wanted) ? wanted : (ways[0] ?? 'url');
   const select = (next: Way) => {
     setWanted(next);
@@ -91,16 +93,15 @@ export function RecipeImportPage() {
     onSuccess: ({ drafts, photosId }) => offer(drafts, photosId),
   });
 
-  // What another app shared arrives once: a post goes the way of posts, a page is filled in
+  // What another app shared arrives once: the text of a post is looked up; a plain text opens the
+  // text tab (see `wanted` above), the address of a page is filled in
   const handled = useRef(false);
   const { mutate: lookUp } = social;
   useEffect(() => {
     if (handled.current || !shared) return;
     handled.current = true;
     if (shared.url && isSocialUrl(shared.url)) lookUp(shared.url);
-    else if (!shared.url && shared.text) select('text');
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, with what was shared
-  }, [shared]);
+  }, [shared, lookUp]);
 
   const submitUrl = (event: FormEvent) => {
     event.preventDefault();

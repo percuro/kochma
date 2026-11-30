@@ -59,7 +59,7 @@ export function ProfilePage() {
       )}
       <Notifications />
       <EmailAddress />
-      <SignInSection />
+      <SignInSection returned={!!(callback.oidc || callback.reauth || callback.error)} />
       <ChangePassword />
       <Devices />
       <OwnSecurityLog />
