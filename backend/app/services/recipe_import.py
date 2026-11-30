@@ -1,8 +1,9 @@
 """Read a recipe from a web page.
 
-Recipe sites describe their recipes for search engines in a block of structured data
-(schema.org/Recipe as JSON-LD). That block is read; the page's layout is not. Nothing is saved:
-the result fills the form, where it is read through and corrected.
+Recipe sites describe their recipes for search engines as structured data (schema.org/Recipe):
+most as a JSON-LD block, some as attributes in the page itself (microdata). That description is
+read; the page's layout is not. Nothing is saved: the result fills the form, where it is read
+through and corrected.
 """
 
 import html
@@ -49,6 +50,75 @@ class _Page(HTMLParser):
     def handle_data(self, data):
         if self._in_block:
             self._buffer.append(data)
+
+
+_VOID = {"meta", "img", "br", "link", "input", "hr", "source", "area", "base", "col", "embed", "track", "wbr"}
+_BLOCK = {"p", "li", "div", "br", "tr", "h2", "h3", "h4"}
+_MANY = {"recipeIngredient", "ingredients", "recipeInstructions"}
+
+
+class _Microdata(HTMLParser):
+    """Collects the properties of the schema.org/Recipe item a page writes as microdata.
+
+    Only what belongs to the recipe itself counts: a property inside a nested item (the author's
+    name, a rating, a breadcrumb) is not the recipe's. The result has the shape of the JSON-LD
+    description, so both are read by the same code.
+    """
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.recipe: dict = {}
+        # One entry per open element: (tag, the item type it starts or None, the property it collects text for or None)
+        self._open: list[tuple[str, str | None, str | None]] = []
+        self._texts: list[list[str]] = []
+
+    def _in_recipe(self) -> bool:
+        scope = next((kind for _, kind, _ in reversed(self._open) if kind is not None), None)
+        return scope is not None and "schema.org/Recipe" in scope
+
+    def _add(self, name: str, value: str) -> None:
+        if name in _MANY:
+            self.recipe.setdefault(name, []).append(value)
+        elif value.strip():
+            self.recipe.setdefault(name, value)
+
+    def _break(self) -> None:
+        for text in self._texts:
+            text.append("\n")
+
+    def handle_starttag(self, tag, attrs):
+        attributes = {name: value or "" for name, value in attrs}
+        if tag in _BLOCK:
+            self._break()
+        names = attributes.get("itemprop", "").split() if self._in_recipe() else []
+        direct = next((attributes[key] for key in ("content", "datetime", "src", "href") if key in attributes), None)
+        collecting = None
+        if names and (direct is not None or tag in _VOID):
+            for name in names:
+                self._add(name, direct or "")
+        elif names:
+            collecting = names[0]
+            self._texts.append([])
+        if tag not in _VOID:
+            kind = attributes.get("itemtype", "item") if "itemscope" in attributes else None
+            self._open.append((tag, kind, collecting))
+
+    def handle_endtag(self, tag):
+        if tag in _VOID or not any(open_tag == tag for open_tag, _, _ in self._open):
+            return
+        # Elements left open (<li>, <p>) end with the element around them
+        while self._open:
+            open_tag, _, collecting = self._open.pop()
+            if collecting is not None:
+                self._add(collecting, "".join(self._texts.pop()))
+            if open_tag == tag:
+                break
+        if tag in _BLOCK:
+            self._break()
+
+    def handle_data(self, data):
+        for text in self._texts:
+            text.append(data)
 
 
 def _plain(value) -> str:
@@ -129,11 +199,32 @@ def _tags(recipe: dict) -> list[str]:
     return tags[:8]
 
 
-def _image(value, base: str) -> str | None:
+def _nodes(node, found: dict, depth: int = 0) -> dict:
+    """Every described thing that has an "@id", so a reference to it can be followed."""
+    if depth > 8:
+        return found
+    if isinstance(node, list):
+        for item in node:
+            _nodes(item, found, depth + 1)
+    elif isinstance(node, dict):
+        if isinstance(node.get("@id"), str) and len(node) > 1:
+            found.setdefault(node["@id"], node)
+        for value in node.values():
+            if isinstance(value, (dict, list)):
+                _nodes(value, found, depth + 1)
+    return found
+
+
+def _image(value, base: str, nodes: dict | None = None) -> str | None:
     if isinstance(value, list):
-        return next((found for item in value if (found := _image(item, base))), None)
+        return next((found for item in value if (found := _image(item, base, nodes))), None)
     if isinstance(value, dict):
-        return _image(value.get("url") or value.get("contentUrl"), base)
+        address = value.get("url") or value.get("contentUrl")
+        if address is None and nodes and value.get("@id") in nodes:
+            # {"@id": "…#primaryimage"}: the image is described elsewhere on the page
+            target = nodes[value["@id"]]
+            address = target.get("url") or target.get("contentUrl")
+        return _image(address, base)
     if isinstance(value, str) and value.strip():
         address = urljoin(base, value.strip())
         if urlsplit(address).scheme in ("http", "https") and len(address) <= 2000:
@@ -149,23 +240,44 @@ def _name_of(value) -> str | None:
     return _plain(value)[:120] or None
 
 
-def read_page(body: str, url: str) -> dict:
-    """The recipe a page describes, as a draft for the form; raises import_no_recipe if it describes none."""
+def _described(body: str) -> tuple[dict | None, dict, str | None]:
+    """(the recipe a page describes or None, everything on it with an "@id", the name of the site)."""
     page = _Page()
     try:
         page.feed(body)
     except Exception:  # noqa: BLE001  a page that cannot be read to its end may still have given its data
         pass
-    recipe = None
+    recipe, nodes = None, {}
     for block in page.blocks:
         try:
-            recipe = _find_recipe(json.loads(block, strict=False))
+            data = json.loads(block, strict=False)
+            _nodes(data, nodes)
+            recipe = recipe or _find_recipe(data)
         except (ValueError, RecursionError):
             continue
-        if recipe is not None:
-            break
-    title = _plain(recipe.get("name")) if recipe else ""
-    if not recipe or not title:
+    if recipe is None and "schema.org/Recipe" in body:
+        microdata = _Microdata()
+        try:
+            microdata.feed(body)
+        except Exception:  # noqa: BLE001  as above
+            pass
+        recipe = microdata.recipe or None
+    return recipe, nodes, page.site_name
+
+
+def read_page(body: str, url: str) -> dict:
+    """The recipe a page describes, as a draft for the form; raises import_no_recipe if it describes none."""
+    recipe, nodes, site_name = _described(body)
+    recipe = recipe or {}
+    title = _plain(recipe.get("name"))
+    ingredients = recipe.get("recipeIngredient") or recipe.get("ingredients") or []
+    lines = (
+        [_plain(item)[:300] for item in ingredients if isinstance(item, str)] if isinstance(ingredients, list) else []
+    )
+    lines = [line for line in lines if line][:200]
+    steps = [step[:5000] for step in _steps(recipe.get("recipeInstructions"))][:100]
+    # A title alone is a list of recipes or an article marked up like one, not a recipe
+    if not title or not (lines or steps):
         raise AppError(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "import_no_recipe",
@@ -174,10 +286,6 @@ def read_page(body: str, url: str) -> dict:
     prep, cook, total = (_minutes(recipe.get(key)) for key in ("prepTime", "cookTime", "totalTime"))
     if cook is None and total is not None:
         cook = total - (prep or 0) if total > (prep or 0) else None
-    ingredients = recipe.get("recipeIngredient") or recipe.get("ingredients") or []
-    lines = (
-        [_plain(item)[:300] for item in ingredients if isinstance(item, str)] if isinstance(ingredients, list) else []
-    )
     return {
         "title": title[:160],
         "description": "\n".join(_multiline(recipe.get("description")))[:2000] or None,
@@ -185,11 +293,11 @@ def read_page(body: str, url: str) -> dict:
         "prep_minutes": prep,
         "cook_minutes": cook,
         "source_url": url[:500],
-        "source_name": _name_of(recipe.get("publisher")) or _plain(page.site_name)[:120] or urlsplit(url).hostname,
+        "source_name": _name_of(recipe.get("publisher")) or _plain(site_name)[:120] or urlsplit(url).hostname,
         "tags": _tags(recipe),
-        "ingredients": [{"text": line, "section": None} for line in lines if line][:200],
-        "steps": [step[:5000] for step in _steps(recipe.get("recipeInstructions"))][:100],
-        "image_url": _image(recipe.get("image"), url),
+        "ingredients": [{"text": line, "section": None} for line in lines],
+        "steps": steps,
+        "image_url": _image(recipe.get("image"), url, nodes),
     }
 
 

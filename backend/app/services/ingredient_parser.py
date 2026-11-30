@@ -43,6 +43,10 @@ _WORD = re.compile(r"^([^\W\d_]+)\b\s*", re.UNICODE)
 _UNIT = re.compile(r"^([^\W\d_]+\.?)(?=\s|$|\()", re.UNICODE)
 _BRACKETS = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]")
 _OF = re.compile(r"^(?:of|von)\s+", re.IGNORECASE)
+# How recipe sites write "one or more": "Zwiebel(n)", "Zehe/n", "Zweig(e)", "clove(s)"
+_OPTIONAL_PLURAL = re.compile(r"(?<=[^\W\d_])(?:\((?:n|en|e|s|er|nen|es)\)|/(?:n|en|e|s)(?![^\W\d_]))", re.IGNORECASE)
+# "a few sprigs", "etwas Öl": no amount to count with; the word goes to the note
+_VAGUE = re.compile(r"^(a few|a couple of|some|ein paar|einige|etwas|ein wenig|ein bisschen)\s+(?=\S)", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -90,11 +94,18 @@ def parse_line(text: str, is_unit=lambda key: False) -> ParsedLine:
     original = clean(text)
     line = _BULLET.sub("", original)
     line = _VULGAR_PATTERN.sub(lambda m: f"{m.group(1) + ' ' if m.group(1) else ''}{_VULGAR[m.group(2)]} ", line)
+    line = _OPTIONAL_PLURAL.sub("", line)
     line = " ".join(line.split())
     line = _ABOUT.sub("", line)
 
+    vague: str | None = None
+    if match := _VAGUE.match(line):
+        vague, line = match.group(1), line[match.end() :]
+
     amount: Fraction | None = None
-    if match := _AMOUNT.match(line):
+    if vague:
+        pass
+    elif match := _AMOUNT.match(line):
         amount = parse_amount(" ".join(match.group(1).split()))
         if amount is not None:
             line = line[match.end() :].lstrip()
@@ -122,4 +133,4 @@ def parse_line(text: str, is_unit=lambda key: False) -> ParsedLine:
     if not name:
         # Nothing but an amount, or only a note: the line as it was written is the name
         return ParsedLine(None, None, original[:NAME_LENGTH], None)
-    return ParsedLine(amount, unit, name[:NAME_LENGTH], _join_notes([after_comma, *notes]))
+    return ParsedLine(amount, unit, name[:NAME_LENGTH], _join_notes([vague or "", after_comma, *notes]))

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.2 (2026-11-30)
+
+The import, tried against real recipe sites.
+
+- Reads recipes that a page describes as microdata (attributes in the page) as well as JSON-LD.
+- Finds the photo where a page only refers to it (`"image": {"@id": …}`).
+- A page that only lists recipes is no longer taken over as an empty recipe.
+- Lines as recipe sites write them: "1 Zwiebel(n)", "1 Zehe/n Knoblauch", "3 Zweig(e) Oregano" lose the optional plural; "a few sprigs", "etwas Öl" have no amount, the word goes to the note.
+
 ## 0.1.0-rc.1 (2026-11-30)
 
 The first version with a kitchen in it: recipes and a shared shopping list.

@@ -87,6 +87,67 @@ class ReadPageTests(unittest.TestCase):
         self.assertEqual((draft["tags"], draft["source_name"]), (["süß"], "Omas Küche"))
         self.assertEqual(draft["ingredients"], [{"text": "2 Eier", "section": None}])
 
+    def test_a_photo_described_elsewhere_on_the_page(self):
+        graph = {
+            "@graph": [
+                {
+                    "@type": "ImageObject",
+                    "@id": "https://kochseite.example/r#primaryimage",
+                    "url": "https://img.example/1.jpg",
+                },
+                {**RECIPE, "image": {"@id": "https://kochseite.example/r#primaryimage"}},
+            ]
+        }
+        self.assertEqual(self.read(page(graph))["image_url"], "https://img.example/1.jpg")
+        unknown = {**RECIPE, "image": {"@id": "https://kochseite.example/r#nothing"}}
+        self.assertIsNone(self.read(page(unknown))["image_url"])
+
+    def test_a_recipe_written_as_microdata(self):
+        body = """<!doctype html><html><head><title>x</title></head><body>
+          <ol><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+            <span itemprop="name">Startseite</span></li></ol>
+          <article itemscope itemtype="https://schema.org/Recipe">
+            <span itemprop="author" itemscope itemtype="https://schema.org/Person">
+              <meta itemprop="name" content="LGV"></span>
+            <meta itemprop="keywords" content="Huhn, Ofen" />
+            <meta itemprop="recipeCategory" content="Hauptspeise" />
+            <h1 itemprop="name" class="title"> Huhn mit Paradeisern </h1>
+            <meta itemprop="totalTime" content="PT45M"/>
+            <div itemscope itemtype="https://schema.org/AggregateRating" itemprop="aggregateRating">
+              <meta itemprop="ratingValue" content="3.9" /></div>
+            <img itemprop="image" src="/bild/17.jpg">
+            <meta itemprop="recipeYield" content="2" />
+            <meta itemprop="recipeIngredient" content="4 H&uuml;hnerkeulen" />
+            <meta itemprop="recipeIngredient" content="1 Zehe(n) Knoblauch" />
+            <span itemprop="recipeIngredient">2 EL <b>Oliven&ouml;l</b></span>
+            <div itemprop="recipeInstructions"><ol><li>Zwiebel w&uuml;rfeln.<li>Alles 40 Minuten braten.</ol></div>
+            <div class="comment"><span itemprop="creator"><meta itemprop="name" content="meggy47" /></span></div>
+          </article></body></html>"""
+        draft = self.read(body, "https://kochseite.example/huhn-rezept-1")
+        self.assertEqual((draft["title"], draft["servings"], draft["cook_minutes"]), ("Huhn mit Paradeisern", 2, 45))
+        self.assertEqual(
+            [line["text"] for line in draft["ingredients"]], ["4 Hühnerkeulen", "1 Zehe(n) Knoblauch", "2 EL Olivenöl"]
+        )
+        self.assertEqual(draft["steps"], ["Zwiebel würfeln.", "Alles 40 Minuten braten."])
+        self.assertEqual(draft["image_url"], "https://kochseite.example/bild/17.jpg")
+        self.assertEqual(draft["tags"], ["Hauptspeise", "Huhn", "Ofen"])
+        # JSON-LD wins where a page has both
+        both = page(RECIPE).replace("<body>", "<body>" + body.split("<body>")[1].split("</body>")[0])
+        self.assertEqual(self.read(both)["title"], "Linsensuppe mit Zitrone")
+
+    def test_a_list_of_recipes_is_not_a_recipe(self):
+        overview = {
+            "@type": "Recipe",
+            "name": "Schnelles Abendessen: Blitz-Rezepte",
+            "image": "https://img.example/1.jpg",
+        }
+        with self.assertRaises(AppError) as raised:
+            self.read(page(overview))
+        self.assertEqual(raised.exception.code, "import_no_recipe")
+        # Steps alone, or ingredients alone, are enough to work with
+        self.assertEqual(self.read(page({**overview, "recipeInstructions": "Kochen."}))["steps"], ["Kochen."])
+        self.assertEqual(len(self.read(page({**overview, "recipeIngredient": ["1 Ei"]}))["ingredients"]), 1)
+
     def test_a_page_without_a_recipe(self):
         for body in (
             "",

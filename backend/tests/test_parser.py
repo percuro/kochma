@@ -52,6 +52,21 @@ class LineTests(unittest.TestCase):
             "1,5 kg Kartoffeln (mehlig)": (F(3, 2), "kg", "Kartoffeln", "mehlig"),
             "3 Msp. Zimt": (F(3), "msp", "Zimt", None),
             "400 g Tomaten, stückig (aus der Dose)": (F(400), "g", "Tomaten", "stückig, aus der Dose"),
+            # "One or more" as recipe sites write it
+            "1 Zwiebel(n)": (F(1), None, "Zwiebel", None),
+            "1 Zehe/n Knoblauch": (F(1), "zehe", "Knoblauch", None),
+            "3 Zweig(e) Oregano": (F(3), "zweig", "Oregano", None),
+            "4 Scheibe/n Bauchspeck (geräuchert, à ca. 120 g)": (
+                F(4),
+                "scheibe",
+                "Bauchspeck",
+                "geräuchert, à ca. 120 g",
+            ),
+            "2 clove(s) garlic": (F(2), "clove", "garlic", None),
+            # No amount to count with: the word is a note, the product stays findable
+            "a few thyme sprigs": (None, None, "thyme sprigs", "a few"),
+            "etwas Öl, zum Braten": (None, None, "Öl", "etwas, zum Braten"),
+            "ein paar Blätter Basilikum": (None, None, "Blätter Basilikum", "ein paar"),
             # A word that only looks like a unit stays in the name
             "1 Lauch": (F(1), None, "Lauch", None),
             "2 große Zwiebeln, gewürfelt": (F(2), None, "große Zwiebeln", "gewürfelt"),
