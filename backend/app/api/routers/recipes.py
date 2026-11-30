@@ -1,16 +1,22 @@
 """Recipes with their photos, the import from a web address, and what cooking leaves behind."""
 
+import base64
+import binascii
+import json
 from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Path, Request, Response, status
 from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import ValidationError
 
 from app.api.dependencies.clock import get_group_today
 from app.api.dependencies.group import require_member
 from app.config import APP_SLUG, get_max_photo_bytes
 from app.errors import AppError
 from app.schemas.kitchen import (
+    AiDrafts,
+    AiImport,
     Cooked,
     ImportUrl,
     ParsedLineRead,
@@ -22,9 +28,11 @@ from app.schemas.kitchen import (
     RecipeSummary,
     RecipeWrite,
     ShoppingAdded,
+    SocialText,
+    SocialUrl,
     ToShopping,
 )
-from app.services import photo_service, recipe_import, recipe_service
+from app.services import photo_service, recipe_ai, recipe_import, recipe_service, social_text
 from app.services.access import GroupContext
 from app.services.idempotency import idempotency_key
 
@@ -68,6 +76,53 @@ def parse_lines(data: ParseRequest, ctx: GroupContext = Depends(require_member))
 def import_url(data: ImportUrl, ctx: GroupContext = Depends(require_member)):
     """Read the recipe a web page describes; saves nothing, the result fills the form."""
     return recipe_import.import_url(data.url)
+
+
+# Six photos as base64 and a text: the app shrinks photos before sending, this leaves room
+MAX_AI_IMPORT_BYTES = 24 * 1024 * 1024
+
+
+async def ai_import_body(request: Request) -> AiImport:
+    """The body of an import with the model, read up to its own limit (exempt from the 1 MB of other requests)."""
+    too_large = AppError(
+        status.HTTP_413_CONTENT_TOO_LARGE,
+        "request_too_large",
+        "The request is too large",
+        max_kb=MAX_AI_IMPORT_BYTES // 1024,
+    )
+    length = request.headers.get("content-length", "")
+    if length.isdigit() and int(length) > MAX_AI_IMPORT_BYTES:
+        raise too_large
+    size, chunks = 0, []
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_AI_IMPORT_BYTES:
+            raise too_large
+        chunks.append(chunk)
+    try:
+        return AiImport.model_validate(json.loads(b"".join(chunks)))
+    except (ValueError, ValidationError):
+        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "ai_nothing", "Send at least a photo or a text") from None
+
+
+@router.post("/recipes/import-ai", response_model=AiDrafts)
+def import_ai(data: AiImport = Depends(ai_import_body), ctx: GroupContext = Depends(require_member)):
+    """Read recipes from photos and/or a text with the model the operator set up; saves nothing.
+
+    The pictures and the text go to Anthropic for this request. Off (404 ai_off) unless the
+    instance has a key.
+    """
+    try:
+        images = [base64.b64decode(image, validate=True) for image in data.images]
+    except (binascii.Error, ValueError):
+        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "photo_invalid", "This is not a usable photo") from None
+    return {"recipes": recipe_ai.read(ctx, images, data.text, data.source_url)}
+
+
+@router.post("/recipes/social-text", response_model=SocialText)
+def social_post_text(data: SocialUrl, ctx: GroupContext = Depends(require_member)):
+    """The caption of a post, to read a recipe from. Only where the platform gives it to a server (TikTok)."""
+    return social_text.caption(data.url)
 
 
 @router.get("/recipes/{recipe_id}", response_model=RecipeRead)

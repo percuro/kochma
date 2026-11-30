@@ -217,13 +217,39 @@ class RecipeDraft(BaseModel):
     servings: int | None
     prep_minutes: int | None
     cook_minutes: int | None
-    source_url: str
+    # None for a photo or a text without a link
+    source_url: str | None
     source_name: str | None
     tags: list[str]
     ingredients: list[IngredientLine]
     steps: list[str]
     # Address of the page's photo; POST …/photos/from-url takes it over after saving
     image_url: str | None
+    # What a model could not read with certainty; shown above the form, never saved
+    warnings: list[str] = Field(default_factory=list)
+
+
+class AiImport(BaseModel):
+    """Photos (base64, any image format the app accepts) and/or a text to read a recipe from."""
+
+    images: list[str] = Field(default_factory=list, max_length=6)
+    text: str | None = Field(default=None, max_length=20_000)
+    # Where the material is from (the link of a post); kept as the recipe's source
+    source_url: str | None = Field(default=None, max_length=500, pattern=r"^https?://\S+$")
+
+
+class AiDrafts(BaseModel):
+    recipes: list[RecipeDraft]
+
+
+class SocialUrl(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+class SocialText(BaseModel):
+    text: str
+    source_url: str
+    source_name: str | None
 
 
 class PhotoFromUrl(BaseModel):

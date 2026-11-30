@@ -61,6 +61,12 @@ TEST_ENV = {
     "URL_IMPORT": "",
     "IMPORT_ALLOWED_HOSTS": "",
     "MAX_PHOTO_KB": "",
+    # The model: off unless a test brings a key and replaces the client (tests/test_ai_import.py)
+    "ANTHROPIC_API_KEY": "",
+    "ANTHROPIC_API_KEY_FILE": "",
+    "AI_MODEL": "",
+    "AI_EFFORT": "",
+    "AI_IMPORTS_PER_DAY": "",
 }
 HEADERS = {"X-App-CSRF": "1", "Origin": TEST_ORIGIN}
 

@@ -1,3 +1,4 @@
+from app.models.ai_usage import AiUsage
 from app.models.audit import AuditEntry
 from app.models.group import Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
@@ -11,6 +12,7 @@ from app.models.shopping import ShoppingItem
 from app.models.user import OidcIdentity, User, UserSession
 
 __all__ = [
+    "AiUsage",
     "Aisle",
     "AuditEntry",
     "CookLog",

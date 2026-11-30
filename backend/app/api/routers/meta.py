@@ -14,7 +14,7 @@ from app.config import (
 from app.db.database import get_db
 from app.schemas.invitation import MetaRead
 from app.schemas.oidc import OidcMeta
-from app.services import push, setup_service
+from app.services import push, recipe_ai, setup_service
 from app.services.limits import limits
 
 router = APIRouter()
@@ -36,4 +36,5 @@ def meta(db: Session = Depends(get_db)):
         password_login=password_login_enabled(),
         oidc=OidcMeta(label=oidc.label) if oidc is not None else None,
         url_import=url_import_enabled(),
+        ai_import=recipe_ai.enabled(),
     )

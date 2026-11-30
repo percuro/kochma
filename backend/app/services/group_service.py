@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_default_timezone_name, get_invite_expiry_days, get_public_url, is_valid_timezone
 from app.errors import AppError
+from app.models.ai_usage import AiUsage
 from app.models.audit import AuditEntry
 from app.models.group import ROLE_ADMIN, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
@@ -152,7 +153,8 @@ def delete_group_data(db: Session, group_id: int) -> None:
     (tests/test_isolation.py checks the list against the models).
     """
     member_ids = list(db.scalars(select(Membership.user_id).where(Membership.group_id == group_id)))
-    for model in (ShoppingItem, CookLog, RecipePhoto, RecipeTag, Step, Ingredient, Recipe, Product, Aisle, Unit):
+    kitchen = (AiUsage, ShoppingItem, CookLog, RecipePhoto, RecipeTag, Step, Ingredient, Recipe, Product, Aisle, Unit)
+    for model in kitchen:
         db.execute(delete(model).where(model.group_id == group_id))
     photo_store.remove_after_commit(db, group_id=group_id)
     db.execute(delete(AuditEntry).where(AuditEntry.group_id == group_id))

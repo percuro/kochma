@@ -116,3 +116,5 @@ class MetaRead(BaseModel):
     oidc: OidcMeta | None = None
     # Recipes can be read from a web address (URL_IMPORT)
     url_import: bool = True
+    # Recipes can be read from photos and texts by a model (the operator brought a key)
+    ai_import: bool = False

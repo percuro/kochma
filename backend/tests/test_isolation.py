@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 
 from app.db.database import Base
 from app.main import app
+from app.models.ai_usage import AiUsage
 from app.models.idempotency import IdempotencyKey
 from tests.kitchen_support import SHAKSHUKA, photo
 from tests.support import PASSWORD, ApiTestEnvironment, accept
@@ -65,6 +66,8 @@ GROUP_ROUTES = [
     ("POST", "/recipes", {"title": "x"}),
     ("POST", "/recipes/parse", {"lines": ["1 x"]}),
     ("POST", "/recipes/import-url", {"url": "https://example.org/"}),
+    ("POST", "/recipes/import-ai", {"text": "x"}),
+    ("POST", "/recipes/social-text", {"url": "https://www.tiktok.com/@a/video/1"}),
     ("GET", "/photos.zip", None),
     ("GET", "/shopping", None),
     ("POST", "/shopping", {"text": "x"}),
@@ -99,6 +102,7 @@ class IsolationTest(unittest.TestCase):
         carl_id = next(m["user_id"] for m in self.bert.get(self.base).json()["members"] if m["user_id"] != bert_id)
         with self.env.SessionLocal() as db:
             db.add(IdempotencyKey(group_id=gid, user_id=bert_id, key="draft-0001", kind="item", entity_id=1))
+            db.add(AiUsage(group_id=gid, user_id=bert_id, model="claude-opus-5-5", images=1, recipes=1))
             db.commit()
         recipe = self.bert.post(f"{self.base}/recipes", json=SHAKSHUKA).json()
         added = self.bert.post(f"{self.base}/recipes/{recipe['id']}/photos", content=photo(40, 30)).json()

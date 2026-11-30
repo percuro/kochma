@@ -298,6 +298,7 @@ def read_page(body: str, url: str) -> dict:
         "ingredients": [{"text": line, "section": None} for line in lines],
         "steps": steps,
         "image_url": _image(recipe.get("image"), url, nodes),
+        "warnings": [],
     }
 
 

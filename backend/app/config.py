@@ -430,6 +430,42 @@ def url_import_enabled() -> bool:
     return env_bool("URL_IMPORT", True)
 
 
+AI_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+
+@dataclass(frozen=True)
+class AiSettings:
+    api_key: str
+    model: str
+    effort: str
+    # Imports per household within 24 hours; None = unlimited
+    per_day: int | None
+
+
+def get_ai_settings() -> AiSettings | None:
+    """Recipes from a photo or a text, read by Claude. None unless the operator brought a key
+    (ANTHROPIC_API_KEY or ANTHROPIC_API_KEY_FILE): every instance uses its own."""
+    key = os.getenv("ANTHROPIC_API_KEY", "").strip()
+    key_file = os.getenv("ANTHROPIC_API_KEY_FILE", "").strip()
+    if key_file:
+        try:
+            key = Path(key_file).read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise ConfigError(f"ANTHROPIC_API_KEY_FILE cannot be read: {exc}") from exc
+    if not key:
+        return None
+    effort = os.getenv("AI_EFFORT", "").strip().lower() or "medium"
+    if effort not in AI_EFFORTS:
+        raise ConfigError(f"AI_EFFORT must be one of {', '.join(AI_EFFORTS)} (got {effort!r})")
+    per_day = os.getenv("AI_IMPORTS_PER_DAY", "").strip()
+    return AiSettings(
+        api_key=key,
+        model=os.getenv("AI_MODEL", "").strip() or "claude-opus-5-5",
+        effort=effort,
+        per_day=get_limit("AI_IMPORTS_PER_DAY") if per_day else 30,
+    )
+
+
 def get_import_allowed_hosts() -> frozenset[str]:
     """Hosts the import may fetch although they are in a private network (an own recipe site at home)."""
     value = os.getenv("IMPORT_ALLOWED_HOSTS", "")
@@ -459,4 +495,5 @@ def validate() -> None:
     get_photos_dir()
     get_max_photo_bytes()
     url_import_enabled()
+    get_ai_settings()
     _validate_oidc()
