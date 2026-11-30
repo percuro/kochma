@@ -14,20 +14,23 @@ BUTTER = "4000000000105"
 class OpenFoodFactsStub:
     """Stands in for safe_fetch.fetch: answers with a product, 'unknown', or fails."""
 
-    def __init__(self, product: dict | None = None, error: Exception | None = None):
+    def __init__(self, product: dict | None = None, error: Exception | None = None, not_found_status: int = 404):
         self.product = product
+        # Open Food Facts answers an unknown code with 404; a mirror might with 200
+        self.not_found_status = not_found_status
         self.error = error
         self.calls: list[tuple[str, str]] = []
         self._patch = mock.patch.object(safe_fetch, "fetch", self.fetch)
 
-    def fetch(self, url: str, *, max_bytes: int, accept: str, user_agent: str = "", **_):
+    def fetch(self, url: str, *, max_bytes: int, accept: str, user_agent: str = "", statuses=(200,), **_):
         self.calls.append((url, user_agent))
         if self.error is not None:
             raise self.error
+        answer = 200 if self.product else self.not_found_status
+        if answer not in statuses:
+            raise safe_fetch._failed(f"status {answer}")
         body = {"status": 1, "product": self.product} if self.product else {"status": 0}
-        return safe_fetch.Fetched(
-            url=url, content_type="application/json", body=json.dumps(body).encode(), charset=None
-        )
+        return safe_fetch.Fetched(url, "application/json", json.dumps(body).encode(), None, answer)
 
     def __enter__(self):
         self._patch.start()
@@ -120,6 +123,8 @@ class BarcodeTest(GroupSetupMixin, unittest.TestCase):
 
     def test_unknown_failed_off_and_limited(self):
         with OpenFoodFactsStub():
+            self.assertEqual(self.get(BUTTER)["lookup"], "not_found")
+        with OpenFoodFactsStub(not_found_status=200):
             self.assertEqual(self.get(BUTTER)["lookup"], "not_found")
         failure = safe_fetch._failed("timeout")
         with OpenFoodFactsStub(error=failure):

@@ -39,6 +39,7 @@ class Fetched:
     content_type: str
     body: bytes
     charset: str | None
+    status: int = 200
 
 
 def _refused(reason: str) -> AppError:
@@ -110,8 +111,10 @@ def fetch(
     resolver: Resolver = resolve,
     transport: httpx.BaseTransport | None = None,
     user_agent: str = USER_AGENT,
+    statuses: tuple[int, ...] = (200,),
 ) -> Fetched:
-    """The body of ``url`` (status 200); raises AppError fetch_refused, fetch_failed or fetch_too_large."""
+    """The body of ``url`` with one of ``statuses`` (an API may answer "not known" with 404);
+    raises AppError fetch_refused, fetch_failed or fetch_too_large."""
     with httpx.Client(transport=transport, timeout=TIMEOUT, follow_redirects=False, trust_env=False) as client:
         for _ in range(MAX_REDIRECTS + 1):
             target, host_header, host = _target(url, resolver)
@@ -126,7 +129,7 @@ def fetch(
                             raise _failed("redirect without a target")
                         url = urljoin(url, location)
                         continue
-                    if response.status_code != 200:
+                    if response.status_code not in statuses:
                         raise _failed(f"status {response.status_code}")
                     body = bytearray()
                     for chunk in response.iter_bytes():
@@ -139,7 +142,7 @@ def fetch(
                                 max_kb=max_bytes // 1024,
                             )
                     content_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-                    return Fetched(url, content_type, bytes(body), response.charset_encoding)
+                    return Fetched(url, content_type, bytes(body), response.charset_encoding, response.status_code)
             except httpx.HTTPError as exc:
                 raise _failed(type(exc).__name__) from None
         raise _failed("too many redirects")

@@ -126,7 +126,11 @@ def _ask(code: str) -> dict | None:
         max_bytes=LOOKUP_MAX_BYTES,
         accept="application/json",
         user_agent=f"{APP_NAME}/{__version__} (self-hosted)",
+        # Open Food Facts answers a code it does not know with 404 and {"status": 0}
+        statuses=(200, 404),
     )
+    if fetched.status == 404:
+        return None
     data = json.loads(fetched.body)
     if data.get("status") != 1 or not isinstance(data.get("product"), dict):
         return None

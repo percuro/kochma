@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0-rc.2 (2026-11-30)
+
+- A barcode Open Food Facts does not know now says so ("Open Food Facts does not know this code") instead of "could not be reached": its API answers an unknown code with 404, which the lookup took for a failure. Checked against the real service.
+
 ## 0.5.0-rc.1 (2026-11-30)
 
 Reminders, barcodes, recipes from other apps.
