@@ -5,6 +5,8 @@ from fastapi.responses import JSONResponse
 
 from app.config import csrf_enabled, get_allowed_origins
 from app.errors import error_body
+from app.services.auth_service import SESSION_COOKIE_NAME
+from app.services.token_service import bearer_token
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 CSRF_HEADER = "X-App-CSRF"
@@ -17,6 +19,10 @@ def _rejected() -> JSONResponse:
 async def enforce_csrf(request: Request, call_next):
     """Changes need the custom header (not sendable cross-site without CORS) and a trusted origin."""
     if not csrf_enabled() or request.method not in UNSAFE_METHODS:
+        return await call_next(request)
+    # A key for another app is no browser: a page elsewhere cannot send it (nor read it), so
+    # there is nothing to forge. Not with a session cookie: then the browser rules apply.
+    if bearer_token(request) and not request.cookies.get(SESSION_COOKIE_NAME):
         return await call_next(request)
 
     if request.headers.get(CSRF_HEADER) != "1":

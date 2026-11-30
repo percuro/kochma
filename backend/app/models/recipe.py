@@ -123,3 +123,21 @@ class CookLog(Base):
     cooked_on: Mapped[date] = mapped_column(Date, nullable=False)
     servings: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+
+
+class RecipeRating(Base):
+    """How much one person liked a recipe: one to five stars, one rating per person."""
+
+    __tablename__ = "recipe_ratings"
+    __table_args__ = (
+        UniqueConstraint("recipe_id", "user_id", name="uq_recipe_rating"),
+        CheckConstraint("stars BETWEEN 1 AND 5", name="ck_recipe_rating_stars"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipe_id: Mapped[int] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False, index=True)
+    # An account that is deleted keeps its ratings under its anonymous name, like everything it entered
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    stars: Mapped[int] = mapped_column(Integer, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())

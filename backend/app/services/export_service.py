@@ -44,13 +44,19 @@ def household(ctx: GroupContext) -> dict:
             "app_version": __version__,
             "exported_at": utcnow(),
             "household": {"name": ctx.group.name, "timezone": ctx.group.timezone, "language": ctx.group.language},
-            "units": [unit_read(unit) for unit in ctx.db.scalars(select(Unit).where(Unit.group_id == gid))],
+            # "key": which unit of the app's own it is (g, tbsp, piece …); None for a household's own
+            "units": [
+                {**unit_read(unit), "key": unit.key}
+                for unit in ctx.db.scalars(select(Unit).where(Unit.group_id == gid).order_by(Unit.id))
+            ],
             "aisles": [{"id": aisle.id, "name": aisle.name, "position": aisle.position} for aisle in list_aisles(ctx)],
             "locations": [stock_service.location_read(location) for location in stock_service.list_locations(ctx)],
             "products": [
                 {
                     **product_read(product),
                     "units": [{"unit_id": own.unit_id, "amount": own.amount} for own in product.units],
+                    # The leftovers of this recipe, counted in portions
+                    "leftover_recipe_id": product.leftover_recipe_id,
                 }
                 for product in ctx.db.scalars(select(Product).where(Product.group_id == gid).order_by(Product.id))
             ],
@@ -60,9 +66,11 @@ def household(ctx: GroupContext) -> dict:
             ],
             "stock": [
                 {
+                    "id": entry.id,
                     "product_id": entry.product_id,
                     "location_id": entry.location_id,
                     "amount": entry.amount,
+                    "bought_amount": entry.bought_amount,
                     "best_before": entry.best_before,
                     "opened_on": entry.opened_on,
                     "frozen_on": entry.frozen_on,
@@ -75,8 +83,14 @@ def household(ctx: GroupContext) -> dict:
                     "batch": line.batch,
                     "kind": line.kind,
                     "product_id": line.product_id,
+                    "entry_id": line.entry_id,
                     "change": line.change,
                     "presence": line.presence,
+                    "location_id": line.location_id,
+                    "best_before": line.best_before,
+                    "opened_on": line.opened_on,
+                    "frozen_on": line.frozen_on,
+                    "bought_amount": line.bought_amount,
                     "recipe_id": line.recipe_id,
                     "created_at": line.created_at,
                     "undone_at": line.undone_at,
@@ -84,6 +98,12 @@ def household(ctx: GroupContext) -> dict:
                 for line in journal
             ],
             "recipes": [recipe_service.recipe_read(ctx, recipe, stock) for recipe in recipes],
+            # Ratings belong to people: kept with the name, not taken over by an import
+            "ratings": [
+                {"recipe_id": recipe_id, "name": item["name"], "stars": item["stars"]}
+                for recipe_id, items in sorted(recipe_service._ratings(ctx).items())
+                for item in items
+            ],
             "cook_log": [
                 {"recipe_id": row.recipe_id, "cooked_on": row.cooked_on, "servings": row.servings}
                 for row in ctx.db.scalars(select(CookLog).where(CookLog.group_id == gid).order_by(CookLog.id))

@@ -21,6 +21,7 @@ from app.schemas.plan import (
     SlotRead,
     SlotWrite,
     SuggestionRead,
+    Today,
     Week,
 )
 from app.services import plan_service
@@ -28,6 +29,13 @@ from app.services.access import GroupContext
 from app.services.idempotency import idempotency_key
 
 router = APIRouter()
+
+
+@router.get("/today", response_model=Today)
+def read_today(ctx: GroupContext = Depends(require_member), today: date = Depends(get_group_today)):
+    """Today's meals, the open shopping list and what runs out today or tomorrow, in one small answer
+    for other apps (a sensor in Home Assistant). Readable with a key for other apps (scope "read")."""
+    return plan_service.today_summary(ctx, today)
 
 
 @router.get("/plan", response_model=Week)

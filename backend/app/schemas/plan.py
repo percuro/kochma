@@ -222,3 +222,36 @@ class PlanToShopping(BaseModel):
 
 class PlanShoppingAdded(BaseModel):
     added: int
+
+
+class TodayMeal(BaseModel):
+    slot: str | None
+    kind: str
+    title: str | None
+    recipe_id: int | None
+    servings: int | None
+    done: bool
+
+
+class TodayShopping(BaseModel):
+    id: int
+    # "2 l Milch"
+    text: str
+    version: int
+
+
+class TodayExpiring(BaseModel):
+    name: str
+    best_before: date
+    amount: Amount | None
+    unit: str | None
+    leftovers: bool
+
+
+class Today(BaseModel):
+    """The day at a glance, for other apps (Home Assistant): small and stable."""
+
+    day: date
+    meals: list[TodayMeal]
+    shopping: list[TodayShopping]
+    expiring: list[TodayExpiring]

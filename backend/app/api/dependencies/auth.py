@@ -5,10 +5,15 @@ from app.db.database import get_db
 from app.errors import AppError
 from app.models.user import User
 from app.repositories.auth_repository import AuthRepository
+from app.services import token_service
 from app.services.auth_service import SESSION_COOKIE_NAME, AuthService
 
 
 def require_user(request: Request, db: Session = Depends(get_db)) -> User:
+    # A key for another app counts only without a session: in the browser the cookie wins
+    if not request.cookies.get(SESSION_COOKIE_NAME) and (raw := token_service.bearer_token(request)):
+        request.state.session_id = None
+        return token_service.authenticate(db, request, raw)
     session = AuthService(AuthRepository(db)).current_session(request)
     # Lets the device list mark "this device"
     request.state.session_id = session.id

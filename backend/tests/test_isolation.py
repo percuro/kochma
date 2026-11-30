@@ -36,6 +36,8 @@ ROUTES = {
     ("PUT", "/v1/groups/{group_id}/recipes/{recipe_id}"): (404, {"title": "taken over"}),
     ("DELETE", "/v1/groups/{group_id}/recipes/{recipe_id}"): (404, None),
     ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/cooked"): (404, None),
+    ("PUT", "/v1/groups/{group_id}/recipes/{recipe_id}/rating"): (404, {"stars": 1}),
+    ("DELETE", "/v1/groups/{group_id}/recipes/{recipe_id}/rating"): (404, None),
     ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/shopping"): (404, {"servings": 2}),
     ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/photos"): (404, None),
     ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/photos/from-url"): (404, {"url": "https://example.org/a.jpg"}),
@@ -59,6 +61,7 @@ ROUTES = {
     ("DELETE", "/v1/groups/{group_id}/barcodes/{code}"): (404, None),
     ("DELETE", "/v1/groups/{group_id}/meal-slots/{slot_id}"): (404, None),
     ("DELETE", "/v1/account/sessions/{session_id}"): (404, None),
+    ("DELETE", "/v1/account/tokens/{token_id}"): (404, None),
     # Admin routes act on other accounts by design: a normal account gets 403
     ("PATCH", "/v1/admin/users/{user_id}"): (403, {"is_active": False}),
     ("DELETE", "/v1/admin/users/{user_id}"): (403, None),
@@ -83,6 +86,7 @@ OBJECT_ROUTES = {
 
 # Routes of a household without an object's ID: an outsider gets 404 for these as well
 GROUP_ROUTES = [
+    ("GET", "/today", None),
     ("GET", "/units", None),
     ("GET", "/aisles", None),
     ("POST", "/aisles", {"name": "x"}),
@@ -152,6 +156,7 @@ class IsolationTest(unittest.TestCase):
         recipe = self.bert.post(f"{self.base}/recipes", json=SHAKSHUKA).json()
         added = self.bert.post(f"{self.base}/recipes/{recipe['id']}/photos", content=photo(40, 30)).json()
         self.bert.post(f"{self.base}/recipes/{recipe['id']}/cooked")
+        self.bert.put(f"{self.base}/recipes/{recipe['id']}/rating", json={"stars": 4})
         item = self.bert.post(f"{self.base}/shopping", json={"text": "2 l Milch"}).json()
         # The pantry: an entry, a journal, a unit of the product's own
         flour = self.bert.post(f"{self.base}/pantry/purchase", json={"text": "1 kg Mehl"}).json()
@@ -186,6 +191,9 @@ class IsolationTest(unittest.TestCase):
             "slot_id": slot["id"],
             "code": "4000000000105",
             "session_id": self.bert.get("/v1/account/sessions").json()[0]["id"],
+            "token_id": self.bert.post(
+                "/v1/account/tokens", json={"label": "HA", "group_id": gid, "scopes": ["read"]}
+            ).json()["id"],
             "invitation_id": self.anna.post("/v1/admin/invitations", json={}).json()["id"],
         }
         self.before = self.snapshot()

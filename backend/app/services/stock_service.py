@@ -15,6 +15,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from fractions import Fraction
+from functools import cached_property
 
 from fastapi import status
 from sqlalchemy import delete, func, select, update
@@ -67,13 +68,14 @@ def _total(entries: Iterable[StockEntry]) -> Fraction:
 
 @dataclass
 class Holding:
-    """What a household has of one product."""
+    """What a household has of one product: read once for a page, not changed afterwards."""
 
     product: Product
     entries: list[StockEntry] = field(default_factory=list)
 
-    @property
+    @cached_property
     def total(self) -> Fraction:
+        # Asked once per ingredient of every recipe ("what can I cook?"): added up once
         return _total(self.entries)
 
     @property
@@ -81,15 +83,18 @@ class Holding:
         return bool(self.entries)
 
 
-def holdings(ctx: GroupContext) -> dict[int, Holding]:
-    """Product id -> what is there, for every product the pantry keeps count of."""
-    products = ctx.db.scalars(
+def holdings(ctx: GroupContext, product_ids: Iterable[int] | None = None) -> dict[int, Holding]:
+    """Product id -> what is there, for every product the pantry keeps count of (or only these)."""
+    query = (
         select(Product)
         .where(Product.group_id == ctx.group.id)
         .options(selectinload(Product.stock_unit), selectinload(Product.units).selectinload(ProductUnit.unit))
     )
-    found = {product.id: Holding(product) for product in products}
-    for entry in _entries(ctx):
+    if product_ids is not None:
+        product_ids = list(product_ids)
+        query = query.where(Product.id.in_(product_ids))
+    found = {product.id: Holding(product) for product in ctx.db.scalars(query)}
+    for entry in _entries(ctx, product_ids):
         found[entry.product_id].entries.append(entry)
     return found
 
@@ -771,7 +776,7 @@ def ingredient_state(holding: Holding, ingredient, factor: Fraction) -> Ingredie
 def suggest_consumption(ctx: GroupContext, recipe: Recipe, servings: int) -> list[dict]:
     """What cooking ``recipe`` for ``servings`` takes from the pantry, per ingredient the pantry keeps."""
     factor = Fraction(servings, recipe.servings)
-    found = holdings(ctx)
+    found = holdings(ctx, {ingredient.product_id for ingredient in recipe.ingredients})
     suggestions = []
     for ingredient in recipe.ingredients:
         holding = found.get(ingredient.product_id)
@@ -896,9 +901,10 @@ def eat_leftovers(ctx: GroupContext, product: Product, servings: int | None) -> 
     return booking.result()
 
 
-def coverage(ctx: GroupContext) -> dict[int, Holding]:
+def coverage(ctx: GroupContext, product_ids: Iterable[int] | None = None) -> dict[int, Holding]:
     """Product id -> what is there, for the marks next to a recipe's ingredients."""
-    return {product_id: holding for product_id, holding in holdings(ctx).items() if holding.product.tracked is True}
+    found = holdings(ctx, product_ids)
+    return {product_id: holding for product_id, holding in found.items() if holding.product.tracked is True}
 
 
 def ingredient_stock(holding: Holding | None, ingredient) -> dict | None:

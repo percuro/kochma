@@ -158,7 +158,8 @@ def _soon(found: dict[int, Holding], today: date) -> dict[int, str]:
 
 
 def _recipes(ctx: GroupContext, ids: Iterable[int] | None = None) -> dict[int, Recipe]:
-    query = recipe_service._query(ctx)
+    # Ingredients for the cover; the steps are not shown in the plan
+    query = recipe_service._query(ctx, steps=False)
     if ids is not None:
         query = query.where(Recipe.id.in_(list(ids)))
     return {recipe.id: recipe for recipe in ctx.db.scalars(query)}
@@ -166,20 +167,27 @@ def _recipes(ctx: GroupContext, ids: Iterable[int] | None = None) -> dict[int, R
 
 def suggestions(ctx: GroupContext, servings: int | None, today: date) -> list[dict]:
     """ "What can I cook?": every recipe with what the pantry lacks for it. Nothing missing comes
-    first; among equals, what uses up food that runs out soon, then what was not cooked for longest."""
+    first; among equals, what uses up food that runs out soon, then what the household likes better,
+    then what was not cooked for longest."""
     found = stock_service.holdings(ctx)
     soon = _soon(found, today)
     cooked = recipe_service._cooked(ctx)
+    ratings = recipe_service._ratings(ctx)
     ranked = []
     for recipe in _recipes(ctx).values():
         judged = cover(found, recipe, servings or recipe.servings, soon)
-        summary = recipe_service._summary(recipe, cooked)
+        summary = {
+            **recipe_service._summary(recipe, cooked),
+            **recipe_service.rating_fields(ratings.get(recipe.id, []), ctx.user.id),
+        }
         ranked.append(
             (
                 (
                     judged.missing + judged.short,
                     -len(judged.uses_soon),
                     judged.unknown,
+                    # Liked better first; not rated counts as in the middle
+                    -(summary["rating"] or 3),
                     summary["last_cooked_on"] or date.min,
                     recipe.title.casefold(),
                 ),
@@ -335,8 +343,12 @@ def _entries_between(ctx: GroupContext, start: date, end: date) -> list[PlanEntr
 
 
 def _read_one(ctx: GroupContext, entry: PlanEntry) -> dict:
-    found = stock_service.holdings(ctx)
     recipes = _recipes(ctx, [entry.recipe_id]) if entry.recipe_id is not None else {}
+    # Only the products this entry is about
+    wanted = {ingredient.product_id for recipe in recipes.values() for ingredient in recipe.ingredients}
+    if entry.product_id is not None:
+        wanted.add(entry.product_id)
+    found = stock_service.holdings(ctx, wanted)
     return entry_read(entry, found, recipes, recipe_service._cooked(ctx, entry.recipe_id))
 
 
@@ -667,3 +679,68 @@ def to_shopping(ctx: GroupContext, lines: list[dict], entry_ids: list[int], key:
         get_entry(ctx, entry_id).shopped_at = utcnow()
     ctx.db.flush()
     return {"added": idempotency.commit(ctx, key, "plan-shopping", len(lines)), "replayed": False}
+
+
+# ---------- The day at a glance (for other apps) ----------
+
+
+def _plain(amount: Fraction | None) -> str | None:
+    """1.5 rather than 3/2 where it is a decimal; a third stays 1/3."""
+    if amount is None:
+        return None
+    denominator = amount.denominator
+    while denominator % 2 == 0:
+        denominator //= 2
+    while denominator % 5 == 0:
+        denominator //= 5
+    if denominator != 1:
+        return f"{amount.numerator}/{amount.denominator}"
+    text = f"{float(amount):.6f}".rstrip("0").rstrip(".")
+    return text
+
+
+def _line(name: str, amount: Fraction | None, unit: Unit | None) -> str:
+    unit_name = None
+    if unit is not None:
+        unit_name = unit.plural if unit.plural and amount is not None and amount != 1 else unit.name
+    return " ".join(part for part in (_plain(amount), unit_name, name) if part)
+
+
+def today_summary(ctx: GroupContext, today: date) -> dict:
+    """Today's meals, the open shopping list, and what runs out today or tomorrow (or did already)."""
+    slots = {slot.id: slot.name for slot in list_slots(ctx)}
+    meals = [
+        {
+            "slot": slots.get(entry.slot_id),
+            "kind": entry.kind,
+            "title": _title(entry),
+            "recipe_id": entry.recipe_id,
+            "servings": entry.servings,
+            "done": entry.done_at is not None,
+        }
+        for entry in _entries_between(ctx, today, today)
+    ]
+    items = ctx.db.scalars(
+        shopping_service._query(ctx).where(ShoppingItem.checked.is_(False)).order_by(ShoppingItem.id)
+    ).all()
+    until = today + timedelta(days=1)
+    expiring = [
+        {
+            "name": item["name"],
+            "best_before": item["best_before"],
+            "amount": item["amount"],
+            "unit": item["unit"]["name"] if item["unit"] else None,
+            "leftovers": item["leftovers"],
+        }
+        for item in stock_service.expiring(stock_service.holdings(ctx).values(), today)
+        if item["best_before"] <= until
+    ]
+    return {
+        "day": today,
+        "meals": meals,
+        "shopping": [
+            {"id": item.id, "text": _line(item.product.name, item.amount, item.unit), "version": item.version}
+            for item in items
+        ],
+        "expiring": expiring,
+    }

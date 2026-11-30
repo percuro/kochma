@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_oidc_settings
 from app.errors import AppError
+from app.models.api_token import ApiToken
 from app.models.audit import AuditEntry
 from app.models.group import ROLE_ADMIN, ROLE_MEMBER, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
@@ -205,6 +206,8 @@ class AccountService:
         )
         self.db.execute(delete(IdempotencyKey).where(IdempotencyKey.user_id == user.id))
         self.db.execute(delete(PushSubscription).where(PushSubscription.user_id == user.id))
+        # Keys for other apps stop working with the account
+        self.db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
         self.db.execute(delete(SentNotification).where(SentNotification.user_id == user.id))
         self.repository.delete_sessions(user.id, commit=False)
         # The provider's subject could otherwise still log in to the empty account

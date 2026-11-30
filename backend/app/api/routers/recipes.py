@@ -24,7 +24,9 @@ from app.schemas.kitchen import (
     ParseRequest,
     PhotoFromUrl,
     PhotoRead,
+    RatingWrite,
     RecipeDraft,
+    RecipeRatings,
     RecipeRead,
     RecipeSummary,
     RecipeWrite,
@@ -141,6 +143,18 @@ def update_recipe(recipe_id: int, data: RecipeWrite, ctx: GroupContext = Depends
 @router.delete("/recipes/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_recipe(recipe_id: int, ctx: GroupContext = Depends(require_member)):
     recipe_service.delete_recipe(ctx, recipe_id)
+
+
+@router.put("/recipes/{recipe_id}/rating", response_model=RecipeRatings)
+def rate_recipe(recipe_id: int, data: RatingWrite, ctx: GroupContext = Depends(require_member)):
+    """The own rating, one to five stars; sent again, it replaces the earlier one."""
+    return recipe_service.rate(ctx, recipe_id, data.stars)
+
+
+@router.delete("/recipes/{recipe_id}/rating", response_model=RecipeRatings)
+def unrate_recipe(recipe_id: int, ctx: GroupContext = Depends(require_member)):
+    """Take the own rating back."""
+    return recipe_service.unrate(ctx, recipe_id)
 
 
 @router.post("/recipes/{recipe_id}/cooked", response_model=CookedRecipe)

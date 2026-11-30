@@ -8,12 +8,13 @@ from sqlalchemy.orm import Session
 from app.config import get_default_timezone_name, get_invite_expiry_days, get_public_url, is_valid_timezone
 from app.errors import AppError
 from app.models.ai_usage import AiUsage
+from app.models.api_token import ApiToken
 from app.models.audit import AuditEntry
 from app.models.group import ROLE_ADMIN, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
 from app.models.plan import MealSlot, PlanEntry
 from app.models.product import Aisle, Location, Product, ProductCode, ProductUnit, Unit
-from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeTag, Step
+from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeRating, RecipeTag, Step
 from app.models.shopping import ShoppingItem
 from app.models.stock import StockEntry, StockLog
 from app.models.user import User
@@ -156,6 +157,8 @@ def delete_group_data(db: Session, group_id: int) -> None:
     """
     member_ids = list(db.scalars(select(Membership.user_id).where(Membership.group_id == group_id)))
     kitchen = (
+        # Keys for other apps reach only this household
+        ApiToken,
         PlanEntry,
         MealSlot,
         AiUsage,
@@ -163,6 +166,7 @@ def delete_group_data(db: Session, group_id: int) -> None:
         StockEntry,
         ShoppingItem,
         CookLog,
+        RecipeRating,
         RecipePhoto,
         RecipeTag,
         Step,

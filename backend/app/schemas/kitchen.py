@@ -204,6 +204,16 @@ class RecipeSummary(BaseModel):
     last_cooked_on: date | None
     cooked_count: int
     created_at: datetime
+    # Stars of the people of the household: their mean (one decimal), how many rated, and the own
+    rating: float | None = None
+    rating_count: int = 0
+    my_rating: int | None = None
+
+
+class RatingRead(BaseModel):
+    user_id: int
+    name: str
+    stars: int
 
 
 class RecipeRead(RecipeSummary):
@@ -218,6 +228,19 @@ class RecipeRead(RecipeSummary):
     version: int
     created_by: int
     updated_at: datetime
+    # Every rating, the highest first
+    ratings: list[RatingRead] = Field(default_factory=list)
+
+
+class RatingWrite(BaseModel):
+    stars: int = Field(ge=1, le=5)
+
+
+class RecipeRatings(BaseModel):
+    rating: float | None
+    rating_count: int
+    my_rating: int | None
+    ratings: list[RatingRead]
 
 
 class ParseRequest(BaseModel):

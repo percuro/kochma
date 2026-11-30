@@ -4,11 +4,14 @@ from datetime import date
 from fractions import Fraction
 
 from fastapi import status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from app.errors import AppError
-from app.models.recipe import CookLog, Ingredient, Recipe, RecipeTag, Step
+from app.models.product import Product
+from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeRating, RecipeTag, Step
+from app.models.user import User
 from app.schemas.kitchen import RecipeWrite
 from app.services import idempotency, photo_store, shopping_service, stock_service
 from app.services.access import GroupContext
@@ -19,18 +22,18 @@ from app.services.ingredient_parser import name_key
 from app.services.quantity import limited
 
 
-def _query(ctx: GroupContext):
-    return (
-        select(Recipe)
-        .where(Recipe.group_id == ctx.group.id)
-        .options(
-            selectinload(Recipe.ingredients).selectinload(Ingredient.product),
-            selectinload(Recipe.ingredients).selectinload(Ingredient.unit),
-            selectinload(Recipe.steps),
-            selectinload(Recipe.tags),
-            selectinload(Recipe.photos),
-        )
-    )
+def _query(ctx: GroupContext, *, steps: bool = True, units: bool = True):
+    """Recipes with what is read of them; the list and the plan need neither steps nor (the list) units."""
+    options = [
+        selectinload(Recipe.ingredients).selectinload(Ingredient.product),
+        selectinload(Recipe.tags),
+        selectinload(Recipe.photos),
+    ]
+    if units:
+        options.append(selectinload(Recipe.ingredients).selectinload(Ingredient.unit))
+    if steps:
+        options.append(selectinload(Recipe.steps))
+    return select(Recipe).where(Recipe.group_id == ctx.group.id).options(*options)
 
 
 def get_recipe(ctx: GroupContext, recipe_id: int) -> Recipe:
@@ -50,6 +53,31 @@ def _cooked(ctx: GroupContext, recipe_id: int | None = None) -> dict[int, tuple[
     if recipe_id is not None:
         query = query.where(CookLog.recipe_id == recipe_id)
     return {row[0]: (row[1], row[2]) for row in ctx.db.execute(query)}
+
+
+def _ratings(ctx: GroupContext, recipe_id: int | None = None) -> dict[int, list[dict]]:
+    """Recipe id -> the ratings of the people, the highest first."""
+    query = (
+        select(RecipeRating.recipe_id, RecipeRating.user_id, User.display_name, RecipeRating.stars)
+        .join(User, User.id == RecipeRating.user_id)
+        .where(RecipeRating.group_id == ctx.group.id)
+        .order_by(RecipeRating.stars.desc(), User.display_name, RecipeRating.id)
+    )
+    if recipe_id is not None:
+        query = query.where(RecipeRating.recipe_id == recipe_id)
+    result: dict[int, list[dict]] = {}
+    for rid, user_id, name, stars in ctx.db.execute(query):
+        result.setdefault(rid, []).append({"user_id": user_id, "name": name, "stars": stars})
+    return result
+
+
+def rating_fields(ratings: list[dict], user_id: int) -> dict:
+    """The mean (one decimal), how many rated, and the stars of ``user_id``."""
+    if not ratings:
+        return {"rating": None, "rating_count": 0, "my_rating": None}
+    mean = sum(item["stars"] for item in ratings) / len(ratings)
+    mine = next((item["stars"] for item in ratings if item["user_id"] == user_id), None)
+    return {"rating": round(mean, 1), "rating_count": len(ratings), "my_rating": mine}
 
 
 def _summary(recipe: Recipe, cooked: dict[int, tuple[date, int]]) -> dict:
@@ -75,9 +103,13 @@ def _summary(recipe: Recipe, cooked: dict[int, tuple[date, int]]) -> dict:
 
 def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None) -> dict:
     """``stock``: stock_service.coverage(ctx), passed in when many recipes are read at once."""
-    stock = stock_service.coverage(ctx) if stock is None else stock
+    if stock is None:
+        stock = stock_service.coverage(ctx, {ingredient.product_id for ingredient in recipe.ingredients})
+    ratings = _ratings(ctx, recipe.id).get(recipe.id, [])
     return {
         **_summary(recipe, _cooked(ctx, recipe.id)),
+        **rating_fields(ratings, ctx.user.id),
+        "ratings": ratings,
         "description": recipe.description,
         "source_url": recipe.source_url,
         "source_name": recipe.source_name,
@@ -107,9 +139,99 @@ def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None) ->
 
 
 def list_recipes(ctx: GroupContext) -> list[dict]:
+    """The summaries of all recipes, read as plain rows: with hundreds of recipes, building an
+    object for every ingredient took most of the time."""
+    gid = ctx.group.id
     cooked = _cooked(ctx)
-    recipes = ctx.db.scalars(_query(ctx).order_by(func.lower(Recipe.title), Recipe.id))
-    return [_summary(recipe, cooked) for recipe in recipes]
+    ratings = _ratings(ctx)
+    products: dict[int, list[str]] = {}
+    rows = ctx.db.execute(
+        select(Ingredient.recipe_id, Product.name)
+        .join(Product, Product.id == Ingredient.product_id)
+        .where(Ingredient.group_id == gid)
+        .order_by(Ingredient.recipe_id, Ingredient.position)
+    )
+    for recipe_id, name in rows:
+        names = products.setdefault(recipe_id, [])
+        if name not in names:
+            names.append(name)
+    tags: dict[int, list[str]] = {}
+    for recipe_id, name in ctx.db.execute(
+        select(RecipeTag.recipe_id, RecipeTag.name).where(RecipeTag.group_id == gid).order_by(RecipeTag.name_key)
+    ):
+        tags.setdefault(recipe_id, []).append(name)
+    photos: dict[int, str] = {}
+    for recipe_id, file in ctx.db.execute(
+        select(RecipePhoto.recipe_id, RecipePhoto.file)
+        .where(RecipePhoto.group_id == gid)
+        .order_by(RecipePhoto.position.desc(), RecipePhoto.id.desc())
+    ):
+        photos[recipe_id] = file
+    recipes = ctx.db.execute(
+        select(Recipe.id, Recipe.title, Recipe.servings, Recipe.prep_minutes, Recipe.cook_minutes, Recipe.created_at)
+        .where(Recipe.group_id == gid)
+        .order_by(func.lower(Recipe.title), Recipe.id)
+    )
+    result = []
+    for row in recipes:
+        last, count = cooked.get(row.id, (None, 0))
+        result.append(
+            {
+                "id": row.id,
+                "title": row.title,
+                "servings": row.servings,
+                "prep_minutes": row.prep_minutes,
+                "cook_minutes": row.cook_minutes,
+                "tags": tags.get(row.id, []),
+                "photo": photos.get(row.id),
+                "products": products.get(row.id, []),
+                "last_cooked_on": last,
+                "cooked_count": count,
+                "created_at": row.created_at,
+                **rating_fields(ratings.get(row.id, []), ctx.user.id),
+            }
+        )
+    return result
+
+
+def _recipe_exists(ctx: GroupContext, recipe_id: int) -> None:
+    if ctx.db.scalar(select(Recipe.id).where(Recipe.id == recipe_id, Recipe.group_id == ctx.group.id)) is None:
+        raise AppError(status.HTTP_404_NOT_FOUND, "recipe_not_found", "Recipe not found")
+
+
+def ratings_read(ctx: GroupContext, recipe_id: int) -> dict:
+    ratings = _ratings(ctx, recipe_id).get(recipe_id, [])
+    return {**rating_fields(ratings, ctx.user.id), "ratings": ratings}
+
+
+def rate(ctx: GroupContext, recipe_id: int, stars: int) -> dict:
+    """The own rating of a recipe; a second one replaces the first."""
+    _recipe_exists(ctx, recipe_id)
+    for attempt in range(2):
+        own = ctx.db.scalar(
+            select(RecipeRating).where(RecipeRating.recipe_id == recipe_id, RecipeRating.user_id == ctx.user.id)
+        )
+        if own is None:
+            own = RecipeRating(group_id=ctx.group.id, recipe_id=recipe_id, user_id=ctx.user.id)
+            ctx.db.add(own)
+        own.stars = stars
+        own.updated_at = utcnow()
+        try:
+            ctx.db.commit()
+            break
+        except IntegrityError:
+            # The same person rated on another device at the same moment: update that one
+            ctx.db.rollback()
+            if attempt:
+                raise
+    return ratings_read(ctx, recipe_id)
+
+
+def unrate(ctx: GroupContext, recipe_id: int) -> dict:
+    _recipe_exists(ctx, recipe_id)
+    ctx.db.execute(delete(RecipeRating).where(RecipeRating.recipe_id == recipe_id, RecipeRating.user_id == ctx.user.id))
+    ctx.db.commit()
+    return ratings_read(ctx, recipe_id)
 
 
 def _fill(ctx: GroupContext, recipe: Recipe, data: RecipeWrite) -> None:
