@@ -7,7 +7,7 @@ from app.models.plan import PlanEntry
 from app.models.product import Product, Unit
 from app.models.recipe import CookLog
 from app.models.stock import StockEntry, StockLog
-from app.services import plan_service, recipe_service, shopping_service, stock_service
+from app.services import barcode_service, plan_service, recipe_service, shopping_service, stock_service
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
 from app.services.catalog_service import list_aisles, product_read, unit_read
@@ -53,6 +53,10 @@ def household(ctx: GroupContext) -> dict:
                     "units": [{"unit_id": own.unit_id, "amount": own.amount} for own in product.units],
                 }
                 for product in ctx.db.scalars(select(Product).where(Product.group_id == gid).order_by(Product.id))
+            ],
+            "product_codes": [
+                {"code": row["code"], "product_id": row["product"]["id"], "amount": row["amount"], "unit": row["unit"]}
+                for row in barcode_service.list_codes(ctx)
             ],
             "stock": [
                 {

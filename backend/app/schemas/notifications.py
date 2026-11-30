@@ -2,9 +2,18 @@ from pydantic import BaseModel, Field
 
 
 class NotifySettings(BaseModel):
-    """Which push notifications an account wants; every one can be switched off.
+    """Which reminders an account wants, and when; every one can be switched off.
 
-    Empty until the first reminders exist (best-before dates, the meal plan)."""
+    The hours are in each household's time zone; they apply to every household of the account."""
+
+    # In the morning: what runs out today or tomorrow, or is past its date
+    expiring: bool = True
+    morning_hour: int = Field(default=9, ge=0, le=23)
+    # In the evening, for tomorrow's recipes: take out of the freezer, the recipe's own note
+    prep: bool = True
+    # In the evening: what tomorrow's recipes lack and is not on the shopping list
+    missing: bool = True
+    evening_hour: int = Field(default=18, ge=0, le=23)
 
 
 class NotificationsRead(BaseModel):

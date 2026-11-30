@@ -36,6 +36,9 @@ TEST_ENV = {
     "MAIL_FROM": "",
     "SMTP_HOST": "",
     "MAIL_DIR": "",
+    # Barcodes are never looked up on the internet; tests that look at it replace the fetch
+    "BARCODE_LOOKUP": "off",
+    "BARCODE_LOOKUP_URL": "",
     # Web Push on (its default), sending replaced in tests that look at it (PushOutbox)
     "PUSH": "",
     "PUSH_DIR": "",

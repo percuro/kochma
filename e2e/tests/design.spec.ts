@@ -47,6 +47,8 @@ async function open(page: Page, path: string) {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`no accessibility violations in the ${scheme} scheme (WCAG 2.2 AA)`, async ({ page, browser }) => {
+    // Every page of a household, each checked by axe: WebKit takes about half a minute
+    test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme: scheme });
     const found: string[] = [];
     const scan = async (target: Page, path: string) => {

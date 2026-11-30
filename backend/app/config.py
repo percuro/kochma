@@ -430,6 +430,17 @@ def url_import_enabled() -> bool:
     return env_bool("URL_IMPORT", True)
 
 
+def barcode_lookup_enabled() -> bool:
+    """An unknown barcode is looked up at Open Food Facts (only the number is sent, by the
+    server); BARCODE_LOOKUP=off turns it off."""
+    return env_bool("BARCODE_LOOKUP", True)
+
+
+def get_barcode_lookup_url() -> str:
+    """Where barcodes are looked up: Open Food Facts, or a mirror with the same API."""
+    return (_env("BARCODE_LOOKUP_URL", "") or "https://world.openfoodfacts.org").rstrip("/")
+
+
 AI_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 

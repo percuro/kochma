@@ -25,6 +25,8 @@ class Recipe(Base):
     source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     source_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # To do the day before ("soak the beans"); the evening reminder and the plan say it
+    prep_ahead: Mapped[str | None] = mapped_column(String(300), nullable=True)
     # Counts up with every change: a form that was opened before someone else saved is told so
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)

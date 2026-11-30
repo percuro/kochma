@@ -56,4 +56,9 @@ describe('isKept', () => {
     }
     expect(isKept(['group', 1, '/plan?week=x'])).toBe(false);
   });
+
+  it('keeps the known barcodes, not single lookups', () => {
+    expect(isKept(['group', 1, '/barcodes'])).toBe(true);
+    expect(isKept(['group', 1, '/barcodes/4006381333931'])).toBe(false);
+  });
 });

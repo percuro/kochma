@@ -5,7 +5,7 @@ import { ChevronLeftIcon, MinusIcon, PlusIcon } from '../components/Icons';
 import { PantryNotices } from '../components/PantryNotices';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
-import { useGroupMutation } from '../hooks/useGroupData';
+import { useGroupMutation, useGroupQuery } from '../hooks/useGroupData';
 import { useUnits } from '../hooks/useKitchen';
 import { useBook, useJournal, useLocations, useProductStock } from '../hooks/usePantry';
 import { useT } from '../i18n';
@@ -13,7 +13,7 @@ import { errorText } from '../lib/api';
 import { parseFraction, parseSigned, writeAmount } from '../lib/fraction';
 import { intlLocale } from '../lib/format';
 import { isAmount, stockText } from '../lib/pantry';
-import type { JournalLine, PantryProduct, StockEntry, StorageLocation, Unit } from '../lib/types';
+import type { BarcodeCode, JournalLine, PantryProduct, StockEntry, StorageLocation, Unit } from '../lib/types';
 import { TakeForm } from './PantryPage';
 
 /** One product of the pantry: what is there of it, how it is kept, and what happened to it. */
@@ -64,6 +64,7 @@ function Product({ product, places, units }: { product: PantryProduct; places: S
       </section>
       <Settings product={product} places={places} units={units} />
       {!product.presence_only && <OwnUnits product={product} units={units} />}
+      <Codes productId={product.product.id} />
       <History productId={product.product.id} unit={product.unit} />
     </>
   );
@@ -182,6 +183,39 @@ function Settings({ product, places, units }: { product: PantryProduct; places: 
 }
 
 /** "1 Packung = 250 g": what one of another unit is in the stock unit. */
+/** The barcodes a scan books in as this product. */
+function Codes({ productId }: { productId: number }) {
+  const t = useT();
+  const s = t.scan;
+  const format = useFormat();
+  const locale = intlLocale(format.lang);
+  const codes = useGroupQuery<BarcodeCode[]>('/barcodes');
+  const remove = useGroupMutation<string>('DELETE', (code) => `/barcodes/${code}`);
+  const own = (codes.data ?? []).filter((row) => row.product.id === productId);
+  if (!own.length) return null;
+  return (
+    <section className="card" aria-labelledby="codes-heading">
+      <h2 id="codes-heading" className="mt-0">{s.codes}</h2>
+      <p className="subtle small">{s.codesHint}</p>
+      <ul className="list">
+        {own.map((row) => {
+          const amount = parseFraction(row.amount);
+          return (
+            <li key={row.code} className="row">
+              <span className="main">
+                <span className="title">{row.code}</span>
+                {amount && <span className="meta">{s.perPack(stockText(amount, row.unit, locale, t.pantry.pieces))}</span>}
+              </span>
+              <button type="button" className="icon-button" disabled={remove.isPending} onClick={() => remove.mutate(row.code)} aria-label={s.removeCode(row.code)}><MinusIcon /></button>
+            </li>
+          );
+        })}
+      </ul>
+      {remove.isError && <p className="error" role="alert">{errorText(remove.error)}</p>}
+    </section>
+  );
+}
+
 function OwnUnits({ product, units }: { product: PantryProduct; units: Unit[] }) {
   const t = useT();
   const p = t.pantry;

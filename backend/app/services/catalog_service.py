@@ -285,9 +285,10 @@ def merge_product(ctx: GroupContext, product_id: int, into_id: int) -> dict:
     product, into = get_product(ctx, product_id), get_product(ctx, into_id)
     if product.id == into.id:
         raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "merge_same", "A product cannot be merged into itself")
-    from app.services import stock_service
+    from app.services import barcode_service, stock_service
 
     stock_service.merge_into(ctx, product, into)
+    barcode_service.move_codes(ctx, product, into)
     for model in (Ingredient, ShoppingItem):
         ctx.db.execute(update(model).where(model.product_id == product.id).values(product_id=into.id))
     if into.aisle_id is None:
@@ -302,7 +303,7 @@ def delete_product(ctx: GroupContext, product_id: int) -> None:
     product = get_product(ctx, product_id)
     used = ctx.db.scalar(select(func.count()).select_from(Ingredient).where(Ingredient.product_id == product.id))
     listed = ctx.db.scalar(select(func.count()).select_from(ShoppingItem).where(ShoppingItem.product_id == product.id))
-    from app.services import stock_service
+    from app.services import barcode_service, stock_service
 
     stocked = stock_service.has_stock(ctx, product)
     if used or listed or stocked:
@@ -315,5 +316,6 @@ def delete_product(ctx: GroupContext, product_id: int) -> None:
             stock=stocked,
         )
     stock_service.forget(ctx, product)
+    barcode_service.forget_codes(ctx, product)
     ctx.db.delete(product)
     ctx.db.commit()

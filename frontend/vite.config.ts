@@ -82,6 +82,15 @@ export default defineConfig({
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
         // Web Push handlers (public/push-sw.js); the offline part above stays generated
         importScripts: ['push-sw.js'],
+        // The barcode reader (about 1 MB) is not part of the offline copy; once a scan has
+        // loaded it, it stays for scanning without a connection
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/[^/]+\.wasm$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'barcode-reader', expiration: { maxEntries: 2 } },
+          },
+        ],
       },
     }),
   ],

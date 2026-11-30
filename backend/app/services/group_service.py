@@ -12,7 +12,7 @@ from app.models.audit import AuditEntry
 from app.models.group import ROLE_ADMIN, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
 from app.models.plan import MealSlot, PlanEntry
-from app.models.product import Aisle, Location, Product, ProductUnit, Unit
+from app.models.product import Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeTag, Step
 from app.models.shopping import ShoppingItem
 from app.models.stock import StockEntry, StockLog
@@ -169,6 +169,7 @@ def delete_group_data(db: Session, group_id: int) -> None:
         Ingredient,
         Recipe,
         ProductUnit,
+        ProductCode,
         Product,
         Location,
         Aisle,

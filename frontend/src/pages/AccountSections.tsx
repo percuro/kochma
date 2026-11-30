@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch, apiUrl, errorText } from '../lib/api';
-import type { DeletionPreview, DeviceSession, NotificationsState } from '../lib/types';
+import type { DeletionPreview, DeviceSession, NotificationsState, NotifySettings } from '../lib/types';
 import { PushError, pushSupport, subscribe, unsubscribe } from '../lib/push';
 import { ME_KEY } from '../hooks/useMe';
 import { useFormat } from '../hooks/useFormat';
@@ -440,6 +440,16 @@ export function Notifications() {
     },
     onError: (error) => setProblem(describe(error)),
   });
+  const save = useMutation({
+    mutationFn: (settings: NotifySettings) =>
+      apiFetch<NotificationsState>('/v1/account/notifications', { method: 'PUT', body: JSON.stringify(settings) }),
+    onMutate: () => setProblem(''),
+    onSuccess: (data) => {
+      queryClient.setQueryData(NOTIFICATIONS_KEY, data);
+      toast(n.saved);
+    },
+    onError: (error) => setProblem(describe(error)),
+  });
   const test = useMutation({
     mutationFn: () => apiFetch<void>('/v1/account/push-test', { method: 'POST' }),
     onSuccess: () => toast(n.testSent),
@@ -470,6 +480,9 @@ export function Notifications() {
             <p className="notice m-0">{support === 'install-first' ? n.installFirst : n.unsupported}</p>
           )}
           {others > 0 && <p className="subtle small m-0">{n.otherDevices(others)}</p>}
+          {(data!.this_device || others > 0) && (
+            <Reminders settings={data!.settings} busy={save.isPending} onChange={(settings) => save.mutate(settings)} />
+          )}
           {problem && <p className="error" role="alert">{problem}</p>}
           {data!.this_device && (
             <div className="button-row">
@@ -479,5 +492,39 @@ export function Notifications() {
         </div>
       )}
     </section>
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
+/** Which reminders, and when. */
+function Reminders({ settings, busy, onChange }: { settings: NotifySettings; busy: boolean; onChange: (settings: NotifySettings) => void }) {
+  const n = useT().notifications;
+  const check = (key: 'expiring' | 'prep' | 'missing', label: string) => (
+    <label className="check">
+      <input type="checkbox" checked={settings[key]} disabled={busy} onChange={(e) => onChange({ ...settings, [key]: e.target.checked })} />
+      {label}
+    </label>
+  );
+  const hour = (key: 'morning_hour' | 'evening_hour', label: string, off: boolean) => (
+    <label className="field">
+      <span>{label}</span>
+      <select value={settings[key]} disabled={busy || off} onChange={(e) => onChange({ ...settings, [key]: Number(e.target.value) })}>
+        {HOURS.map((h) => <option key={h} value={h}>{n.hour(h)}</option>)}
+      </select>
+    </label>
+  );
+  return (
+    <fieldset className="plain form">
+      <legend>{n.which}</legend>
+      <p className="subtle small m-0">{n.whichHint}</p>
+      {check('expiring', n.expiring)}
+      {check('prep', n.prep)}
+      {check('missing', n.missing)}
+      <div className="grid-2">
+        {hour('morning_hour', n.morningHour, !settings.expiring)}
+        {hour('evening_hour', n.eveningHour, !settings.prep && !settings.missing)}
+      </div>
+    </fieldset>
   );
 }

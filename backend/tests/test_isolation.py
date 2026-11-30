@@ -54,6 +54,9 @@ ROUTES = {
     ("DELETE", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, None),
     ("POST", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}/done"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/meal-slots/{slot_id}"): (404, {"name": "taken over"}),
+    ("GET", "/v1/groups/{group_id}/barcodes/{code}"): (404, None),
+    ("PUT", "/v1/groups/{group_id}/barcodes/{code}"): (404, {"name": "taken over"}),
+    ("DELETE", "/v1/groups/{group_id}/barcodes/{code}"): (404, None),
     ("DELETE", "/v1/groups/{group_id}/meal-slots/{slot_id}"): (404, None),
     ("DELETE", "/v1/account/sessions/{session_id}"): (404, None),
     # Admin routes act on other accounts by design: a normal account gets 403
@@ -64,8 +67,19 @@ ROUTES = {
     ("DELETE", "/v1/admin/invitations/{invitation_id}"): (403, None),
 }
 
+# A barcode is a number printed on a pack, not the ID of something: any household may look up
+# or teach the same code, and gets its own answer (tests/test_barcodes.py)
+NOT_OBJECTS = {
+    ("GET", "/v1/groups/{group_id}/barcodes/{code}"),
+    ("PUT", "/v1/groups/{group_id}/barcodes/{code}"),
+}
+
 # Routes inside a household that take the ID of an object of that household
-OBJECT_ROUTES = {route for route in ROUTES if route[1].startswith("/v1/groups/{group_id}/") and route[1].count("{") > 1}
+OBJECT_ROUTES = {
+    route
+    for route in ROUTES
+    if route[1].startswith("/v1/groups/{group_id}/") and route[1].count("{") > 1 and route not in NOT_OBJECTS
+}
 
 # Routes of a household without an object's ID: an outsider gets 404 for these as well
 GROUP_ROUTES = [
@@ -103,6 +117,7 @@ GROUP_ROUTES = [
     ("GET", "/meal-slots", None),
     ("POST", "/meal-slots", {"name": "x"}),
     ("PUT", "/meal-slots/order", {"ids": []}),
+    ("GET", "/barcodes", None),
 ]
 
 
@@ -153,6 +168,8 @@ class IsolationTest(unittest.TestCase):
             f"{self.base}/plan/entries",
             json={"day": "2026-11-25", "slot_id": slot["id"], "kind": "recipe", "recipe_id": recipe["id"]},
         ).json()
+        # A barcode: butter, 250 g a pack
+        self.bert.put(f"{self.base}/barcodes/4000000000105", json={"name": "Butter", "pack": "250 g"})
         self.bert_ids = {
             "group_id": gid,
             "user_id": carl_id,
@@ -167,6 +184,7 @@ class IsolationTest(unittest.TestCase):
             "location_id": self.bert.get(f"{self.base}/locations").json()[0]["id"],
             "plan_entry_id": planned["id"],
             "slot_id": slot["id"],
+            "code": "4000000000105",
             "session_id": self.bert.get("/v1/account/sessions").json()[0]["id"],
             "invitation_id": self.anna.post("/v1/admin/invitations", json={}).json()["id"],
         }
@@ -189,6 +207,7 @@ class IsolationTest(unittest.TestCase):
             "/export.json",
             "/pantry",
             "/plan",
+            "/barcodes",
         )
         state = {path: self.bert.get(f"{self.base}{path}").json() for path in paths}
         state["/export.json"].pop("exported_at")

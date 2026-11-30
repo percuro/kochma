@@ -189,6 +189,72 @@ def suggestions(ctx: GroupContext, servings: int | None, today: date) -> list[di
     return [item for _, item in sorted(ranked, key=lambda pair: pair[0])]
 
 
+# ---------- Tomorrow ----------
+
+
+def _thaw(holding: Holding, needed: Fraction | None, frozen: set[int]) -> bool:
+    """Whether what the recipe needs is only there in the freezer (or not enough of it outside)."""
+    inside = [entry for entry in holding.entries if entry.location_id in frozen]
+    if not inside:
+        return False
+    outside = [entry for entry in holding.entries if entry.location_id not in frozen]
+    if needed is None or holding.product.presence_only:
+        return not outside
+    return sum((entry.amount or Fraction(0) for entry in outside), Fraction(0)) < needed
+
+
+def tomorrow(ctx: GroupContext, today: date, found: dict[int, Holding] | None = None) -> list[dict]:
+    """What to do today for tomorrow's recipes: take out of the freezer, the recipe's own note
+    ("soak the beans"), and what is missing and not on the shopping list yet."""
+    day = today + timedelta(days=1)
+    planned = [
+        entry
+        for entry in _entries_between(ctx, day, day)
+        if entry.kind == KIND_RECIPE and entry.recipe_id is not None and entry.done_at is None
+    ]
+    if not planned:
+        return []
+    found = stock_service.holdings(ctx) if found is None else found
+    recipes = _recipes(ctx, {entry.recipe_id for entry in planned})
+    frozen = {location.id for location in stock_service.list_locations(ctx) if location.frozen}
+    listed = _listed(ctx, {i.product_id for r in recipes.values() for i in r.ingredients})
+    result = []
+    for entry in planned:
+        recipe = recipes[entry.recipe_id]
+        factor = Fraction(entry.servings or recipe.servings, recipe.servings)
+        thaw: list[str] = []
+        missing: list[str] = []
+        needs: dict[int, list] = {}
+        for ingredient in recipe.ingredients:
+            needs.setdefault(ingredient.product_id, []).append(ingredient)
+        for product_id, ingredients in needs.items():
+            holding = found.get(product_id)
+            if holding is None or holding.product.tracked is not True:
+                continue
+            states = [stock_service.ingredient_state(holding, ingredient, factor) for ingredient in ingredients]
+            name = holding.product.name
+            if any(state.state in ("missing", "short") for state in states):
+                if product_id not in listed and name not in missing:
+                    missing.append(name)
+            if holding.present and frozen:
+                amounts = [state.needed for state in states]
+                needed = None if any(a is None for a in amounts) else sum(amounts, Fraction(0))
+                if _thaw(holding, needed, frozen):
+                    thaw.append(name)
+        if thaw or missing or recipe.prep_ahead:
+            result.append(
+                {
+                    "entry_id": entry.id,
+                    "recipe_id": recipe.id,
+                    "title": recipe.title,
+                    "thaw": thaw,
+                    "prep_ahead": recipe.prep_ahead,
+                    "missing": missing,
+                }
+            )
+    return result
+
+
 # ---------- Entries ----------
 
 
@@ -304,6 +370,7 @@ def week(ctx: GroupContext, start: date, today: date) -> dict:
         "entries": [entry_read(entry, found, recipes, cooked) for entry in entries],
         "expiring": expiring,
         "leftovers": _leftovers(found),
+        "tomorrow": tomorrow(ctx, today, found),
     }
 
 

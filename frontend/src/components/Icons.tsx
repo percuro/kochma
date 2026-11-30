@@ -84,6 +84,9 @@ export const CheckIcon = () => (
 export const PlusIcon = () => (
   <svg {...base}><path d="M12 5v14M5 12h14" /></svg>
 );
+export const BarcodeIcon = () => (
+  <svg {...base}><path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M21 6v12" /></svg>
+);
 export const MinusIcon = () => (
   <svg {...base}><path d="M5 12h14" /></svg>
 );

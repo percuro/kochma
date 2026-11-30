@@ -82,6 +82,7 @@ def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None) ->
         "source_url": recipe.source_url,
         "source_name": recipe.source_name,
         "notes": recipe.notes,
+        "prep_ahead": recipe.prep_ahead,
         "ingredients": [
             {
                 "id": ingredient.id,
@@ -120,6 +121,7 @@ def _fill(ctx: GroupContext, recipe: Recipe, data: RecipeWrite) -> None:
     recipe.source_url = data.source_url
     recipe.source_name = data.source_name
     recipe.notes = data.notes
+    recipe.prep_ahead = data.prep_ahead
     kitchen = Kitchen(ctx)
     ingredients = []
     for line in data.ingredients:

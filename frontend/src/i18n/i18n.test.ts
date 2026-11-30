@@ -52,7 +52,7 @@ describe('translations', () => {
     }
     expect(events.size).toBeGreaterThan(20);
     // Not shown: anti-spam limits that never concern a login
-    for (const quiet of ['push_test', 'account_mail', 'test']) limiters.delete(quiet);
+    for (const quiet of ['push_test', 'account_mail', 'barcode_lookup', 'test']) limiters.delete(quiet);
     for (const messages of [de, en]) {
       expect([...events].filter((event) => !messages.security.events[event])).toEqual([]);
       expect([...limiters].filter((name) => !messages.security.limiters[name])).toEqual([]);

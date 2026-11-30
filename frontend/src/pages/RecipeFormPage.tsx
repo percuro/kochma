@@ -26,11 +26,12 @@ interface Fields {
   ingredients: string;
   steps: string;
   notes: string;
+  prepAhead: string;
   sourceUrl: string;
   sourceName: string;
 }
 
-const EMPTY: Fields = { title: '', description: '', servings: '4', prep: '', cook: '', tags: '', ingredients: '', steps: '', notes: '', sourceUrl: '', sourceName: '' };
+const EMPTY: Fields = { title: '', description: '', servings: '4', prep: '', cook: '', tags: '', ingredients: '', steps: '', notes: '', prepAhead: '', sourceUrl: '', sourceName: '' };
 const text = (value: string | number | null | undefined) => (value === null || value === undefined ? '' : String(value));
 
 function fieldsOf(recipe: Recipe, locale: string): Fields {
@@ -44,6 +45,7 @@ function fieldsOf(recipe: Recipe, locale: string): Fields {
     ingredients: textFromIngredients(recipe.ingredients, locale),
     steps: textFromSteps(recipe.steps),
     notes: text(recipe.notes),
+    prepAhead: text(recipe.prep_ahead),
     sourceUrl: text(recipe.source_url),
     sourceName: text(recipe.source_name),
   };
@@ -60,6 +62,7 @@ function fieldsOfDraft(draft: RecipeDraft): Fields {
     ingredients: textFromLines(draft.ingredients),
     steps: textFromSteps(draft.steps),
     notes: '',
+    prepAhead: '',
     sourceUrl: text(draft.source_url),
     sourceName: text(draft.source_name),
   };
@@ -134,6 +137,7 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
         source_url: fields.sourceUrl.trim() || null,
         source_name: fields.sourceName.trim() || null,
         notes: fields.notes.trim() || null,
+        prep_ahead: fields.prepAhead.trim() || null,
         tags: tagsFromText(fields.tags),
         ingredients: linesFromText(fields.ingredients),
         steps: stepsFromText(fields.steps),
@@ -301,6 +305,11 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
           <label className="field">
             <span>{r.notes} <span className="hint">{f.optional}</span></span>
             <textarea value={fields.notes} onChange={set('notes')} rows={3} maxLength={10000} />
+          </label>
+          <label className="field">
+            <span>{f.prepAhead} <span className="hint">{f.optional}</span></span>
+            <input value={fields.prepAhead} onChange={set('prepAhead')} maxLength={300} placeholder={f.prepAheadPlaceholder} />
+            <span className="hint">{f.prepAheadHint}</span>
           </label>
           <div className="grid-2">
             <label className="field">

@@ -112,3 +112,23 @@ class ProductUnit(Base):
     amount: Mapped[Fraction] = mapped_column(Quantity, nullable=False)
 
     unit: Mapped[Unit] = relationship()
+
+
+class ProductCode(Base):
+    """A barcode (EAN/UPC) a household has given a product, with what one pack holds."""
+
+    __tablename__ = "product_codes"
+    __table_args__ = (UniqueConstraint("group_id", "code", name="uq_product_code"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    # Digits only, with a valid check digit (EAN-8, EAN-13, UPC-A, UPC-E)
+    code: Mapped[str] = mapped_column(String(14), nullable=False)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    # One pack: 250 g, 1 l, 6 pieces; NULL = not known, the amount is asked for
+    amount: Mapped[Fraction | None] = mapped_column(Quantity, nullable=True)
+    unit_id: Mapped[int | None] = mapped_column(ForeignKey("units.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+
+    product: Mapped[Product] = relationship()
+    unit: Mapped[Unit | None] = relationship()

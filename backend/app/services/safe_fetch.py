@@ -109,12 +109,13 @@ def fetch(
     accept: str,
     resolver: Resolver = resolve,
     transport: httpx.BaseTransport | None = None,
+    user_agent: str = USER_AGENT,
 ) -> Fetched:
     """The body of ``url`` (status 200); raises AppError fetch_refused, fetch_failed or fetch_too_large."""
     with httpx.Client(transport=transport, timeout=TIMEOUT, follow_redirects=False, trust_env=False) as client:
         for _ in range(MAX_REDIRECTS + 1):
             target, host_header, host = _target(url, resolver)
-            headers = {"Host": host_header, "User-Agent": USER_AGENT, "Accept": accept, "Accept-Encoding": "gzip"}
+            headers = {"Host": host_header, "User-Agent": user_agent, "Accept": accept, "Accept-Encoding": "gzip"}
             # The certificate must be the one of the host name, although the request goes to its address
             extensions = {"sni_hostname": host} if target.startswith("https://") else {}
             try:

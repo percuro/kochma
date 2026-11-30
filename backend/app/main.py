@@ -5,6 +5,7 @@ from app.api.dependencies.auth import require_admin, require_user
 from app.api.routers.account import router as account_router
 from app.api.routers.admin import router as admin_router
 from app.api.routers.auth import router as auth_router
+from app.api.routers.barcodes import router as barcodes_router
 from app.api.routers.catalog import router as catalog_router
 from app.api.routers.groups import router as groups_router
 from app.api.routers.health import router as health_router
@@ -52,3 +53,4 @@ app.include_router(recipes_router, tags=["recipes"], **in_group)
 app.include_router(shopping_router, tags=["shopping"], **in_group)
 app.include_router(pantry_router, tags=["pantry"], **in_group)
 app.include_router(plan_router, tags=["plan"], **in_group)
+app.include_router(barcodes_router, tags=["barcodes"], **in_group)

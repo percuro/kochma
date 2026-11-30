@@ -6,6 +6,7 @@ import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useAisles, useShopping } from '../hooks/useKitchen';
+import { ScanButton } from '../components/ScanButton';
 import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
 import { intlLocale } from '../lib/format';
@@ -73,6 +74,7 @@ export function ShoppingPage() {
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={s.placeholder} aria-label={s.addLabel}
           maxLength={300} autoComplete="off" enterKeyHint="done" />
         <button type="submit" className="button primary" disabled={!text.trim()}><PlusIcon />{s.add}</button>
+        <ScanButton mode="shopping" addToList={(line) => act({ kind: 'add', text: line })} />
       </form>
       {waiting > 0 && !online && <p className="notice info" role="status">{s.waiting(waiting)}</p>}
       {refused.map((queued) => <Refused key={queued.id} queued={queued} items={query.data?.items ?? []} />)}

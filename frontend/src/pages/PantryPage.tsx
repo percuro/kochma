@@ -4,6 +4,7 @@ import { useFeedback } from '../components/feedback-context';
 import { MinusIcon, PantryIcon, PlusIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { PantryNotices } from '../components/PantryNotices';
+import { ScanButton } from '../components/ScanButton';
 import { useFormat } from '../hooks/useFormat';
 import { useUnits } from '../hooks/useKitchen';
 import { usePantry } from '../hooks/usePantry';
@@ -128,6 +129,7 @@ function AddForm({ places, book }: { places: StorageLocation[]; book: (action: P
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={p.placeholder} aria-label={p.addLabel}
           maxLength={300} autoComplete="off" enterKeyHint="done" />
         <button type="submit" className="button primary" disabled={!text.trim()}><PlusIcon />{p.add}</button>
+        <ScanButton mode="pantry" places={places} book={book} />
       </div>
       <div className="add-row">
         <select value={place} onChange={(e) => setPlace(e.target.value)} aria-label={p.place}>

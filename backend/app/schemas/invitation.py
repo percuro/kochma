@@ -118,3 +118,5 @@ class MetaRead(BaseModel):
     url_import: bool = True
     # Recipes can be read from photos and texts by a model (the operator brought a key)
     ai_import: bool = False
+    # Unknown barcodes are looked up at Open Food Facts (BARCODE_LOOKUP)
+    barcode_lookup: bool = True

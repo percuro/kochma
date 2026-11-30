@@ -19,7 +19,7 @@ import {
   addDays, byDay, dayOfMonth, daysBetween, lacking, mondayOf, nextToday, slotName, weekDays, weekdayLong, weekdayShort, weekRange,
 } from '../lib/plan';
 import { newKey, totalMinutes } from '../lib/recipes';
-import type { Expiring, LeftoversInPantry, MealSlot, PlanEntry, PlanKind, PlanWeek } from '../lib/types';
+import type { Expiring, LeftoversInPantry, MealSlot, PlanEntry, PlanKind, PlanWeek, TomorrowNote } from '../lib/types';
 
 const fold = (text: string) => text.toLocaleLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
 
@@ -107,6 +107,7 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
       <div className="cols">
         <div>
           {thisWeek && <TodayCard today={data.today} entry={today} locale={locale} online={online} onAdd={() => onAdd(data.today, firstSlot)} onEntry={onEntry} />}
+          {thisWeek && data.tomorrow?.length > 0 && <TomorrowCard notes={data.tomorrow} tomorrow={addDays(data.today, 1)} />}
           <ul className="list card plan-week" aria-label={weekRange(data.start, locale)}>
             {days.map((day) => {
               const own = entries.get(day) ?? [];
@@ -218,6 +219,34 @@ function TodayCard({ today, entry, locale, online, onAdd, onEntry }: {
           <button type="button" className="button primary" onClick={() => onEntry(entry)}>{p.markEaten}</button>
         )}
       </div>
+    </section>
+  );
+}
+
+/** What to do today for tomorrow's recipes: thaw, the recipe's own note, what is missing. */
+function TomorrowCard({ notes, tomorrow }: { notes: TomorrowNote[]; tomorrow: string }) {
+  const p = useT().plan;
+  const missing = notes.some((note) => note.missing.length > 0);
+  return (
+    <section className="card" aria-labelledby="for-tomorrow">
+      <h2 id="for-tomorrow" className="label mt-0">{p.forTomorrow}</h2>
+      <ul className="list">
+        {notes.map((note) => (
+          <li key={note.entry_id} className="row">
+            <span className="main">
+              <Link className="title" to={`../recipes/${note.recipe_id}`}>{note.title}</Link>
+              {note.thaw.length > 0 && <span className="meta">{p.thaw(note.thaw.join(', '))}</span>}
+              {note.prep_ahead && <span className="meta">{note.prep_ahead}</span>}
+              {note.missing.length > 0 && <span className="meta">{p.stillMissing(note.missing.join(', '))}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {missing && (
+        <div className="button-row">
+          <Link className="button small" to={`shopping?start=${tomorrow}&end=${tomorrow}`}>{p.shopForTomorrow}</Link>
+        </div>
+      )}
     </section>
   );
 }

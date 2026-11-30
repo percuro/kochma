@@ -105,6 +105,20 @@ class LeftoversInPantry(BaseModel):
     best_before: date | None
 
 
+class Tomorrow(BaseModel):
+    """What to do today for one of tomorrow's recipes."""
+
+    entry_id: int
+    recipe_id: int
+    title: str
+    # Only in the freezer (or not enough outside it): take out today
+    thaw: list[str]
+    # The recipe's own note for the day before
+    prep_ahead: str | None
+    # Missing or not enough, and not on the shopping list
+    missing: list[str]
+
+
 class Week(BaseModel):
     # The Monday of the week
     start: date
@@ -115,6 +129,8 @@ class Week(BaseModel):
     expiring: list[ExpiringRead]
     # Leftovers in the pantry, to plan
     leftovers: list[LeftoversInPantry]
+    # For tomorrow's recipes (always tomorrow, whatever week is shown)
+    tomorrow: list[Tomorrow] = []
 
 
 class EntryWrite(BaseModel):

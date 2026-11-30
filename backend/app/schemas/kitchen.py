@@ -155,13 +155,15 @@ class RecipeWrite(BaseModel):
     source_url: str | None = Field(default=None, max_length=500, pattern=r"^https?://\S+$")
     source_name: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=10_000)
+    # To do the day before: "soak the beans"
+    prep_ahead: str | None = Field(default=None, max_length=300)
     tags: list[str] = Field(default_factory=list, max_length=20)
     ingredients: list[IngredientLine] = Field(default_factory=list, max_length=200)
     steps: list[str] = Field(default_factory=list, max_length=100)
     # The version the form was opened with; a change by someone else in between is not overwritten
     version: int | None = None
 
-    _one_line = field_validator("source_name")(_cleaned)
+    _one_line = field_validator("source_name", "prep_ahead")(_cleaned)
     _long = field_validator("description", "notes")(_text)
 
     @field_validator("title")
@@ -209,6 +211,7 @@ class RecipeRead(RecipeSummary):
     source_url: str | None
     source_name: str | None
     notes: str | None
+    prep_ahead: str | None
     ingredients: list[IngredientRead]
     steps: list[str]
     photos: list[PhotoRead]

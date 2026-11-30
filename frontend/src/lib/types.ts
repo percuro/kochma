@@ -161,7 +161,14 @@ export interface InvitationInfo {
 }
 
 /** Which reminders the account wants; empty until the first reminders exist */
-export type NotifySettings = Record<string, never>;
+/** Which reminders an account wants; the hours are in each household's time zone. */
+export interface NotifySettings {
+  expiring: boolean;
+  morning_hour: number;
+  prep: boolean;
+  missing: boolean;
+  evening_hour: number;
+}
 
 export interface NotificationsState {
   settings: NotifySettings;
@@ -291,6 +298,7 @@ export interface Recipe extends RecipeSummary {
   source_url: string | null;
   source_name: string | null;
   notes: string | null;
+  prep_ahead: string | null;
   ingredients: Ingredient[];
   steps: string[];
   photos: Photo[];
@@ -313,6 +321,7 @@ export interface RecipeWrite {
   source_url: string | null;
   source_name: string | null;
   notes: string | null;
+  prep_ahead?: string | null;
   tags: string[];
   ingredients: IngredientLine[];
   steps: string[];
@@ -532,6 +541,19 @@ export interface PlanWeek {
   entries: PlanEntry[];
   expiring: Expiring[];
   leftovers: LeftoversInPantry[];
+  /** What to do today for tomorrow's recipes */
+  tomorrow: TomorrowNote[];
+}
+
+export interface TomorrowNote {
+  entry_id: number;
+  recipe_id: number;
+  title: string;
+  /** Only in the freezer: take out today */
+  thaw: string[];
+  prep_ahead: string | null;
+  /** Missing and not on the shopping list */
+  missing: string[];
 }
 
 export interface CookSuggestion {
@@ -558,4 +580,24 @@ export interface PlanShoppingPreview {
   end: string;
   entries: (PlanEntry & { included: boolean })[];
   lines: PlanNeed[];
+}
+
+/** A barcode the household knows: which product, what one pack holds (amount null: not known). */
+export interface BarcodeCode {
+  code: string;
+  product: { id: number; name: string };
+  amount: Amount | null;
+  unit: Unit | null;
+}
+
+export interface BarcodeLookup {
+  code: string;
+  known: boolean;
+  product: { id: number; name: string } | null;
+  amount: Amount | null;
+  unit: Unit | null;
+  /** What Open Food Facts calls it; product: one of the household with that name */
+  suggestion: { name: string; brand: string | null; pack: string | null; product: { id: number; name: string } | null } | null;
+  /** Why there is no suggestion */
+  lookup: 'off' | 'not_found' | 'failed' | 'limited' | 'found' | null;
 }

@@ -69,6 +69,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
       </div>
       {facts.length > 0 && <p className="facts">{minutes !== null && <ClockIcon />}{facts.join(' · ')}</p>}
       {recipe.description && <p className="lead">{recipe.description}</p>}
+      {recipe.prep_ahead && <p className="notice">{r.prepAhead(recipe.prep_ahead)}</p>}
 
       <div className="button-row">
         <Link className="button primary" to={`cook?servings=${servings}`}><PotIcon />{r.cook}</Link>
