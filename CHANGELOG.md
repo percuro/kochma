@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0-rc.1 (2026-11-30)
+
+Reminders, barcodes, recipes from other apps.
+
+- **Reminders by push**, per person and switched on in the profile, at hours of one's own in the household's time zone: in the morning what runs out today or tomorrow, in the evening for tomorrow's recipes what to take out of the freezer, the recipe's own note for the day before and what is missing and not on the list. Each goes out once and only with something to say.
+- **For tomorrow** under today's card in the plan: the same, with a way to shop for tomorrow. Recipes have a new field for the day before ("soak the beans"), shown on the recipe.
+- **Barcodes:** scan a pack (or type its number) to book it in, or to put the product on the shopping list. A code is taught once, with product and pack size; Open Food Facts suggests both for a new one (`BARCODE_LOOKUP`, `BARCODE_LOOKUP_URL`; only the number is sent). Known codes work without a connection. A product's page lists its codes. The camera uses the browser's reader or a WebAssembly reader served by the instance itself.
+- **Import from other recipe apps:** Paprika, Nextcloud Cookbook, Mealie and Tandoor exports, read on the device, saved one by one with their photos; titles that exist already are not chosen, stopping and taking again creates nothing twice. The import page is always there now.
+- Security headers: the camera is allowed for the app itself (`camera=(self)`), WebAssembly from its own address (`'wasm-unsafe-eval'`).
+- Sheets open at the end of the page, so a sheet opened from a form keeps its own forms.
+- New table `product_codes`, new column `recipes.prep_ahead` (migration `0005`). The household export holds the codes.
+
 ## 0.4.0-rc.1 (2026-11-30)
 
 The meal plan.

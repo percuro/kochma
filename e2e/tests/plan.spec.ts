@@ -121,6 +121,37 @@ test('cooking from the plan marks it eaten and keeps the leftovers to plan', asy
   await expect(page.getByRole('listitem').filter({ hasText: 'Reste: Palatschinken' })).toContainText('2 Portionen');
 });
 
+test('what to do today for tomorrow: thaw, the recipe\'s own note, what is missing', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  const recipe = await createRecipe(request, group.id, {
+    title: 'Gulasch',
+    servings: 4,
+    prep_ahead: 'Paprika einweichen',
+    ingredients: [{ text: '500 g Rindfleisch' }, { text: '2 Zwiebeln' }],
+    steps: [],
+  });
+  const places = (await (await request.get(`/api/v1/groups/${group.id}/locations`)).json()) as { id: number; name: string }[];
+  await stockUp(request, group.id, '500 g Rindfleisch', { location_id: places.find((place) => place.name === 'Tiefkühler')!.id });
+  // Onions were there and are used up
+  const onions = await stockUp(request, group.id, '2 Zwiebeln');
+  expect((await request.post(`/api/v1/groups/${group.id}/pantry/consume`, { data: { product_id: onions } })).status()).toBe(200);
+  const today = await todayOf(request, group.id);
+  await plan(request, group.id, { day: addDays(today, 1), kind: 'recipe', recipe_id: recipe.id });
+
+  await page.goto(`/g/${group.id}/plan`);
+  const card = page.getByRole('region', { name: 'Für morgen vorbereiten' });
+  await expect(card).toContainText('Gulasch');
+  await expect(card).toContainText('Auftauen: Rindfleisch');
+  await expect(card).toContainText('Paprika einweichen');
+  await expect(card).toContainText('Fehlt noch: Zwiebeln');
+  await card.getByRole('link', { name: 'Für morgen einkaufen' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Einkaufen für den Plan' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`start=${addDays(today, 1)}&end=${addDays(today, 1)}`));
+  // The recipe says it too
+  await page.goto(`/g/${group.id}/recipes/${recipe.id}`);
+  await expect(page.getByText('Am Vortag: Paprika einweichen')).toBeVisible();
+});
+
 test('the recipes the pantry covers', async ({ page, request }) => {
   const { group } = await createHousehold(request);
   await createRecipe(request, group.id, PALATSCHINKEN);

@@ -28,5 +28,16 @@ test('a test message reaches the device that asked for it', async ({ browser, re
   await bea.page.getByRole('button', { name: 'Test senden' }).click();
   await expect.poll(() => pushesTo(device.endpoint).length, { timeout: 10_000 }).toBe(1);
   expect(pushesTo(device.endpoint)[0].title).toBe('Benachrichtigungen funktionieren');
+
+  // Which reminders, and when: for every device of the account
+  const reminders = bea.page.getByRole('group', { name: 'Welche Erinnerungen' });
+  await reminders.getByLabel('Abends: was für morgen noch fehlt').uncheck();
+  await expect(bea.page.getByText('Gespeichert', { exact: true })).toBeVisible();
+  await reminders.getByLabel('Uhrzeit am Morgen').selectOption('7');
+  await expect.poll(async () => (await (await bea.context.request.get(`${base}/api/v1/account/notifications`)).json()).settings).toMatchObject({
+    missing: false,
+    morning_hour: 7,
+    expiring: true,
+  });
   await bea.context.close();
 });

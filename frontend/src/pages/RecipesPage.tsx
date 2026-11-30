@@ -4,7 +4,6 @@ import { ClockIcon, PlusIcon, PotIcon, SearchIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { useGroup, useGroupId } from '../hooks/useGroupData';
 import { useRecipes } from '../hooks/useKitchen';
-import { useMeta } from '../hooks/useMeta';
 import { useCookSuggestions } from '../hooks/usePlan';
 import { useT } from '../i18n';
 import { photoUrl, totalMinutes } from '../lib/recipes';
@@ -34,7 +33,6 @@ export function RecipesPage() {
   const group = useGroup();
   const recipes = useRecipes();
   const suggestions = useCookSuggestions();
-  const meta = useMeta();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<string[]>([]);
   const all = recipes.data;
@@ -72,7 +70,7 @@ export function RecipesPage() {
     <>
       <div className="head-row">
         <h1>{r.title}</h1>
-        {(meta.data?.url_import !== false || meta.data?.ai_import) && <Link className="button" to="import">{r.import}</Link>}
+        <Link className="button" to="import">{r.import}</Link>
         <Link className="button primary" to="new"><PlusIcon />{r.add}</Link>
       </div>
       {state ?? (all!.length === 0 ? (

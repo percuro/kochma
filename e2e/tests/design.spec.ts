@@ -24,6 +24,7 @@ async function pagesOf(page: Page) {
     `${g}/recipes/${recipe.id}/cook`,
     `${g}/recipes/new`,
     `${g}/recipes/import`,
+    `${g}/recipes/import?tab=app`,
     `${g}/shopping`,
     `${g}/shopping/aisles`,
     `${g}/plan`,

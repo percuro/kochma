@@ -20,6 +20,10 @@ What a household has, where, how much and until when, so that the shopping list 
 - **Stocktaking:** per place or for everything, enter what is really there; the difference is booked.
 - **Undo:** everything one action booked (a whole shopping trip put away, a recipe cooked) is undone in one step, also after a while from the product's history. A used-up entry comes back with its place and date.
 
+## Barcodes
+
+The scan button next to "book in" opens the camera (or a field for the number under the barcode). A code the household knows books its pack in at once: how many packs, place and date as usual, and the booking waits on the device like any other when there is no connection. A new code is taught once: which product it is (best as the recipes call it, "butter" rather than the brand) and what one pack holds ("250 g", "1 l", "6"); Open Food Facts suggests name and pack size where the instance allows it. A product's page lists its codes, each can be removed. On the shopping list, scanning a known code puts the product on the list. See [Barcodes](configuration.md#barcodes) for what is sent where.
+
 ## Minimum and running out
 
 A product with a minimum goes on the shopping list by itself when it falls below it, once (not again while it is still on the list). The pantry page says what runs out within three days or is past its date.
@@ -30,4 +34,4 @@ Bookings wait on the device like changes to the shopping list and are sent when 
 
 ## What it keeps
 
-The history of every booking (who, when, how much, from which recipe) is part of the household's export, together with the places, the entries and the own units.
+The history of every booking (who, when, how much, from which recipe) is part of the household's export, together with the places, the entries, the own units and the barcodes.

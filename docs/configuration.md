@@ -43,6 +43,8 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `MAX_PHOTO_KB` | `12288` (12 MB) | Largest photo accepted. The app shrinks photos before sending, so this only matters for uploads through the API. |
 | `URL_IMPORT` | on | Recipes can be read from a web address; `off` turns that off. See [Import from a web address](#import-from-a-web-address). |
 | `IMPORT_ALLOWED_HOSTS` | – | Hosts the import may fetch although they are in a private network, comma-separated. |
+| `BARCODE_LOOKUP` | on | An unknown barcode is looked up at Open Food Facts; `off` turns that off. See [Barcodes](#barcodes). |
+| `BARCODE_LOOKUP_URL` | `https://world.openfoodfacts.org` | Where barcodes are looked up: Open Food Facts or a mirror with the same API. |
 | `ANTHROPIC_API_KEY` | – (off) | Your key for the Anthropic API. With it, recipes can be read from photos and pasted texts; without it that part of the app is hidden and nothing leaves the instance. `ANTHROPIC_API_KEY_FILE` reads it from a file (e.g. a Docker secret). See [Recipes from photos and texts](#recipes-from-photos-and-texts). |
 | `AI_MODEL` | `claude-opus-5-5` | The model that reads. A smaller one (`claude-sonnet-5-5`, `claude-haiku-5-5`) costs less per recipe and may read small print or handwriting less reliably. |
 | `AI_EFFORT` | `medium` | How much the model thinks before it answers: `low`, `medium`, `high`, `xhigh` or `max`. More costs more and takes longer. |
@@ -71,7 +73,11 @@ SMTP_PASSWORD=…
 
 Notifications work without configuration. On first use the instance creates a key pair (VAPID) and keeps it in the database, so it is part of every backup; a restored backup keeps the devices' subscriptions working. Losing the key only means everyone switches notifications on again.
 
-- **What:** nothing yet besides the test message in the profile. Reminders (food about to expire, tomorrow's plan) are planned for version 0.5.
+- **What:** two reminders a day, each switched on and off per person in the profile, with its hour, in the household's time zone:
+  - **in the morning** (9:00 unless set otherwise): what runs out today or tomorrow or is past its date, leftovers included;
+  - **in the evening** (18:00): for tomorrow's recipes, what to take out of the freezer (an ingredient that is only there in a place marked as freezer, or not enough of it elsewhere), the recipe's own note for the day before ("soak the beans") and what is missing and not on the shopping list yet.
+
+  A reminder only goes out when it has something to say, once per person, household and day. Someone in several households gets one per household, with its name. A reminder that falls into a restart still goes out within three hours of its hour, not later. Besides these, the profile can send a test message.
 - **Where:** per device and login, switched on in the profile. Logging out ends it on that device. On iPhone and iPad (iOS 16.4 or later) only the app added to the home screen can receive notifications.
 - **How:** messages are encrypted for the device and only go to the push services of the browsers (`fcm.googleapis.com`, `push.services.mozilla.com`, `push.apple.com`, `notify.windows.com`), never to an address a client hands in. The server needs outgoing HTTPS to them.
 - **When:** reminders are checked once a minute inside the app; there is no separate worker or cron job.
@@ -118,6 +124,15 @@ Because the address comes from a person, the server makes sure it cannot be used
 
 - `URL_IMPORT=off` turns the import off; the app then hides it.
 - `IMPORT_ALLOWED_HOSTS=recipes.lan` exempts hosts from the check, for a recipe site in your own network. Name only hosts you would let every member of every household fetch from.
+
+## Barcodes
+
+Scanning a barcode in the pantry books a pack in; on the shopping list it puts the product on the list. A household teaches each code once (which of its products it is, and what one pack holds); after that, scanning needs no connection. The camera picture is read on the device: by the browser's own reader where there is one (Chrome on Android), otherwise by a reader in WebAssembly (about 1 MB) that the instance serves itself and the device loads on the first scan. The page allows the camera for itself only (`Permissions-Policy: camera=(self)`) and WebAssembly from its own address (`'wasm-unsafe-eval'` in the content security policy, which does not allow `eval` of scripts).
+
+When a code is new to the household, the server asks Open Food Facts what it is and shows the answer as a suggestion: name, brand, pack size. Only the number goes out, from the server, with a user agent naming the app and its version; nothing of the answer is kept until someone confirms it. A household can look up 120 codes an hour.
+
+- `BARCODE_LOOKUP=off` turns the lookup off: a new code is then named by hand. Scanning works as before.
+- `BARCODE_LOOKUP_URL` points the lookup to a mirror of Open Food Facts with the same API (`/api/v2/product/<code>.json`). The address goes through the same checks as the import from a web address (`IMPORT_ALLOWED_HOSTS` for one in your own network).
 
 ## Deleting unused accounts
 

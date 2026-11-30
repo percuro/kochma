@@ -8,9 +8,10 @@ import { useT } from '../i18n';
 import { ApiError, apiFetch, errorText } from '../lib/api';
 import { isSocialUrl, keepImportPhotos, toBase64, type ImportPhoto } from '../lib/import-photos';
 import { newKey, shrinkImage } from '../lib/recipes';
+import { AppImport } from './AppImport';
 import type { RecipeDraft } from '../lib/types';
 
-type Way = 'url' | 'photo' | 'text';
+type Way = 'url' | 'photo' | 'text' | 'app';
 /** Like the server (MAX_IMAGES). */
 const MAX_IMAGES = 6;
 
@@ -30,7 +31,8 @@ export function RecipeImportPage() {
   const [params, setParams] = useSearchParams();
   const ai = meta.data?.ai_import === true;
   const web = meta.data?.url_import !== false;
-  const ways: Way[] = [...(web ? (['url'] as const) : []), ...(ai ? (['photo', 'text'] as const) : [])];
+  // An export of another app is read on this device: always possible
+  const ways: Way[] = [...(web ? (['url'] as const) : []), ...(ai ? (['photo', 'text'] as const) : []), 'app'];
   // The way that is wanted, from the address or from what was shared. It takes effect as soon as the
   // instance is known to offer it: the answer to a shared link may arrive before that is known
   const [wanted, setWanted] = useState<Way | null>(
@@ -127,7 +129,7 @@ export function RecipeImportPage() {
       return current.filter((photo) => photo.key !== key);
     });
 
-  const labels: Record<Way, string> = { url: i.wayUrl, photo: i.wayPhoto, text: i.wayText };
+  const labels: Record<Way, string> = { url: i.wayUrl, photo: i.wayPhoto, text: i.wayText, app: i.wayApp };
   const busy = fromPage.isPending || social.isPending || read.isPending;
   const failed = [fromPage, read].find((mutation) => mutation.isError)?.error
     ?? (social.error instanceof ApiError && social.error.code === 'social_needs_text' ? null : social.error);
@@ -161,7 +163,6 @@ export function RecipeImportPage() {
     <>
       <p className="m-0"><Link className="back" to=".." relative="path"><ChevronLeftIcon />{r.title}</Link></p>
       <h1>{i.title}</h1>
-      {ways.length === 0 && <p className="notice info">{i.nothing}</p>}
       {ways.length > 1 && (
         <div className="tabs-inline" role="group" aria-label={i.ways}>
           {ways.map((key) => (
@@ -231,9 +232,11 @@ export function RecipeImportPage() {
         </form>
       )}
 
+      {way === 'app' && <AppImport />}
+
       {read.isPending && <p className="subtle" role="status">{i.readingHint}</p>}
       {failed != null && !busy && <p className="error" role="alert">{errorText(failed)}</p>}
-      <p className="subtle small">{way === 'url' ? r.importNote : i.privacy}</p>
+      <p className="subtle small">{way === 'url' ? r.importNote : way === 'app' ? t.appImport.privacy : i.privacy}</p>
     </>
   );
 }

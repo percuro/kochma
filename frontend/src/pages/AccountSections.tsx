@@ -440,15 +440,24 @@ export function Notifications() {
     },
     onError: (error) => setProblem(describe(error)),
   });
+  // The switch moves at once; a refusal puts it back
   const save = useMutation({
     mutationFn: (settings: NotifySettings) =>
       apiFetch<NotificationsState>('/v1/account/notifications', { method: 'PUT', body: JSON.stringify(settings) }),
-    onMutate: () => setProblem(''),
+    onMutate: (settings) => {
+      setProblem('');
+      const before = queryClient.getQueryData<NotificationsState>(NOTIFICATIONS_KEY);
+      if (before) queryClient.setQueryData(NOTIFICATIONS_KEY, { ...before, settings });
+      return { before };
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(NOTIFICATIONS_KEY, data);
       toast(n.saved);
     },
-    onError: (error) => setProblem(describe(error)),
+    onError: (error, _settings, context) => {
+      if (context?.before) queryClient.setQueryData(NOTIFICATIONS_KEY, context.before);
+      setProblem(describe(error));
+    },
   });
   const test = useMutation({
     mutationFn: () => apiFetch<void>('/v1/account/push-test', { method: 'POST' }),
@@ -481,7 +490,7 @@ export function Notifications() {
           )}
           {others > 0 && <p className="subtle small m-0">{n.otherDevices(others)}</p>}
           {(data!.this_device || others > 0) && (
-            <Reminders settings={data!.settings} busy={save.isPending} onChange={(settings) => save.mutate(settings)} />
+            <Reminders settings={data!.settings} onChange={(settings, done) => save.mutate(settings, { onSettled: done })} />
           )}
           {problem && <p className="error" role="alert">{problem}</p>}
           {data!.this_device && (
@@ -498,18 +507,25 @@ export function Notifications() {
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 /** Which reminders, and when. */
-function Reminders({ settings, busy, onChange }: { settings: NotifySettings; busy: boolean; onChange: (settings: NotifySettings) => void }) {
+function Reminders({ settings: saved, onChange }: { settings: NotifySettings; onChange: (settings: NotifySettings, done: () => void) => void }) {
   const n = useT().notifications;
+  // What was just chosen shows at once, until the server has answered
+  const [chosen, setChosen] = useState<NotifySettings | null>(null);
+  const settings = chosen ?? saved;
+  const change = (next: NotifySettings) => {
+    setChosen(next);
+    onChange(next, () => setChosen(null));
+  };
   const check = (key: 'expiring' | 'prep' | 'missing', label: string) => (
     <label className="check">
-      <input type="checkbox" checked={settings[key]} disabled={busy} onChange={(e) => onChange({ ...settings, [key]: e.target.checked })} />
+      <input type="checkbox" checked={settings[key]} onChange={(e) => change({ ...settings, [key]: e.target.checked })} />
       {label}
     </label>
   );
   const hour = (key: 'morning_hour' | 'evening_hour', label: string, off: boolean) => (
     <label className="field">
       <span>{label}</span>
-      <select value={settings[key]} disabled={busy || off} onChange={(e) => onChange({ ...settings, [key]: Number(e.target.value) })}>
+      <select value={settings[key]} disabled={off} onChange={(e) => change({ ...settings, [key]: Number(e.target.value) })}>
         {HOURS.map((h) => <option key={h} value={h}>{n.hour(h)}</option>)}
       </select>
     </label>

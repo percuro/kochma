@@ -26,6 +26,10 @@ Cooking from the plan marks the entry eaten. At "done" in cooking mode, besides 
 
 Leftovers can be planned like a recipe ("Leftovers: pumpkin risotto", tomorrow's lunch). Marking them eaten takes the planned portions out of the pantry. Leftovers are not a product to type or to buy: a typed line never means them, and they never go on the shopping list.
 
+## For tomorrow
+
+Under today's card the plan says what to do today for tomorrow's recipes: what to take out of the freezer (an ingredient that is only there in a place marked as freezer, or not enough of it elsewhere), the recipe's own note for the day before (a field of the recipe, "soak the beans overnight"), and what is missing and not on the shopping list yet, with a way to shop for tomorrow. The same comes as an evening reminder to whoever switched it on in the profile; see [Web Push](configuration.md#web-push).
+
 ## Without a connection
 
 The weeks that were opened can be read without a connection. Changing the plan needs one; cooking from it does not (it waits on the device like every booking of the pantry).
