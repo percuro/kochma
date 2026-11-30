@@ -1,3 +1,3 @@
-"""fahrma backend: cost sharing for cars used by several people."""
+"""kochma backend: recipes, meal plan, shopping list and pantry for a household."""
 
-__version__ = "0.12.0"
+__version__ = "0.0.1"

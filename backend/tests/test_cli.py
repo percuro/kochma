@@ -1,12 +1,12 @@
-"""Command-line tools for the instance: set_role and stats."""
+"""Command-line tools for the instance: set_role."""
 
 import io
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-from app.cli import set_role, stats
-from tests.test_api import GroupSetupMixin
+from app.cli import set_role
+from tests.support import GroupSetupMixin
 
 
 class CliTests(GroupSetupMixin, unittest.TestCase):
@@ -28,17 +28,6 @@ class CliTests(GroupSetupMixin, unittest.TestCase):
         with self.assertRaises(SystemExit) as raised:
             self.run_set_role("alex", "user")
         self.assertIn("last active admin", str(raised.exception))
-
-    def test_stats_have_numbers_only(self):
-        self.trip(self.alex, 10000, 10100, [(self.alex_id, 1)])
-        db = self.env.SessionLocal()
-        try:
-            data = stats.collect(db)
-        finally:
-            db.close()
-        self.assertEqual((data["accounts"], data["admins"], data["groups"], data["trips"]), (2, 1, 1, 1))
-        self.assertEqual(data["groups_per_plan"], {"default": 1})
-        self.assertNotIn("Test group", repr(data))
 
 
 if __name__ == "__main__":

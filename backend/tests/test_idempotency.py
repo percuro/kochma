@@ -1,95 +1,76 @@
-"""Offline drafts are sent with an Idempotency-Key: sending one twice saves it once."""
+"""Offline drafts are sent with an Idempotency-Key: sending one twice saves it once.
+
+No route creates entries yet, so this tests the service the shopping list will use.
+"""
 
 import unittest
 
-from tests.test_api import GroupSetupMixin
+from fastapi import status
+
+from app.errors import AppError
+from app.models.idempotency import IdempotencyKey
+from app.models.user import User
+from app.services import idempotency
+from app.services.access import load_group_context
+from tests.support import GroupSetupMixin
 
 KEY = "draft-0001-abcdef"
 
 
 class IdempotencyTest(GroupSetupMixin, unittest.TestCase):
-    def trip_body(self, start=10000, end=10050):
-        return {
-            "car_id": self.car_id,
-            "date": "2026-11-10",
-            "start_km": start,
-            "end_km": end,
-            "shares": [{"user_id": self.alex_id, "weight": 1}],
-        }
+    def setUp(self):
+        super().setUp()
+        self.db = self.env.SessionLocal()
+        self.ctx = load_group_context(self.db, self.db.get(User, self.alex_id), self.gid)
 
-    def post(self, path, body, key=KEY, client=None):
-        return (client or self.alex).post(f"{self.base}{path}", json=body, headers={"Idempotency-Key": key})
+    def tearDown(self):
+        # Before the environment disposes of the in-memory database
+        self.db.close()
+        super().tearDown()
 
-    def test_trip_sent_twice_is_saved_once(self):
-        first = self.post("/trips", self.trip_body())
-        self.assertEqual(first.status_code, 201, first.text)
-        # The answer got lost; the draft is sent again (even unchanged it would overlap the first trip)
-        again = self.post("/trips", self.trip_body())
-        self.assertEqual(again.status_code, 200, again.text)
-        self.assertEqual(again.headers["Idempotent-Replayed"], "true")
-        self.assertNotIn("Idempotent-Replayed", first.headers)
-        self.assertEqual(again.json()["id"], first.json()["id"])
-        self.assertEqual(len(self.alex.get(f"{self.base}/trips").json()), 1)
-        # Without the key the same trip is a real overlap
-        self.assertEqual(self.alex.post(f"{self.base}/trips", json=self.trip_body()).status_code, 409)
+    def test_key_format(self):
+        self.assertIsNone(idempotency.idempotency_key(None))
+        self.assertEqual(idempotency.idempotency_key(KEY), KEY)
+        for bad in ("short", "has space 123", "x" * 65):
+            with self.subTest(key=bad), self.assertRaises(AppError) as raised:
+                idempotency.idempotency_key(bad)
+            self.assertEqual(raised.exception.code, "invalid_idempotency_key")
 
-    def test_fuel_and_expense_sent_twice(self):
-        fuel = {"car_id": self.car_id, "date": "2026-11-12", "amount_cents": 6000, "paid_by_user_id": self.alex_id}
-        expense = {
-            "date": "2026-11-12",
-            "category": "parking",
-            "amount_cents": 500,
-            "paid_by_user_id": self.alex_id,
-            "allocation": "equal",
-        }
-        for path, body, key in (("/fuel", fuel, "fuel-key-1"), ("/expenses", expense, "expense-key-1")):
-            first = self.post(path, body, key)
-            again = self.post(path, body, key)
-            self.assertEqual((first.status_code, again.status_code), (201, 200), again.text)
-            self.assertEqual(first.json()["id"], again.json()["id"])
-            self.assertEqual(len(self.alex.get(f"{self.base}{path}").json()), 1)
+    def test_second_request_finds_the_first(self):
+        self.assertIsNone(idempotency.previous(self.ctx, KEY, "item"))
+        self.assertEqual(idempotency.commit(self.ctx, KEY, "item", 41), 41)
+        self.assertEqual(idempotency.previous(self.ctx, KEY, "item"), 41)
+        # Without a key nothing is remembered
+        self.assertEqual(idempotency.commit(self.ctx, None, "item", 42), 42)
+        self.assertIsNone(idempotency.previous(self.ctx, None, "item"))
+        self.assertEqual(self.db.query(IdempotencyKey).count(), 1)
 
-    def test_finish_sent_twice(self):
-        trip = self.trip(self.alex, 10000, None, [(self.alex_id, 1)])
-        path = f"/trips/{trip['id']}/finish"
-        first = self.post(path, {"end_km": 10080}, "finish-key-1")
-        again = self.post(path, {"end_km": 10080}, "finish-key-1")
-        self.assertEqual((first.status_code, again.status_code), (200, 200), again.text)
-        self.assertEqual(again.json()["end_km"], 10080)
-        # A new key for an already finished trip is a real conflict
-        self.assertEqual(self.post(path, {"end_km": 10090}, "finish-key-2").status_code, 409)
+    def test_key_reused_for_something_else(self):
+        idempotency.commit(self.ctx, KEY, "item", 41)
+        with self.assertRaises(AppError) as raised:
+            idempotency.previous(self.ctx, KEY, "recipe")
+        self.assertEqual(raised.exception.code, "idempotency_key_reused")
 
-    def test_deleted_since_is_not_created_again(self):
-        first = self.post("/trips", self.trip_body()).json()
-        self.assertEqual(self.alex.delete(f"{self.base}/trips/{first['id']}").status_code, 204)
-        again = self.post("/trips", self.trip_body())
-        self.assertEqual(again.status_code, 409)
-        self.assertEqual(again.json()["detail"]["code"], "already_sent")
-        self.assertEqual(self.alex.get(f"{self.base}/trips").json(), [])
+    def test_keys_belong_to_one_person_in_one_household(self):
+        idempotency.commit(self.ctx, KEY, "item", 41)
+        sam = load_group_context(self.db, self.db.get(User, self.sam_id), self.gid)
+        self.assertIsNone(idempotency.previous(sam, KEY, "item"))
 
-    def test_key_is_per_person_and_kind(self):
-        self.assertEqual(self.post("/trips", self.trip_body()).status_code, 201)
-        # Another person may (by chance) use the same key: it is a separate entry
-        other = self.post("/trips", self.trip_body(10050, 10100), client=self.sam)
-        self.assertEqual(other.status_code, 201, other.text)
-        self.assertEqual(len(self.alex.get(f"{self.base}/trips").json()), 2)
-        # The same key for something else is rejected
-        fuel = {"car_id": self.car_id, "date": "2026-11-12", "amount_cents": 6000, "paid_by_user_id": self.alex_id}
-        reused = self.post("/fuel", fuel)
-        self.assertEqual(reused.status_code, 422)
-        self.assertEqual(reused.json()["detail"]["code"], "idempotency_key_reused")
+    def test_same_key_at_the_same_time(self):
+        """Two requests with one key, both past the first check: the second gets the first's entry."""
+        with self.env.SessionLocal() as other:
+            other.add(IdempotencyKey(group_id=self.gid, user_id=self.alex_id, key=KEY, kind="item", entity_id=41))
+            other.commit()
+        self.assertEqual(idempotency.commit(self.ctx, KEY, "item", 42), 41)
 
-    def test_invalid_key(self):
-        for key in ("short", "x" * 65, "with space 123", "semi;colon-123"):
-            response = self.post("/trips", self.trip_body(), key)
-            self.assertEqual(response.status_code, 422, key)
-            self.assertEqual(response.json()["detail"]["code"], "invalid_idempotency_key")
+    def test_entry_deleted_since(self):
+        def gone(_ctx, _entity_id):
+            raise AppError(status.HTTP_404_NOT_FOUND, "item_not_found", "Entry not found")
 
-    def test_keys_go_with_the_group(self):
-        self.assertEqual(self.post("/trips", self.trip_body()).status_code, 201)
-        group = self.alex.get(self.base).json()
-        response = self.alex.request("DELETE", self.base, json={"name": group["name"]})
-        self.assertEqual(response.status_code, 204, response.text)
+        with self.assertRaises(AppError) as raised:
+            idempotency.load(self.ctx, 41, gone)
+        self.assertEqual((raised.exception.status_code, raised.exception.code), (409, "already_sent"))
+        self.assertEqual(idempotency.load(self.ctx, 41, lambda _ctx, entity_id: entity_id), 41)
 
 
 if __name__ == "__main__":

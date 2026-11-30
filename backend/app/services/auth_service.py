@@ -20,7 +20,7 @@ from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import LoginRequest
 from app.services import security_log
 
-SESSION_COOKIE_NAME = "carshare_session"
+SESSION_COOKIE_NAME = "kochma_session"
 # Long sessions: the home-screen web app on iOS has its own cookie storage, and
 # frequent logins would get in the way of a quick entry at the parking spot.
 MIN_PASSWORD_LENGTH = 12
@@ -188,7 +188,7 @@ class AuthService:
 
     def set_password(self, username: str, password: str) -> None:
         user = self.repository.get_user_by_username(username)
-        if user is None or user.is_deleted or user.placeholder:
+        if user is None or user.is_deleted:
             raise AccountError("account_not_found", "Account not found", status.HTTP_404_NOT_FOUND)
         self.check_password(password)
         security_log.record(self.repository.db, "account.password_changed", target=user, commit=False, via="cli")

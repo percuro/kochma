@@ -93,7 +93,7 @@ def revoke_session(
 def export_account(user: User = Depends(require_user), db: Session = Depends(get_db)):
     return JSONResponse(
         AccountService(db).export(user),
-        headers={"Content-Disposition": 'attachment; filename="fahrma-my-data.json"'},
+        headers={"Content-Disposition": 'attachment; filename="kochma-my-data.json"'},
     )
 
 

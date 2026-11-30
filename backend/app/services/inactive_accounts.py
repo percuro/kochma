@@ -1,9 +1,9 @@
 """Deleting accounts nobody uses any more (INACTIVE_DELETE_MONTHS, off by default).
 
-An operator who hosts fahrma for others must not keep personal data forever. With the
+An operator who hosts kochma for others must not keep personal data forever. With the
 setting, an account that has not been used for that many months is deleted the same way
-as when its owner deletes it (bookings stay anonymously in shared groups, groups without
-other members go). Before that:
+as when its owner deletes it (what it entered stays anonymously in shared households,
+households without other members go). Before that:
 
 - The account is warned at least WARNING_DAYS ahead, by e-mail if it has a confirmed
   address. Using the app again in between makes the warning void (last_seen_at is newer).
@@ -71,12 +71,10 @@ class Round:
 
 
 def _candidates(db: Session, now: datetime, months: int):
-    """Accounts that are due for a warning or a deletion (not yet deleted, not placeholders)."""
+    """Accounts that are due for a warning or a deletion (not yet deleted)."""
     cutoff = shift_months(now + timedelta(days=WARNING_DAYS), -months)
     seen = func.coalesce(User.last_seen_at, User.created_at)
-    return db.scalars(
-        select(User).where(User.deleted_at.is_(None), User.placeholder.is_(False), seen <= cutoff).order_by(User.id)
-    ).all()
+    return db.scalars(select(User).where(User.deleted_at.is_(None), seen <= cutoff).order_by(User.id)).all()
 
 
 def run_round(db: Session, now: datetime, months: int, dry_run: bool = False) -> Round:

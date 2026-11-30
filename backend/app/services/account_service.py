@@ -10,16 +10,11 @@ from sqlalchemy.orm import Session
 from app.config import get_oidc_settings
 from app.errors import AppError
 from app.models.audit import AuditEntry
-from app.models.expense import Expense
-from app.models.fuel import FuelEntry
 from app.models.group import ROLE_ADMIN, ROLE_MEMBER, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
 from app.models.invitation import Invitation
 from app.models.oidc_state import OidcLoginState
 from app.models.push import PushSubscription, SentNotification
-from app.models.reservation import Reservation
-from app.models.settlement import Settlement, SettlementTransfer
-from app.models.trip import Trip, TripExternalPayment, TripShare
 from app.models.user import AUTH_OIDC, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import DeletionPreview, SessionRead
@@ -30,10 +25,8 @@ from app.services.devices import describe_user_agent
 from app.services.group_service import delete_group_data
 from app.services.login_rate_limiter import login_rate_limiter
 from app.services.notification_service import export_rows as notification_export
-from app.services.reservation_service import delete_upcoming
-from app.services.rows import row_dict
 
-EXPORT_FORMAT = "fahrma-account/1"
+EXPORT_FORMAT = "kochma-account/1"
 # Without a password, a sensitive change needs a login at the provider this recent
 REAUTH_WINDOW = timedelta(minutes=10)
 
@@ -177,12 +170,11 @@ class AccountService:
         clear_session_cookie(response)
 
     def delete(self, user: User, *, actor: User | None = None, by: str = "self") -> None:
-        """Delete an account; the bookings of its groups stay under an anonymous name.
+        """Delete an account; what it entered in its households stays under an anonymous name.
 
-        - Groups without another active member are deleted completely.
+        - Households without another active member are deleted completely.
         - Where the account is the last admin, the longest-standing active member takes over.
-        - Login, sessions, username, display name and language are removed; the name also
-          disappears from the frozen settlement snapshots.
+        - Login, sessions, username, display name and language are removed.
         """
         self.ensure_not_last_admin(user)
         # Before the username is removed: the entry keeps it (for SECURITY_LOG_DAYS)
@@ -203,7 +195,6 @@ class AccountService:
                 )
             )
         self.db.execute(update(Membership).where(Membership.user_id == user.id).values(active=False, role=ROLE_MEMBER))
-        self._anonymize_snapshots(user)
         # Open links of this account stop working
         self.db.execute(delete(Invite).where(Invite.created_by == user.id, Invite.used_at.is_(None)))
         self.db.execute(
@@ -213,7 +204,6 @@ class AccountService:
             )
         )
         self.db.execute(delete(IdempotencyKey).where(IdempotencyKey.user_id == user.id))
-        delete_upcoming(self.db, user.id, utcnow())
         self.db.execute(delete(PushSubscription).where(PushSubscription.user_id == user.id))
         self.db.execute(delete(SentNotification).where(SentNotification.user_id == user.id))
         self.repository.delete_sessions(user.id, commit=False)
@@ -241,15 +231,12 @@ class AccountService:
             select(Membership).where(Membership.user_id == user.id, Membership.active.is_(True))
         ).all()
         for membership in own:
-            # Placeholders cannot look after a group, so they do not keep it alive
             others = self.db.scalars(
                 select(Membership)
-                .join(User, User.id == Membership.user_id)
                 .where(
                     Membership.group_id == membership.group_id,
                     Membership.user_id != user.id,
                     Membership.active.is_(True),
-                    User.placeholder.is_(False),
                 )
                 .order_by(Membership.created_at, Membership.id)
             ).all()
@@ -262,31 +249,15 @@ class AccountService:
                 handover.append((group, others[0]))
         return deleted, handover, kept
 
-    def _anonymize_snapshots(self, user: User) -> None:
-        group_ids = select(Membership.group_id).where(Membership.user_id == user.id)
-        name = anonymous_name(user.id)
-        for settlement in self.db.scalars(select(Settlement).where(Settlement.group_id.in_(group_ids))):
-            snapshot = json.loads(settlement.snapshot_json)
-            changed = False
-            for member in snapshot.get("members", []):
-                if member.get("user_id") == user.id:
-                    member["display_name"] = name
-                    changed = True
-            if changed:
-                settlement.snapshot_json = json.dumps(snapshot, ensure_ascii=False)
-
     # --- Data export --------------------------------------------------------
 
     def export(self, user: User) -> dict:
-        """Everything stored about the account and every entry it is part of ("my data")."""
+        """Everything stored about the account itself ("my data").
+
+        What a household shares (recipes, lists, the pantry) belongs to the household and is
+        part of the household export."""
         uid = user.id
         memberships = self.db.scalars(select(Membership).where(Membership.user_id == uid)).all()
-        trip_ids = select(TripShare.trip_id).where(TripShare.user_id == uid)
-        trips = self.db.scalars(select(Trip).where(or_(Trip.created_by == uid, Trip.id.in_(trip_ids)))).all()
-        selected_trip_ids = [trip.id for trip in trips]
-
-        def rows(query) -> list[dict]:
-            return [row_dict(row) for row in self.db.scalars(query)]
 
         return {
             "format": EXPORT_FORMAT,
@@ -321,34 +292,8 @@ class AccountService:
                 }
                 for membership in memberships
             ],
-            "trips": [row_dict(trip) for trip in trips],
-            "trip_shares": rows(select(TripShare).where(TripShare.trip_id.in_(selected_trip_ids))),
-            "trip_external_payments": rows(
-                select(TripExternalPayment).where(
-                    or_(
-                        TripExternalPayment.received_by_user_id == uid,
-                        TripExternalPayment.trip_id.in_(selected_trip_ids),
-                    )
-                )
-            ),
-            "fuel": rows(select(FuelEntry).where(or_(FuelEntry.paid_by_user_id == uid, FuelEntry.created_by == uid))),
-            "expenses": rows(
-                select(Expense).where(
-                    or_(Expense.paid_by_user_id == uid, Expense.allocated_user_id == uid, Expense.created_by == uid)
-                )
-            ),
-            "transfers": rows(
-                select(SettlementTransfer).where(
-                    or_(SettlementTransfer.from_user_id == uid, SettlementTransfer.to_user_id == uid)
-                )
-            ),
             "notifications": notification_export(self.db, user),
             "security_log": security_log.export_rows(self.db, user),
-            "reservations": rows(
-                select(Reservation)
-                .where(or_(Reservation.user_id == uid, Reservation.created_by == uid))
-                .order_by(Reservation.starts_at)
-            ),
         }
 
 

@@ -15,10 +15,8 @@ from app.services.login_rate_limiter import login_rate_limiter
 from tests.oidc_fake import ISSUER
 from tests.support import HEADERS, PASSWORD, ApiTestEnvironment, accept
 from tests.test_oidc_flows import OidcTestCase
-from tests.test_plans import HostingTestCase
 
 NEW_PASSWORD = "ein-neues-passwort-456"
-OPERATOR_TOKEN = "o" * 40
 
 
 class IpPrefixTest(unittest.TestCase):
@@ -93,18 +91,6 @@ class LoginEventsTest(SecurityLogTestCase):
         sam.request("DELETE", "/v1/account", json={"password": "falsch-falsch"})
         event = self.last("auth.confirm_failed")
         self.assertEqual((event.actor_username, event.target_username), ("sam", "sam"))
-
-    def test_operator_tokens_are_limited_and_the_block_logged(self):
-        with mock.patch.dict("os.environ", {"OPERATOR_TOKEN": OPERATOR_TOKEN}):
-            remote = self.remote("192.0.2.50")
-            wrong = {"Authorization": "Bearer wrong"}
-            statuses = [remote.get("/v1/operator/groups", headers=wrong).status_code for _ in range(21)]
-            self.assertEqual(statuses[:20], [401] * 20)
-            self.assertEqual(statuses[20], 429)
-            right = {"Authorization": f"Bearer {OPERATOR_TOKEN}"}
-            self.assertEqual(self.remote("192.0.2.51").get("/v1/operator/groups", headers=right).status_code, 200)
-        block = self.last("auth.rate_limited")
-        self.assertEqual((block.ip_prefix, security_log.details_of(block)), ("192.0.2.0/24", {"limiter": "operator"}))
 
 
 class AccountEventsTest(SecurityLogTestCase):
@@ -328,39 +314,9 @@ class OidcEventsTest(OidcTestCase):
         self.assertNotIn(ISSUER, json.dumps([e.details for e in events]))
 
 
-class PlanEventsTest(HostingTestCase):
-    env_values = {"OPERATOR_TOKEN": OPERATOR_TOKEN}
-
-    def changes(self):
-        db = self.env.SessionLocal()
-        try:
-            events = db.query(SecurityEvent).filter_by(event="plan.changed").order_by(SecurityEvent.id).all()
-            return [(e.actor_username, security_log.details_of(e)) for e in events]
-        finally:
-            db.close()
-
-    def test_admin_and_operator_changes(self):
-        self.set_plan("plus", until="2027-01-31", note="Invoice 1")
-        # Only the note changed: not a plan change
-        self.set_plan("plus", until="2027-01-31", note="Invoice 1, paid")
-        operator = {"Authorization": f"Bearer {OPERATOR_TOKEN}"}
-        body = {"plan": None, "until": None, "note": None}
-        response = self.env.client(username=None).put(
-            f"/v1/operator/groups/{self.gid}/plan", json=body, headers=operator
-        )
-        self.assertEqual(response.status_code, 200, response.text)
-        group = {"group_id": self.gid, "group": "Test group"}
-        self.assertEqual(
-            self.changes(),
-            [
-                ("root", {**group, "by": "admin", "plan": "plus", "until": "2027-01-31"}),
-                (None, {**group, "by": "operator", "plan": None, "until": None}),
-            ],
-        )
-
-
-class OwnViewOfAdminsTest(HostingTestCase):
+class OwnViewOfAdminsTest(SecurityLogTestCase):
     def test_admin_work_is_not_in_the_own_list(self):
-        self.set_plan("plus")
+        changed = self.root.patch(f"/v1/admin/users/{self.sam_user.id}", json={"is_active": False})
+        self.assertEqual(changed.status_code, 200, changed.text)
         own = self.root.get("/v1/account/security-log").json()["events"]
         self.assertEqual({event["event"] for event in own}, {"auth.login", "account.created"})

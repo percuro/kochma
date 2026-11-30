@@ -14,7 +14,7 @@ from joserfc.jwk import OctKey, RSAKey
 from app.services.oidc_client import OidcError
 
 ISSUER = "https://idp.test"
-CLIENT_ID = "fahrma"
+CLIENT_ID = "kochma"
 CLIENT_SECRET = "client-secret-for-tests"
 
 

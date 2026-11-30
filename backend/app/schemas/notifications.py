@@ -1,22 +1,10 @@
-from typing import Literal
-
 from pydantic import BaseModel, Field
-
-LEAD_MINUTES = (15, 60, 180)
 
 
 class NotifySettings(BaseModel):
-    """Which push notifications an account wants; every one can be switched off."""
+    """Which push notifications an account wants; every one can be switched off.
 
-    # Before the own reservation starts
-    reservation_reminder: bool = True
-    lead_minutes: Literal[15, 60, 180] = 60
-    # Someone else reserved, moved or cancelled a reservation for me
-    reservation_changes: bool = True
-    # A trip I started is still running (12 hours, or my reservation is over)
-    open_trip: bool = True
-    # A new settlement in one of my groups
-    settlements: bool = True
+    Empty until the first reminders exist (best-before dates, the meal plan)."""
 
 
 class NotificationsRead(BaseModel):

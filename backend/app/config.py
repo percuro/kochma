@@ -4,10 +4,8 @@ Only PUBLIC_URL is required in production; everything else has a safe default.
 See docs/configuration.md for the full reference.
 """
 
-import json
 import logging
 import os
-import re
 from dataclasses import dataclass
 from email.utils import parseaddr
 from functools import lru_cache
@@ -15,15 +13,11 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-APP_NAME = "fahrma"
-# File names (CSV export); lowercase, no spaces
-APP_SLUG = "fahrma"
+APP_NAME = "kochma"
+# File names of exports; lowercase, no spaces
+APP_SLUG = "kochma"
 
 logger = logging.getLogger(__name__)
-
-# Deprecated names from 0.1, still accepted so existing installations keep working
-_ALIASES = {"PUBLIC_URL": "PUBLIC_APP_URL", "DEFAULT_TIMEZONE": "APP_TZ"}
-_warned: set[str] = set()
 
 
 class ConfigError(RuntimeError):
@@ -31,18 +25,7 @@ class ConfigError(RuntimeError):
 
 
 def _env(name: str, default: str = "") -> str:
-    value = os.getenv(name, "").strip()
-    if value:
-        return value
-    legacy = _ALIASES.get(name)
-    if legacy:
-        legacy_value = os.getenv(legacy, "").strip()
-        if legacy_value:
-            if legacy not in _warned:
-                logger.warning("%s is deprecated, use %s instead", legacy, name)
-                _warned.add(legacy)
-            return legacy_value
-    return default
+    return os.getenv(name, "").strip() or default
 
 
 TRUE_VALUES = {"1", "true", "yes", "on"}
@@ -78,14 +61,14 @@ def env_positive_int(name: str, default: int) -> int:
 
 
 def get_database_url() -> str:
-    return os.getenv("DATABASE_URL", "sqlite:////data/carshare.db")
+    return os.getenv("DATABASE_URL", "sqlite:////data/kochma.db")
 
 
 def get_public_url() -> str:
-    """External base URL, e.g. https://cars.example.org (no path)."""
+    """External base URL, e.g. https://kitchen.example.org (no path)."""
     value = _env("PUBLIC_URL").rstrip("/")
     if not value:
-        raise ConfigError("PUBLIC_URL is not set, e.g. PUBLIC_URL=https://cars.example.org")
+        raise ConfigError("PUBLIC_URL is not set, e.g. PUBLIC_URL=https://kitchen.example.org")
     parts = urlsplit(value)
     if parts.scheme not in {"http", "https"} or not parts.netloc:
         raise ConfigError(f"PUBLIC_URL must start with http:// or https:// (got {value!r})")
@@ -201,7 +184,7 @@ def get_operator_links() -> dict[str, str | None]:
     }
 
 
-LIMIT_NAMES = ("MAX_GROUPS_PER_USER", "MAX_MEMBERS_PER_GROUP", "MAX_CARS_PER_GROUP", "MAX_RECEIPT_MB_PER_GROUP")
+LIMIT_NAMES = ("MAX_GROUPS_PER_USER", "MAX_MEMBERS_PER_GROUP")
 
 
 def get_limit(name: str) -> int | None:
@@ -216,188 +199,6 @@ def get_limit(name: str) -> int | None:
     if number < 0:
         raise ConfigError(f"{name} must not be negative (got {value!r})")
     return number or None
-
-
-# Limits that belong to a group and therefore to its plan; MAX_GROUPS_PER_USER stays per instance
-GROUP_LIMITS = {
-    "members_per_group": "MAX_MEMBERS_PER_GROUP",
-    "cars_per_group": "MAX_CARS_PER_GROUP",
-    # Megabytes of receipt photos
-    "receipt_mb_per_group": "MAX_RECEIPT_MB_PER_GROUP",
-}
-DEFAULT_PLAN_ID = "default"
-_PLAN_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
-_LOCALE = re.compile(r"^[a-z]{2}$")
-
-
-@dataclass(frozen=True)
-class Plan:
-    id: str
-    # Shown to people; one text, or one per language ({"de": "Gratis", "en": "Free"})
-    name: str | dict[str, str]
-    # None = unlimited
-    members_per_group: int | None
-    cars_per_group: int | None
-    receipt_mb_per_group: int | None = None
-
-    def limit(self, name: str) -> int | None:
-        return getattr(self, name)
-
-
-@dataclass(frozen=True)
-class PlanSettings:
-    # In the order of the file: usually the smallest first
-    plans: dict[str, Plan]
-    # The plan of every group without its own (or whose own plan has run out)
-    default: str
-    # PLANS_FILE is set: plans are shown in the app; otherwise one implicit plan from MAX_*
-    configured: bool
-
-    @property
-    def default_plan(self) -> Plan:
-        return self.plans[self.default]
-
-
-def _plan_limit(raw: dict, key: str, where: str) -> int | None:
-    value = raw.get(key)
-    if value is None:
-        return None
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ConfigError(f"PLANS_FILE: {where}.{key} must be a whole number of at least 0 or null (got {value!r})")
-    return value or None
-
-
-def _plan_name(raw: dict, where: str) -> str | dict[str, str]:
-    name = raw.get("name")
-    if isinstance(name, str) and name.strip() and len(name) <= 40:
-        return name.strip()
-    if (
-        isinstance(name, dict)
-        and name
-        and all(isinstance(k, str) and _LOCALE.match(k) for k in name)
-        and all(isinstance(v, str) and v.strip() and len(v) <= 40 for v in name.values())
-    ):
-        return {k: v.strip() for k, v in name.items()}
-    raise ConfigError(
-        f'PLANS_FILE: {where}.name must be a text of up to 40 characters or {{"de": "…", "en": "…"}} (got {name!r})'
-    )
-
-
-def _parse_plans(text: str) -> PlanSettings:
-    try:
-        data = json.loads(text)
-    except ValueError as exc:
-        raise ConfigError(f"PLANS_FILE is not valid JSON: {exc}") from exc
-    if not isinstance(data, dict) or set(data) - {"default", "plans"}:
-        raise ConfigError('PLANS_FILE must be an object with the keys "default" and "plans"')
-    raw_plans = data.get("plans")
-    if not isinstance(raw_plans, list) or not raw_plans:
-        raise ConfigError('PLANS_FILE: "plans" must be a non-empty list')
-    plans: dict[str, Plan] = {}
-    allowed = {"id", "name", *GROUP_LIMITS}
-    for index, raw in enumerate(raw_plans):
-        where = f"plans[{index}]"
-        if not isinstance(raw, dict):
-            raise ConfigError(f"PLANS_FILE: {where} must be an object")
-        unknown = sorted(set(raw) - allowed)
-        if unknown:
-            raise ConfigError(f"PLANS_FILE: {where} has unknown keys {', '.join(unknown)}")
-        plan_id = raw.get("id")
-        if not isinstance(plan_id, str) or not _PLAN_ID.match(plan_id):
-            raise ConfigError(f"PLANS_FILE: {where}.id must be 1-32 of a-z, 0-9, - and _ (got {plan_id!r})")
-        if plan_id in plans:
-            raise ConfigError(f"PLANS_FILE: the id {plan_id!r} appears twice")
-        plans[plan_id] = Plan(
-            id=plan_id,
-            name=_plan_name(raw, where),
-            members_per_group=_plan_limit(raw, "members_per_group", where),
-            cars_per_group=_plan_limit(raw, "cars_per_group", where),
-            receipt_mb_per_group=_plan_limit(raw, "receipt_mb_per_group", where),
-        )
-    default = data.get("default")
-    if default not in plans:
-        raise ConfigError(f'PLANS_FILE: "default" must be the id of one of the plans (got {default!r})')
-    return PlanSettings(plans=plans, default=default, configured=True)
-
-
-@lru_cache(maxsize=4)
-def _read_plans(path: str, modified: int) -> PlanSettings:
-    """Cached per file and modification time: editing the file takes effect without a restart."""
-    try:
-        text = Path(path).read_text(encoding="utf-8")
-    except OSError as exc:
-        raise ConfigError(f"PLANS_FILE cannot be read: {exc}") from exc
-    return _parse_plans(text)
-
-
-# The last valid content per PLANS_FILE: a file broken while running does not break the app
-_last_good_plans: dict[str, PlanSettings] = {}
-_reported_plan_errors: set[str] = set()
-
-
-def get_plans(strict: bool = False) -> PlanSettings:
-    """The plans a group can have. Without PLANS_FILE there is one plan with the MAX_* limits.
-
-    If the file becomes invalid while running, the last valid content stays in force and the
-    error is logged; ``strict`` (at startup) raises instead.
-    """
-    path = os.getenv("PLANS_FILE", "").strip()
-    if not path:
-        return PlanSettings(
-            plans={
-                DEFAULT_PLAN_ID: Plan(
-                    id=DEFAULT_PLAN_ID,
-                    name=DEFAULT_PLAN_ID,
-                    members_per_group=get_limit("MAX_MEMBERS_PER_GROUP"),
-                    cars_per_group=get_limit("MAX_CARS_PER_GROUP"),
-                    receipt_mb_per_group=get_limit("MAX_RECEIPT_MB_PER_GROUP"),
-                )
-            },
-            default=DEFAULT_PLAN_ID,
-            configured=False,
-        )
-    both = [name for name in GROUP_LIMITS.values() if os.getenv(name, "").strip()]
-    if both:
-        raise ConfigError(f"Set the limits per plan in PLANS_FILE instead of {', '.join(both)}")
-    try:
-        try:
-            modified = os.stat(path).st_mtime_ns
-        except OSError as exc:
-            raise ConfigError(f"PLANS_FILE cannot be read: {exc}") from exc
-        settings = _read_plans(path, modified)
-    except ConfigError as exc:
-        last_good = _last_good_plans.get(path)
-        if strict or last_good is None:
-            raise
-        if str(exc) not in _reported_plan_errors:
-            _reported_plan_errors.add(str(exc))
-            logger.error("%s – keeping the plans read before", exc)
-        return last_good
-    _last_good_plans[path] = settings
-    _reported_plan_errors.clear()
-    return settings
-
-
-def get_billing_url() -> str | None:
-    """Where group admins go to change their group's plan (a pricing page or a billing service)."""
-    value = _optional_url("BILLING_URL")
-    if value and "#" in value:
-        raise ConfigError("BILLING_URL must not contain a fragment (#); fahrma adds one")
-    return value
-
-
-def get_operator_token() -> str | None:
-    """Bearer token of the operator API (and key of the billing links); None = operator API off."""
-    token = os.getenv("OPERATOR_TOKEN", "").strip() or None
-    token_file = os.getenv("OPERATOR_TOKEN_FILE", "").strip()
-    if token_file:
-        try:
-            token = Path(token_file).read_text(encoding="utf-8").strip() or None
-        except OSError as exc:
-            raise ConfigError(f"OPERATOR_TOKEN_FILE cannot be read: {exc}") from exc
-    if token is not None and len(token) < 32:
-        raise ConfigError("OPERATOR_TOKEN must be at least 32 characters long, e.g. from `openssl rand -hex 32`")
-    return token
 
 
 @dataclass(frozen=True)
@@ -469,41 +270,6 @@ def _validate_oidc() -> None:
         logger.warning("OIDC_ISSUER uses http://; the provider should be reached over https")
 
 
-def receipts_enabled() -> bool:
-    """Receipt photos are on by default; RECEIPTS=off turns them off (no files are stored)."""
-    return env_bool("RECEIPTS", True)
-
-
-def get_receipts_dir() -> Path:
-    """Where receipt photos are stored: RECEIPTS_DIR, or "receipts" next to the SQLite file."""
-    value = os.getenv("RECEIPTS_DIR", "").strip()
-    if value:
-        return Path(value)
-    url = get_database_url()
-    prefix = "sqlite:///"
-    path = url[len(prefix) :] if url.startswith(prefix) else ""
-    if not path or path == ":memory:" or path.startswith("file:"):
-        raise ConfigError("Set RECEIPTS_DIR (receipt photos), or RECEIPTS=off")
-    return Path(path).resolve().parent / "receipts"
-
-
-DEFAULT_MAX_RECEIPT_BYTES = 3 * 1024 * 1024
-
-
-def get_max_receipt_bytes() -> int:
-    """Largest receipt photo accepted; the app shrinks photos to a few hundred KB before sending."""
-    value = os.getenv("MAX_RECEIPT_KB", "").strip()
-    if not value:
-        return DEFAULT_MAX_RECEIPT_BYTES
-    try:
-        kilobytes = int(value)
-    except ValueError as exc:
-        raise ConfigError(f"MAX_RECEIPT_KB must be a whole number (got {value!r})") from exc
-    if kilobytes < 100:
-        raise ConfigError(f"MAX_RECEIPT_KB must be at least 100 (got {value!r})")
-    return kilobytes * 1024
-
-
 MIN_INACTIVE_DELETE_MONTHS = 3
 
 
@@ -546,7 +312,7 @@ def get_mail_settings() -> MailSettings | None:
     if not sender and not host and not directory:
         return None
     if not sender:
-        raise ConfigError("MAIL_FROM is not set, e.g. MAIL_FROM=fahrma <noreply@example.org>")
+        raise ConfigError("MAIL_FROM is not set, e.g. MAIL_FROM=kochma <noreply@example.org>")
     if not host and not directory:
         raise ConfigError("MAIL_FROM is set but SMTP_HOST is not; set both to send e-mail")
     if "\n" in sender or "\r" in sender or "@" not in parseaddr(sender)[1]:
@@ -639,19 +405,12 @@ def validate() -> None:
     get_invite_expiry_days()
     get_security_log_days()
     password_login_enabled()
-    receipts_enabled()
     get_default_timezone()
     get_registration_mode()
     get_operator_links()
     for name in LIMIT_NAMES:
         get_limit(name)
-    get_plans(strict=True)
-    get_billing_url()
-    get_operator_token()
     get_inactive_delete_months()
-    if receipts_enabled():
-        get_receipts_dir()
-        get_max_receipt_bytes()
     get_mail_settings()
     get_push_settings()
     _validate_oidc()

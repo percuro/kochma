@@ -1,8 +1,6 @@
 """Test environment: in-memory SQLite, fixed clock, TestClients with logged-in users."""
 
-import tempfile
 from datetime import date
-from pathlib import Path
 from unittest import mock
 
 from fastapi.testclient import TestClient
@@ -13,7 +11,6 @@ from sqlalchemy.pool import StaticPool
 import app.models  # noqa: F401
 from app.api.dependencies.clock import FixedClock, get_clock
 from app.api.routers.auth import register_rate_limiter
-from app.api.routers.operator import operator_rate_limiter
 from app.api.routers.setup import setup_rate_limiter
 from app.db.database import Base, configure_sqlite, get_db
 from app.main import app
@@ -30,12 +27,10 @@ TEST_ORIGIN = "http://localhost:5173"
 # values): CSRF on, allowed origin = the test clients' origin, default time zone.
 TEST_ENV = {
     "PUBLIC_URL": TEST_ORIGIN,
-    "PUBLIC_APP_URL": "",
     "CSRF_PROTECTION": "true",
     "COOKIE_SECURE": "false",
     "CORS_ORIGINS": "",
     "DEFAULT_TIMEZONE": "",
-    "APP_TZ": "",
     # E-mail off unless a test turns it on (MailOutbox)
     "MAIL_FROM": "",
     "SMTP_HOST": "",
@@ -46,18 +41,9 @@ TEST_ENV = {
     "VAPID_SUBJECT": "",
     "VAPID_PRIVATE_KEY_FILE": "",
     "PUSH_ALLOWED_HOSTS": "",
-    # Hosting: no plans, no billing, operator API off unless a test sets them
+    # Hosting: no limits unless a test sets them
     "MAX_GROUPS_PER_USER": "",
     "MAX_MEMBERS_PER_GROUP": "",
-    "MAX_CARS_PER_GROUP": "",
-    "MAX_RECEIPT_MB_PER_GROUP": "",
-    # Receipt photos on (the default), stored in a temporary directory per test
-    "RECEIPTS": "",
-    "MAX_RECEIPT_KB": "",
-    "PLANS_FILE": "",
-    "BILLING_URL": "",
-    "OPERATOR_TOKEN": "",
-    "OPERATOR_TOKEN_FILE": "",
     # OIDC off, passwords on, unless a test sets them (tests/test_oidc_flows.py)
     "OIDC_ISSUER": "",
     "OIDC_CLIENT_ID": "",
@@ -71,15 +57,13 @@ TEST_ENV = {
     "REGISTRATION": "",
     "SECURITY_LOG_DAYS": "",
 }
-HEADERS = {"X-Carshare-CSRF": "1", "Origin": TEST_ORIGIN}
+HEADERS = {"X-Kochma-CSRF": "1", "Origin": TEST_ORIGIN}
 
 
 class ApiTestEnvironment:
     def __init__(self, today: date = date(2026, 11, 24)):
         self.today = today
-        self._receipts = tempfile.TemporaryDirectory()
-        self.receipts_dir = Path(self._receipts.name)
-        self._env = mock.patch.dict("os.environ", {**TEST_ENV, "RECEIPTS_DIR": self._receipts.name})
+        self._env = mock.patch.dict("os.environ", TEST_ENV)
         self._env.start()
         self.engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
         configure_sqlite(self.engine)
@@ -93,7 +77,6 @@ class ApiTestEnvironment:
             reset_account_limiter,
             account_mail_limiter,
             oidc_rate_limiter,
-            operator_rate_limiter,
             setup_rate_limiter,
         ):
             limiter.reset()
@@ -128,7 +111,6 @@ class ApiTestEnvironment:
         app.dependency_overrides.clear()
         self.engine.dispose()
         self._env.stop()
-        self._receipts.cleanup()
 
 
 def token_of(url: str) -> str:
@@ -142,18 +124,22 @@ def accept(client: TestClient, url: str, **fields):
     return client.post("/v1/invites/accept", json={"token": token_of(url), **fields})
 
 
-def jpeg(width: int = 1200, height: int = 1600, size: int = 2000) -> bytes:
-    """A minimal JPEG of about ``size`` bytes: what fahrma checks (markers and frame size), no real picture."""
-    size_bytes = height.to_bytes(2, "big") + width.to_bytes(2, "big")
-    frame = b"\xff\xc0\x00\x11\x08" + size_bytes + b"\x03" + b"\x01\x11\x00" * 3
-    head = b"\xff\xd8" + b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
-    padding = b""
-    remaining = size - len(head) - len(frame) - 2
-    while remaining > 4:
-        chunk = min(remaining - 4, 65000)
-        padding += b"\xff\xfe" + (chunk + 2).to_bytes(2, "big") + b"x" * chunk
-        remaining -= chunk + 4
-    return head + padding + frame + b"\xff\xd9"
+class GroupSetupMixin:
+    """A household with alex (its admin, also instance admin) and sam (joined by invitation)."""
 
+    def setUp(self):
+        self.env = ApiTestEnvironment()
+        self.env.create_user("alex", display_name="Alex", role="admin")
+        self.alex = self.env.client("alex")
+        group = self.alex.post("/v1/groups", json={"name": "Test household"}).json()
+        self.gid = group["id"]
+        self.alex_id = group["members"][0]["user_id"]
+        invite = self.alex.post(f"/v1/groups/{self.gid}/invites").json()
+        self.sam = self.env.client(None)
+        response = accept(self.sam, invite["url"], username="sam", display_name="Sam", password=PASSWORD)
+        assert response.status_code == 200, response.text
+        self.sam_id = self.sam.get("/v1/auth/me").json()["id"]
+        self.base = f"/v1/groups/{self.gid}"
 
-JPEG_HEADERS = {"Content-Type": "image/jpeg"}
+    def tearDown(self):
+        self.env.close()

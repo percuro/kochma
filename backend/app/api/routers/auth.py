@@ -72,7 +72,7 @@ def login(
         if exc.status_code == status.HTTP_401_UNAUTHORIZED:
             # Only for an existing account: a mistyped username is never stored
             target = AuthRepository(db).get_user_by_username(username)
-            if target is not None and (target.is_deleted or target.placeholder):
+            if target is not None and target.is_deleted:
                 target = None
             if target is not None:
                 security_log.record(db, "auth.login_failed", target=target, request=request)

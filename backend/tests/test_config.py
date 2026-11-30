@@ -15,8 +15,6 @@ class ConfigTest(unittest.TestCase):
             "COOKIE_SECURE": "",
             "CSRF_PROTECTION": "",
             "DEFAULT_TIMEZONE": "",
-            "APP_TZ": "",
-            "PUBLIC_APP_URL": "",
         }
         base.update(values)
         return mock.patch.dict(os.environ, base)
@@ -26,17 +24,17 @@ class ConfigTest(unittest.TestCase):
             config.validate()
 
     def test_public_url_validation(self):
-        for bad in ("cars.example.org", "ftp://x.org", "https://x.org/sub"):
+        for bad in ("kitchen.example.org", "ftp://x.org", "https://x.org/sub"):
             with self.env(PUBLIC_URL=bad), self.assertRaises(config.ConfigError):
                 config.get_public_url()
-        with self.env(PUBLIC_URL="https://cars.example.org/"):
-            self.assertEqual(config.get_public_url(), "https://cars.example.org")
+        with self.env(PUBLIC_URL="https://kitchen.example.org/"):
+            self.assertEqual(config.get_public_url(), "https://kitchen.example.org")
 
     def test_secure_defaults(self):
-        with self.env(PUBLIC_URL="https://cars.example.org"):
+        with self.env(PUBLIC_URL="https://kitchen.example.org"):
             self.assertTrue(config.csrf_enabled())
             self.assertTrue(config.cookie_secure())
-            self.assertEqual(config.get_allowed_origins(), ["https://cars.example.org"])
+            self.assertEqual(config.get_allowed_origins(), ["https://kitchen.example.org"])
         with self.env(PUBLIC_URL="http://localhost:8000"):
             self.assertFalse(config.cookie_secure())
         with self.env(
@@ -45,18 +43,10 @@ class ConfigTest(unittest.TestCase):
             self.assertTrue(config.cookie_secure())
             self.assertEqual(config.get_allowed_origins(), ["http://localhost:8000", "http://a.test", "http://b.test"])
 
-    def test_legacy_public_app_url(self):
-        with self.env(PUBLIC_APP_URL="https://cars.example.org"):
-            self.assertEqual(config.get_public_url(), "https://cars.example.org")
-        with self.env(PUBLIC_URL="https://new.example.org", PUBLIC_APP_URL="https://old.example.org"):
-            self.assertEqual(config.get_public_url(), "https://new.example.org")
-
-    def test_timezone_default_alias_and_validation(self):
+    def test_timezone_default_and_validation(self):
         with self.env():
             self.assertEqual(config.get_default_timezone_name(), "UTC")
-        with self.env(APP_TZ="Europe/Berlin"):
-            self.assertEqual(config.get_default_timezone_name(), "Europe/Berlin")
-        with self.env(DEFAULT_TIMEZONE="America/New_York", APP_TZ="Europe/Berlin"):
+        with self.env(DEFAULT_TIMEZONE="America/New_York"):
             self.assertEqual(config.get_default_timezone_name(), "America/New_York")
         with self.env(PUBLIC_URL="https://x.org", DEFAULT_TIMEZONE="Mars/Base"), self.assertRaises(config.ConfigError):
             config.validate()
@@ -68,7 +58,7 @@ class ConfigTest(unittest.TestCase):
             config.get_oidc_settings()
         with self.env(OIDC_ISSUER="auth.example.org", OIDC_CLIENT_ID="x"), self.assertRaises(config.ConfigError):
             config.get_oidc_settings()
-        env = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "fahrma"}
+        env = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "kochma"}
         with self.env(**env, OIDC_SCOPES="profile email"), self.assertRaises(config.ConfigError):
             config.get_oidc_settings()
         with self.env(**env, OIDC_SCOPES="", OIDC_CLIENT_SECRET="", OIDC_LABEL="", OIDC_AUTO_CREATE=""):
@@ -80,7 +70,7 @@ class ConfigTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             secret = Path(directory) / "secret"
             secret.write_text("geheim\n", encoding="utf-8")
-            env = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "fahrma", "OIDC_CLIENT_SECRET": "x"}
+            env = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "kochma", "OIDC_CLIENT_SECRET": "x"}
             with self.env(**env, OIDC_CLIENT_SECRET_FILE=str(secret)):
                 self.assertEqual(config.get_oidc_settings().client_secret, "geheim")
             missing = str(secret) + "-missing"
@@ -94,7 +84,6 @@ class ConfigTest(unittest.TestCase):
             "COOKIE_SECURE": "ja",
             "API_DOCS": "enabled",
             "PASSWORD_LOGIN": "nein",
-            "RECEIPTS": "maybe",
             "PUSH": "aus",
             "SESSION_IDLE_MINUTES": "30m",
             "SESSION_ABSOLUTE_HOURS": "0",
@@ -102,7 +91,7 @@ class ConfigTest(unittest.TestCase):
             "COOKIE_SAMESITE": "lox",
         }
         for name, value in cases.items():
-            with self.subTest(name=name), self.env(PUBLIC_URL="https://cars.example.org", **{name: value}):
+            with self.subTest(name=name), self.env(PUBLIC_URL="https://kitchen.example.org", **{name: value}):
                 with self.assertRaises(config.ConfigError) as caught:
                     config.validate()
                 self.assertIn(name, str(caught.exception))
@@ -121,7 +110,7 @@ class ConfigTest(unittest.TestCase):
         with self.env(COOKIE_SAMESITE="Strict", SESSION_ABSOLUTE_HOURS="12"):
             self.assertEqual(config.get_cookie_samesite(), "strict")
             self.assertEqual(config.get_session_absolute_hours(), 12)
-        with self.env(PUBLIC_URL="https://cars.example.org", PUSH="off"):
+        with self.env(PUBLIC_URL="https://kitchen.example.org", PUSH="off"):
             self.assertIsNone(config.get_push_settings())
 
 

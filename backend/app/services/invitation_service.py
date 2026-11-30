@@ -11,7 +11,6 @@ With e-mail set up, links can also be sent by mail. Requests that start from an 
 whether an address or account exists.
 """
 
-import json
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -24,7 +23,6 @@ from sqlalchemy.orm import Session
 
 from app.config import get_invite_expiry_days, get_public_url
 from app.errors import AppError
-from app.models.audit import AuditEntry
 from app.models.group import Group, Invite, Membership
 from app.models.invitation import (
     PURPOSE_PASSWORD_RESET,
@@ -33,7 +31,7 @@ from app.models.invitation import (
     PURPOSE_VERIFY_EMAIL,
     Invitation,
 )
-from app.models.user import AUTH_OIDC, AUTH_PASSWORD, NO_PASSWORD, User, UserSession
+from app.models.user import AUTH_OIDC, AUTH_PASSWORD, User, UserSession
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import RegisterRequest
 from app.schemas.invitation import (
@@ -49,7 +47,6 @@ from app.services.client_address import client_ip
 from app.services.limits import check_new_group, check_new_member
 from app.services.login_rate_limiter import LoginRateLimiter
 from app.services.mail import Mail, check_account_quota, require_mail, send_later
-from app.services.placeholders import reassign
 
 RESET_EXPIRY = timedelta(hours=24)
 # Requested by the person: shorter, the mail is read right away
@@ -251,13 +248,12 @@ class InvitationService:
         created: dict,
         email: str,
         request: Request,
-        member_name: str | None = None,
     ) -> None:
         """Mail a group link that was just created (require_mail and the quota were checked before)."""
         locale = mail_texts.pick_locale(inviter.locale, request=request)
         self._send(
             mail_texts.group_invite(
-                email, locale, inviter.display_name, group.name, created["url"], created["expires_at"], member_name
+                email, locale, inviter.display_name, group.name, created["url"], created["expires_at"]
             )
         )
 
@@ -271,7 +267,7 @@ class InvitationService:
         security_log.count_failure(self.db, reset_ip_limiter, ip_address, request)
         value = login.strip().lower()
         user = self.db.scalars(select(User).where(or_(User.username == value, User.email == value))).first()
-        if user is None or not user.is_active or user.placeholder or not user.email:
+        if user is None or not user.is_active or not user.email:
             return
         # Without a password the account logs in with the provider only (often on purpose, as
         # protection): a mailbox must not be a way around it. An instance admin can still create a link.
@@ -375,13 +371,7 @@ class InvitationService:
     def inspect(self, token: str, request: Request) -> InvitationInfo:
         found = self._find_valid(token, request)
         if isinstance(found, Invite):
-            placeholder = self.db.get(User, found.placeholder_user_id) if found.placeholder_user_id else None
-            return InvitationInfo(
-                kind="group",
-                group_name=found.group.name,
-                member_name=placeholder.display_name if placeholder else None,
-                expires_at=found.expires_at,
-            )
+            return InvitationInfo(kind="group", group_name=found.group.name, expires_at=found.expires_at)
         target = self.db.get(User, found.target_user_id) if found.target_user_id else None
         return InvitationInfo(
             kind=found.purpose,
@@ -442,8 +432,6 @@ class InvitationService:
         external: External | None,
     ) -> InvitationAccepted:
         if isinstance(found, Invite):
-            if found.placeholder_user_id is not None:
-                return self._accept_personal(found, data, request, response, user, external)
             return self._accept_group(found, data, request, response, user, external)
         if found.purpose == PURPOSE_VERIFY_EMAIL:
             self._verify_email(found, request)
@@ -494,73 +482,6 @@ class InvitationService:
         if new_account:
             self.db.refresh(user)
             self.auth.start_session(user, request, response, AUTH_OIDC if external else AUTH_PASSWORD)
-        return InvitationAccepted(kind="group", group_id=group_id)
-
-    def _accept_personal(
-        self,
-        invite: Invite,
-        data: InvitationAccept,
-        request: Request,
-        response: Response,
-        user: User | None,
-        external: External | None = None,
-    ) -> InvitationAccepted:
-        """A personal link: the new or logged-in account takes over a placeholder member."""
-        group_id = invite.group_id
-        placeholder = self.db.get(User, invite.placeholder_user_id)
-        place = self._membership(group_id, placeholder.id) if placeholder else None
-        if placeholder is None or not placeholder.placeholder or place is None or not place.active:
-            raise invalid()
-        if user is not None:
-            if self._membership(group_id, user.id) is not None:
-                raise AppError(
-                    status.HTTP_409_CONFLICT,
-                    "already_in_group",
-                    "You are already in this group; this link is meant for someone else",
-                )
-            check_new_group(self.db, user.id)
-            self._claim(Invite, invite.id)
-            reassign(self.db, group_id, placeholder.id, user.id)
-            self.db.execute(
-                update(Invite).where(Invite.id == invite.id).values(used_by_user_id=user.id, placeholder_user_id=None)
-            )
-            self.db.execute(delete(User).where(User.id == placeholder.id))
-            account, new_account = user, False
-        else:
-            username, password = self._new_account_input(data.username, data.password, external)
-            self._claim(Invite, invite.id)
-            # The placeholder row becomes the account: its bookings are already its own
-            placeholder.username = username
-            placeholder.password_hash = AuthService.hash_password(password) if password is not None else NO_PASSWORD
-            placeholder.display_name = (data.display_name or "").strip() or placeholder.display_name
-            placeholder.locale = data.locale
-            placeholder.placeholder = False
-            placeholder.is_active = True
-            placeholder.email = self._free_email(invite.email)
-            self.db.execute(update(Invite).where(Invite.id == invite.id).values(used_by_user_id=placeholder.id))
-            self.db.flush()
-            if external is not None:
-                external.attach(placeholder)
-            security_log.record(self.db, "account.created", target=placeholder, commit=False, via="personal_link")
-            account, new_account = placeholder, True
-        self.db.add(
-            AuditEntry(
-                group_id=group_id,
-                user_id=account.id,
-                entity="member",
-                entity_id=account.id,
-                action="claim",
-                diff_json=json.dumps({"new_account": new_account}),
-            )
-        )
-        try:
-            self.db.commit()
-        except IntegrityError as exc:
-            self.db.rollback()
-            raise AppError(status.HTTP_409_CONFLICT, "username_taken", "Username already exists") from exc
-        if new_account:
-            self.db.refresh(account)
-            self.auth.start_session(account, request, response, AUTH_OIDC if external else AUTH_PASSWORD)
         return InvitationAccepted(kind="group", group_id=group_id)
 
     def _signup(self, invitation: Invitation, data: InvitationAccept, external: External | None = None) -> User:
@@ -745,5 +666,5 @@ class InvitationService:
 
 def kind_of(found: Invite | Invitation) -> str:
     if isinstance(found, Invite):
-        return "personal" if found.placeholder_user_id is not None else "group"
+        return "group"
     return found.purpose

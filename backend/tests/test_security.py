@@ -40,7 +40,7 @@ class CsrfMiddlewareTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.previous = {k: os.environ.get(k) for k in ("CSRF_PROTECTION", "CORS_ORIGINS", "PUBLIC_URL")}
         os.environ["CSRF_PROTECTION"] = "true"
-        os.environ["PUBLIC_URL"] = "https://cars.example.org"
+        os.environ["PUBLIC_URL"] = "https://kitchen.example.org"
         os.environ["CORS_ORIGINS"] = ""
 
     async def asyncTearDown(self):
@@ -55,7 +55,7 @@ class CsrfMiddlewareTest(unittest.IsolatedAsyncioTestCase):
             {
                 "type": "http",
                 "method": method,
-                "path": "/v1/groups/1/trips/1",
+                "path": "/v1/groups/1",
                 "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()],
             }
         )
@@ -70,11 +70,11 @@ class CsrfMiddlewareTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_put_requires_header_and_trusted_origin(self):
         self.assertEqual(await self._call("PUT", {}), 403)
-        self.assertEqual(await self._call("PUT", {"X-Carshare-CSRF": "1"}), 403)
-        self.assertEqual(await self._call("PUT", {"X-Carshare-CSRF": "1", "Origin": "https://evil.example"}), 403)
-        self.assertEqual(await self._call("PUT", {"X-Carshare-CSRF": "1", "Origin": "https://cars.example.org"}), 200)
+        self.assertEqual(await self._call("PUT", {"X-Kochma-CSRF": "1"}), 403)
+        self.assertEqual(await self._call("PUT", {"X-Kochma-CSRF": "1", "Origin": "https://evil.example"}), 403)
+        self.assertEqual(await self._call("PUT", {"X-Kochma-CSRF": "1", "Origin": "https://kitchen.example.org"}), 200)
         self.assertEqual(
-            await self._call("PUT", {"X-Carshare-CSRF": "1", "Referer": "https://cars.example.org/history"}),
+            await self._call("PUT", {"X-Kochma-CSRF": "1", "Referer": "https://kitchen.example.org/history"}),
             200,
         )
 
@@ -108,13 +108,6 @@ class BodyLimitTest(unittest.TestCase):
         response = self.client.patch("/v1/auth/me", content=chunks(), headers={"Content-Type": "application/json"})
         self.assertEqual(response.status_code, 411)
         self.assertEqual(response.json()["detail"]["code"], "length_required")
-
-    def test_uploads_keep_their_own_limit(self):
-        """A group export may be larger than 1 MB; the import checks it while reading."""
-        body = b"[" + b" " * (2 * 1024 * 1024) + b"]"
-        json_type = {"Content-Type": "application/json"}
-        response = self.client.post("/v1/groups/import/check", content=body, headers=json_type)
-        self.assertNotIn(response.status_code, (411, 413), response.text)
 
     def test_small_requests_pass(self):
         response = self.client.patch("/v1/auth/me", json={"display_name": "Alex"})

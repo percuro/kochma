@@ -9,9 +9,8 @@ from unittest import mock
 
 from app import config
 from app.services import mail
-from tests.support import PASSWORD, ApiTestEnvironment, accept
+from tests.support import PASSWORD, ApiTestEnvironment, GroupSetupMixin, accept
 from tests.test_accounts import code
-from tests.test_api import GroupSetupMixin
 
 LINK = re.compile(r"http://localhost:5173/invite#[A-Za-z0-9_-]+")
 
@@ -22,7 +21,7 @@ class MailOutbox:
     def __init__(self):
         self.directory = tempfile.TemporaryDirectory()
         self.env = mock.patch.dict(
-            "os.environ", {"MAIL_FROM": "fahrma <noreply@example.org>", "MAIL_DIR": self.directory.name}
+            "os.environ", {"MAIL_FROM": "kochma <noreply@example.org>", "MAIL_DIR": self.directory.name}
         )
         self.env.start()
 
@@ -87,7 +86,7 @@ class ConfigTests(unittest.TestCase):
             self.settings(MAIL_FROM="noreply@example.org", SMTP_HOST="mail.example.org", SMTP_SECURITY="ssl")
 
     def test_ports_follow_the_security(self):
-        sender = {"MAIL_FROM": "fahrma <noreply@example.org>", "SMTP_HOST": "mail.example.org"}
+        sender = {"MAIL_FROM": "kochma <noreply@example.org>", "SMTP_HOST": "mail.example.org"}
         self.assertEqual(self.settings(**sender).port, 587)
         self.assertEqual(self.settings(**sender, SMTP_SECURITY="tls").port, 465)
         self.assertEqual(self.settings(**sender, SMTP_PORT="2525").port, 2525)
@@ -103,9 +102,9 @@ class ConfigTests(unittest.TestCase):
 
     def test_smtp_with_starttls_and_login(self):
         env = {
-            "MAIL_FROM": "fahrma <noreply@example.org>",
+            "MAIL_FROM": "kochma <noreply@example.org>",
             "SMTP_HOST": "mail.example.org",
-            "SMTP_USERNAME": "fahrma",
+            "SMTP_USERNAME": "kochma",
             "SMTP_PASSWORD": "secret",
             "MAIL_DIR": "",
         }
@@ -114,7 +113,7 @@ class ConfigTests(unittest.TestCase):
         client = smtp.return_value
         smtp.assert_called_once_with("mail.example.org", 587, timeout=mail.SMTP_TIMEOUT_SECONDS)
         client.starttls.assert_called_once()
-        client.login.assert_called_once_with("fahrma", "secret")
+        client.login.assert_called_once_with("kochma", "secret")
         sent = client.send_message.call_args.args[0]
         self.assertEqual(
             (sent["To"], sent["Subject"], sent["Auto-Submitted"]), ("kim@example.org", "Hello", "auto-generated")
@@ -244,7 +243,7 @@ class LinksByMailTests(MailTestMixin, unittest.TestCase):
         self.assertTrue(response.json()["email_sent"])
         message = self.outbox.last()
         self.assertEqual(message["To"], "kim@example.org")
-        self.assertIn("Test group", message["Subject"])
+        self.assertIn("Test household", message["Subject"])
         self.assertIn("Alex", self.outbox.body(message))
         browser = self.env.client(None)
         accept(browser, self.outbox.link(), username="kim", password=PASSWORD)
@@ -255,13 +254,6 @@ class LinksByMailTests(MailTestMixin, unittest.TestCase):
         self.alex.patch("/v1/auth/me", json={"locale": "de"})
         self.alex.post(f"{self.base}/invites", json={"email": "kim@example.org"})
         self.assertIn("Einladung", self.outbox.last()["Subject"])
-
-    def test_personal_invite(self):
-        group = self.alex.post(f"{self.base}/members", json={"display_name": "Grandma"}).json()
-        grandma = next(m["user_id"] for m in group["members"] if m["display_name"] == "Grandma")
-        response = self.alex.post(f"{self.base}/members/{grandma}/invite", json={"email": "oma@example.org"})
-        self.assertEqual(response.status_code, 201, response.text)
-        self.assertIn("Grandma", self.outbox.body(self.outbox.last()))
 
     def test_admin_signup_invite(self):
         response = self.alex.post("/v1/admin/invitations", json={"email": "kim@example.org", "note": "Kim"})

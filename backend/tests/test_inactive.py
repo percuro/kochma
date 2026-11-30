@@ -2,12 +2,9 @@
 
 import io
 import os
-import sqlite3
-import tempfile
 import unittest
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta
-from pathlib import Path
 from unittest import mock
 
 from app import config
@@ -17,7 +14,6 @@ from app.models.user import User
 from app.services import inactive_accounts
 from app.services.auth_service import utcnow
 from app.services.inactive_accounts import WARNING_DAYS, run_round, shift_months
-from tests.migration_support import alembic
 from tests.support import PASSWORD, ApiTestEnvironment, accept
 from tests.test_accounts import code
 from tests.test_mail import MailOutbox
@@ -105,7 +101,7 @@ class RoundTests(InactiveTestCase):
         sam_id, kim_id = self.user_id("sam"), self.user_id("kim")
         for name in ("sam", "kim"):
             self.update(name, last_seen_at=LONG_AGO)
-        with mock.patch.dict(os.environ, {"MAIL_FROM": "fahrma <noreply@example.org>", "MAIL_DIR": "/nonexistent"}):
+        with mock.patch.dict(os.environ, {"MAIL_FROM": "kochma <noreply@example.org>", "MAIL_DIR": "/nonexistent"}):
             first = self.run_at(NOW)
         self.assertEqual((first.warned, first.warned_by_mail, first.deleted), (2, 1, 0))
         [mail] = first.mails
@@ -164,12 +160,6 @@ class RoundTests(InactiveTestCase):
         self.assertEqual((result.warned, result.deleted, result.exempt), (0, 0, 2))
         self.assertIsNone(self.user("alex").deleted_at)
         self.assertIsNone(self.user("sam").inactivity_warned_at)
-
-    def test_people_without_an_account_are_not_accounts(self):
-        with self.env.SessionLocal() as db:
-            db.query(User).filter(User.placeholder.is_(True)).update({"created_at": LONG_AGO})
-            db.commit()
-        self.assertEqual(self.run_at(NOW).warned, 0)
 
     def test_dry_run_changes_nothing(self):
         self.update("sam", last_seen_at=LONG_AGO)
@@ -264,33 +254,6 @@ class CliTests(InactiveTestCase):
         output = self.run_cli("--run", env={"INACTIVE_DELETE_MONTHS": "12"})
         self.assertRegex(output, r"  warned now +1 \(0 by e-mail\)\n")
         self.assertIsNotNone(self.user("sam").inactivity_warned_at)
-
-
-class MigrationTest(unittest.TestCase):
-    def test_deleted_accounts_lose_their_address(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "fahrma.db"
-            alembic(path, "upgrade", "0008")
-            connection = sqlite3.connect(path)
-            connection.executescript(
-                """
-                INSERT INTO users (username, display_name, password_hash, is_active, role, email, deleted_at,
-                                   placeholder, created_at)
-                VALUES ('kim', 'Kim', 'x', 1, 'user', 'kim@example.org', NULL, 0, '2026-01-01 10:00:00'),
-                       ('~deleted-2', 'Gone', '!', 0, 'user', 'gone@example.org', '2026-05-01 10:00:00', 0,
-                        '2026-01-01 10:00:00');
-                """
-            )
-            connection.commit()
-            connection.close()
-            alembic(path, "upgrade", "head")
-            connection = sqlite3.connect(path)
-            try:
-                rows = connection.execute("SELECT username, email, inactivity_warned_at FROM users ORDER BY id")
-                self.assertEqual(rows.fetchall(), [("kim", "kim@example.org", None), ("~deleted-2", None, None)])
-            finally:
-                connection.close()
-            alembic(path, "downgrade", "0008")
 
 
 if __name__ == "__main__":

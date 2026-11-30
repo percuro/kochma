@@ -56,20 +56,18 @@ def group_invite(
     group_name: str,
     url: str,
     expires_at: datetime,
-    member_name: str | None = None,
 ) -> Mail:
     valid = _validity(locale, expires_at)
     if locale == "de":
-        as_whom = f" als „{member_name}“" if member_name else ""
         return _mail(
             to,
             locale,
-            f"Einladung in die Gruppe „{group_name}“",
+            f"Einladung in den Haushalt „{group_name}“",
             f"""
 Hallo,
 
-{inviter} lädt dich{as_whom} in die Gruppe „{group_name}“ bei {APP_NAME} ein. Dort tragt ihr
-eure Fahrten, Tankbelege und Kosten ein, und {APP_NAME} rechnet aus, wer wem wie viel schuldet.
+{inviter} lädt dich in den Haushalt „{group_name}“ bei {APP_NAME} ein. Dort teilt ihr
+Rezepte, Wochenplan, Einkaufsliste und Vorrat.
 
 Mit diesem Link trittst du bei (mit deinem Konto oder einem neuen):
 
@@ -80,16 +78,15 @@ Der Link gilt {valid} und funktioniert einmal.
 Wenn du damit nichts anfangen kannst, ignoriere diese Nachricht einfach.
 """,
         )
-    as_whom = f" as “{member_name}”" if member_name else ""
     return _mail(
         to,
         locale,
-        f"Invitation to the group “{group_name}”",
+        f"Invitation to the household “{group_name}”",
         f"""
 Hello,
 
-{inviter} invites you{as_whom} to the group “{group_name}” on {APP_NAME}. There you record
-your trips, fuel receipts and costs, and {APP_NAME} works out who owes whom how much.
+{inviter} invites you to the household “{group_name}” on {APP_NAME}. There you share
+recipes, the meal plan, the shopping list and the pantry.
 
 Use this link to join (with your account or a new one):
 
@@ -112,8 +109,8 @@ def signup_invite(to: str, locale: str, inviter: str, url: str, expires_at: date
             f"""
 Hallo,
 
-{inviter} lädt dich zu {APP_NAME} ein, einer App, mit der sich Leute die Kosten gemeinsam
-genutzter Autos fair aufteilen.
+{inviter} lädt dich zu {APP_NAME} ein, einer App für Rezepte, Wochenplan, Einkaufsliste
+und Vorrat eines Haushalts.
 
 Mit diesem Link legst du dein Konto an:
 
@@ -131,7 +128,8 @@ Wenn du damit nichts anfangen kannst, ignoriere diese Nachricht einfach.
         f"""
 Hello,
 
-{inviter} invites you to {APP_NAME}, an app for sharing the costs of shared cars fairly.
+{inviter} invites you to {APP_NAME}, an app for a household's recipes, meal plan, shopping
+list and pantry.
 
 Use this link to create your account:
 
@@ -345,10 +343,9 @@ einfach an:
 
 {login}
 
-Was beim Löschen passiert: Deine Fahrten und Zahlungen bleiben in Fahrgemeinschaften mit
-anderen Mitgliedern unter einem anonymen Namen erhalten, damit deren Abrechnungen stimmen.
-Fahrgemeinschaften ohne weitere Mitglieder werden mit allen Einträgen gelöscht. Vorher
-kannst du unter Profil → Meine Daten alles herunterladen.
+Was beim Löschen passiert: Was du in Haushalten mit anderen Mitgliedern eingetragen hast,
+bleibt dort unter einem anonymen Namen erhalten. Haushalte ohne weitere Mitglieder werden
+mit allen Einträgen gelöscht. Vorher kannst du unter Profil → Meine Daten alles herunterladen.
 """,
         )
     return _mail(
@@ -367,8 +364,8 @@ before then:
 
 {login}
 
-What deleting means: your trips and payments stay in groups with other members under an
-anonymous name, so that their settlements add up. Groups without other members are deleted
-with all their entries. Before that, you can download everything under Profile → My data.
+What deleting means: what you entered in households with other members stays there under
+an anonymous name. Households without other members are deleted with all their entries.
+Before that, you can download everything under Profile → My data.
 """,
     )

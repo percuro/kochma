@@ -4,10 +4,8 @@ import json
 import unittest
 from unittest import mock
 
-from app.models.settlement import Settlement
-from app.models.trip import Trip
-from tests.support import PASSWORD, ApiTestEnvironment, accept, token_of
-from tests.test_api import GroupSetupMixin
+from app.models.group import Group
+from tests.support import PASSWORD, ApiTestEnvironment, GroupSetupMixin, accept, token_of
 
 IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
 FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
@@ -37,11 +35,11 @@ class MetaAndRegistrationTests(unittest.TestCase):
         self.assertEqual(set(meta["limits"].values()), {None})
 
     def test_meta_shows_operator_links_and_limits(self):
-        env = {"IMPRINT_URL": "https://example.org/imprint", "MAX_CARS_PER_GROUP": "3"}
+        env = {"IMPRINT_URL": "https://example.org/imprint", "MAX_MEMBERS_PER_GROUP": "3"}
         with mock.patch.dict("os.environ", env):
             meta = self.env.client(None).get("/v1/meta").json()
         self.assertEqual(meta["links"]["imprint_url"], "https://example.org/imprint")
-        self.assertEqual(meta["limits"]["cars_per_group"], 3)
+        self.assertEqual(meta["limits"]["members_per_group"], 3)
 
     def test_registration_closed_by_default(self):
         self.env.create_user("alex", role="admin")
@@ -125,7 +123,7 @@ class AccountTests(unittest.TestCase):
         data = self.phone.get("/v1/account/export.json")
         self.assertIn("attachment", data.headers["Content-Disposition"])
         body = data.json()
-        self.assertEqual(body["format"], "fahrma-account/1")
+        self.assertEqual(body["format"], "kochma-account/1")
         self.assertEqual(body["account"]["username"], "alex")
         self.assertNotIn("password_hash", json.dumps(body))
         self.assertEqual([g["id"] for g in body["groups"]], [gid])
@@ -224,16 +222,6 @@ class GroupInvitationTests(GroupSetupMixin, unittest.TestCase):
 
 
 class DeletionTests(GroupSetupMixin, unittest.TestCase):
-    def setUp(self):
-        super().setUp()
-        self.trip(self.alex, 10000, 10100, [(self.alex_id, 1)], day="2026-11-02")
-        self.trip(self.sam, 10100, 10300, [(self.sam_id, 1)], day="2026-11-03")
-        self.fuel(self.sam, 3000, self.sam_id, day="2026-11-04")
-        settled = self.alex.post(f"{self.base}/settlements", json={"period_end": "2026-11-20"})
-        self.assertEqual(settled.status_code, 201, settled.text)
-        self.settlement_id = settled.json()["id"]
-        self.trip(self.sam, 10300, 10400, [(self.sam_id, 1)], day="2026-11-21")
-
     def delete_sam(self):
         response = self.sam.request("DELETE", "/v1/account", json={"password": PASSWORD})
         self.assertEqual(response.status_code, 204, response.text)
@@ -242,26 +230,9 @@ class DeletionTests(GroupSetupMixin, unittest.TestCase):
         response = self.sam.request("DELETE", "/v1/account", json={"password": "wrong-password"})
         self.assertEqual(code(response, 403), "wrong_password")
 
-    def test_balances_stay_and_name_disappears(self):
-        balance = self.alex.get(f"{self.base}/balance").json()
-        settlement = self.alex.get(f"{self.base}/settlements/{self.settlement_id}").json()
+    def test_member_stays_and_name_disappears(self):
         self.delete_sam()
         anonymous = f"Person {self.sam_id}"
-        after = self.alex.get(f"{self.base}/balance").json()
-        self.assertEqual(
-            [(m["user_id"], m["balance_cents"]) for m in after["members"]],
-            [(m["user_id"], m["balance_cents"]) for m in balance["members"]],
-        )
-        frozen = self.alex.get(f"{self.base}/settlements/{self.settlement_id}").json()
-        self.assertEqual(frozen["transfers"], settlement["transfers"])
-        names = {m["user_id"]: m["display_name"] for m in frozen["result"]["members"]}
-        self.assertEqual(names[self.sam_id], anonymous)
-        db = self.env.SessionLocal()
-        try:
-            snapshot = db.get(Settlement, self.settlement_id).snapshot_json
-            self.assertNotIn("Sam", snapshot)
-        finally:
-            db.close()
         member = next(m for m in self.alex.get(self.base).json()["members"] if m["user_id"] == self.sam_id)
         self.assertEqual((member["display_name"], member["active"], member["deleted"]), (anonymous, False, True))
         self.assertNotIn("sam", member["username"])
@@ -280,7 +251,7 @@ class DeletionTests(GroupSetupMixin, unittest.TestCase):
         self.alex.patch(f"/v1/admin/users/{self.sam_id}", json={"role": "admin"})
         preview = self.alex.get("/v1/account/deletion-preview").json()
         self.assertEqual(preview["groups_deleted"], [])
-        self.assertEqual(preview["admin_handover"], [{"group_id": self.gid, "group_name": "Test group",
+        self.assertEqual(preview["admin_handover"], [{"group_id": self.gid, "group_name": "Test household",
                                                       "new_admin_name": "Sam"}])  # fmt: skip
         response = self.alex.request("DELETE", "/v1/account", json={"password": PASSWORD})
         self.assertEqual(response.status_code, 204, response.text)
@@ -294,15 +265,11 @@ class DeletionTests(GroupSetupMixin, unittest.TestCase):
         solo = self.sam.post("/v1/groups", json={"name": "Solo"}).json()["id"]
         preview = self.sam.get("/v1/account/deletion-preview").json()
         self.assertEqual(preview["groups_deleted"], [{"id": solo, "name": "Solo"}])
-        self.assertEqual(preview["groups_kept"], [{"id": self.gid, "name": "Test group"}])
+        self.assertEqual(preview["groups_kept"], [{"id": self.gid, "name": "Test household"}])
         self.delete_sam()
-        self.env.create_user("kim", role="admin")
-        db = self.env.SessionLocal()
-        try:
-            self.assertEqual(db.query(Trip).filter(Trip.group_id == self.gid).count(), 3)
-        finally:
-            db.close()
-        self.assertEqual(self.alex.get(f"/v1/groups/{solo}").status_code, 404)
+        with self.env.SessionLocal() as db:
+            self.assertIsNone(db.get(Group, solo))
+            self.assertIsNotNone(db.get(Group, self.gid))
 
     def test_admin_deletes_account(self):
         self.assertEqual(self.alex.delete(f"/v1/admin/users/{self.sam_id}").status_code, 204)
@@ -310,50 +277,19 @@ class DeletionTests(GroupSetupMixin, unittest.TestCase):
         self.assertNotIn(self.sam_id, [u["id"] for u in self.alex.get("/v1/admin/users").json()])
 
 
-class GroupDeleteAndExportTests(GroupSetupMixin, unittest.TestCase):
-    def test_export(self):
-        self.trip(self.alex, 10000, 10100, [(self.alex_id, 1), (self.sam_id, 1)])
-        response = self.sam.get(f"{self.base}/export.json")
-        self.assertIn("attachment", response.headers["Content-Disposition"])
-        data = response.json()
-        self.assertEqual(data["format"], "fahrma-group/1")
-        self.assertEqual(data["group"]["name"], "Test group")
-        self.assertEqual(len(data["trips"]), 1)
-        self.assertEqual(len(data["trip_shares"]), 2)
-        self.assertEqual({m["display_name"] for m in data["members"]}, {"Alex", "Sam"})
-        self.assertNotIn("password", json.dumps(data))
-
+class GroupDeleteTests(GroupSetupMixin, unittest.TestCase):
     def test_delete_group(self):
-        self.trip(self.alex, 10000, 10100, [(self.alex_id, 1)])
-        self.fuel(self.alex, 1000, self.alex_id)
-        self.alex.post(f"{self.base}/settlements", json={"period_end": "2026-11-20"})
-        self.assertEqual(code(self.sam.request("DELETE", self.base, json={"name": "Test group"}), 403), "admin_only")
+        name = {"name": "Test household"}
+        self.assertEqual(code(self.sam.request("DELETE", self.base, json=name), 403), "admin_only")
         self.assertEqual(
             code(self.alex.request("DELETE", self.base, json={"name": "Wrong"}), 422), "group_name_mismatch"
         )
-        self.assertEqual(self.alex.request("DELETE", self.base, json={"name": "Test group"}).status_code, 204)
+        self.assertEqual(self.alex.request("DELETE", self.base, json=name).status_code, 204)
         self.assertEqual(self.alex.get(self.base).status_code, 404)
-        db = self.env.SessionLocal()
-        try:
-            self.assertEqual(db.query(Trip).count(), 0)
-        finally:
-            db.close()
+        self.assertEqual(self.sam.get("/v1/auth/me").json()["groups"], [])
 
 
 class LimitTests(GroupSetupMixin, unittest.TestCase):
-    def test_cars_per_group(self):
-        with mock.patch.dict("os.environ", {"MAX_CARS_PER_GROUP": "1"}):
-            second = self.alex.post(f"{self.base}/cars", json={"name": "Second", "start_odometer_km": 0})
-            detail = second.json()["detail"]
-            self.assertEqual((second.status_code, detail["code"]), (409, "limit_reached"))
-            self.assertEqual(detail["params"], {"limit": "cars_per_group", "max": 1})
-            self.alex.put(
-                f"{self.base}/cars/{self.car_id}",
-                json={"name": "Test car", "start_odometer_km": 10000, "archived": True},
-            )
-            third = self.alex.post(f"{self.base}/cars", json={"name": "Second", "start_odometer_km": 0})
-            self.assertEqual(third.status_code, 201)
-
     def test_members_per_group(self):
         invite = self.alex.post(f"{self.base}/invites").json()
         with mock.patch.dict("os.environ", {"MAX_MEMBERS_PER_GROUP": "2"}):

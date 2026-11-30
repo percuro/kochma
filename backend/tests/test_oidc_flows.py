@@ -5,7 +5,6 @@ from datetime import timedelta
 from unittest import mock
 
 from app.config import ConfigError, get_oidc_settings, validate
-from app.models.group import Membership
 from app.models.invitation import PURPOSE_VERIFY_EMAIL, Invitation
 from app.models.oidc_state import OidcLoginState
 from app.models.user import NO_PASSWORD, OidcIdentity, User, UserSession
@@ -13,7 +12,6 @@ from app.services import oidc_service, setup_service
 from app.services.auth_service import utcnow
 from app.services.invitation_service import new_token
 from app.services.oidc_client import OidcClient
-from app.services.placeholders import new_placeholder
 from tests.oidc_fake import CLIENT_ID, CLIENT_SECRET, ISSUER, FakeProvider
 from tests.support import PASSWORD, TEST_ORIGIN, ApiTestEnvironment, accept, token_of
 
@@ -148,7 +146,7 @@ class OidcLoginTest(OidcTestCase):
     def test_state_cookie_flags(self):
         response = self.guest().post("/v1/auth/oidc/start", json={"purpose": "login"})
         cookie = response.headers["set-cookie"]
-        self.assertIn("fahrma_oidc=", cookie)
+        self.assertIn("kochma_oidc=", cookie)
         self.assertIn("HttpOnly", cookie)
         self.assertIn("Path=/v1/auth/oidc", cookie)
         self.assertIn("SameSite=lax", cookie)
@@ -231,7 +229,7 @@ class OidcInvitationTest(OidcTestCase):
         super().setUp()
         self.env.create_user("alex", display_name="Alex", role="admin")
         self.alex = self.env.client("alex")
-        self.gid = self.alex.post("/v1/groups", json={"name": "Test group"}).json()["id"]
+        self.gid = self.alex.post("/v1/groups", json={"name": "Test household"}).json()["id"]
 
     def group_link(self, **body):
         return self.alex.post(f"/v1/groups/{self.gid}/invites", json=body or None).json()["url"]
@@ -275,23 +273,6 @@ class OidcInvitationTest(OidcTestCase):
         self.assertEqual(self.finish(guest, start, "sub-anna"), "/login#error=oidc_already_linked")
         response = accept(self.guest(), url, username="ben", password=PASSWORD)
         self.assertEqual(response.status_code, 200, response.text)
-
-    def test_personal_link_takes_over_the_placeholder(self):
-        db = self.env.SessionLocal()
-        try:
-            placeholder = new_placeholder(db, "Sam")
-            db.add(Membership(group_id=self.gid, user_id=placeholder.id))
-            db.commit()
-            placeholder_id = placeholder.id
-        finally:
-            db.close()
-        url = self.alex.post(f"/v1/groups/{self.gid}/members/{placeholder_id}/invite").json()["url"]
-        guest = self.guest()
-        start = self.start(guest, "/v1/invites/oidc", token=token_of(url), username="samuel")
-        self.assertEqual(self.finish(guest, start, "sub-ben"), f"/g/{self.gid}")
-        me = guest.get("/v1/auth/me").json()
-        self.assertEqual((me["id"], me["username"], me["display_name"]), (placeholder_id, "samuel", "Sam"))
-        self.assertFalse(me["has_password"])
 
     def test_instance_invitation(self):
         url = self.alex.post("/v1/admin/invitations", json={"role": "user"}).json()["url"]

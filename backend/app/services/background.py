@@ -1,4 +1,4 @@
-"""Blocking work of the background loops (reminders, inactive accounts, receipt cleanup), run in a thread.
+"""Blocking work of the background loops (reminders, inactive accounts), run in a thread.
 
 Cancelling a task does not stop a thread, so on shutdown the loops wait for a run that is
 still busy (at most SHUTDOWN_GRACE_SECONDS) instead of leaving it behind half done.
