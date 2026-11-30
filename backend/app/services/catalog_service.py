@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import AppError
 from app.models.group import Group
+from app.models.plan import MealSlot
 from app.models.product import Aisle, Location, Product, Unit
 from app.models.recipe import Ingredient
 from app.models.shopping import ShoppingItem
@@ -41,6 +42,10 @@ def seed(db: Session, group: Group) -> None:
     db.add_all(
         Location(group_id=group.id, name=name, position=position, frozen=frozen)
         for position, (name, frozen) in enumerate(unit_catalog.LOCATIONS[language])
+    )
+    db.add_all(
+        MealSlot(group_id=group.id, name=name, position=position)
+        for position, name in enumerate(unit_catalog.MEAL_SLOTS[language])
     )
 
 
@@ -215,7 +220,11 @@ def product_read(product: Product, recipes: int = 0) -> dict:
 
 def list_products(ctx: GroupContext) -> list[dict]:
     uses = _uses(ctx)
-    products = ctx.db.scalars(select(Product).where(Product.group_id == ctx.group.id).order_by(Product.name_key))
+    products = ctx.db.scalars(
+        select(Product)
+        .where(Product.group_id == ctx.group.id, Product.leftover_recipe_id.is_(None))
+        .order_by(Product.name_key)
+    )
     return [product_read(product, uses.get(product.id, 0)) for product in products]
 
 

@@ -3,10 +3,11 @@
 from sqlalchemy import select
 
 from app import __version__
+from app.models.plan import PlanEntry
 from app.models.product import Product, Unit
 from app.models.recipe import CookLog
 from app.models.stock import StockEntry, StockLog
-from app.services import recipe_service, shopping_service, stock_service
+from app.services import plan_service, recipe_service, shopping_service, stock_service
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
 from app.services.catalog_service import list_aisles, product_read, unit_read
@@ -84,5 +85,24 @@ def household(ctx: GroupContext) -> dict:
                 for row in ctx.db.scalars(select(CookLog).where(CookLog.group_id == gid).order_by(CookLog.id))
             ],
             "shopping_list": shopping_service.list_items(ctx)["items"],
+            "meal_slots": [plan_service.slot_read(slot) for slot in plan_service.list_slots(ctx)],
+            "meal_plan": [
+                {
+                    "day": entry.day,
+                    "slot_id": entry.slot_id,
+                    "position": entry.position,
+                    "kind": entry.kind,
+                    "recipe_id": entry.recipe_id,
+                    "title": entry.title,
+                    "product_id": entry.product_id,
+                    "servings": entry.servings,
+                    "note": entry.note,
+                    "done_at": entry.done_at,
+                    "shopped_at": entry.shopped_at,
+                }
+                for entry in ctx.db.scalars(
+                    select(PlanEntry).where(PlanEntry.group_id == gid).order_by(PlanEntry.day, PlanEntry.id)
+                )
+            ],
         }
     )

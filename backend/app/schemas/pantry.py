@@ -66,6 +66,8 @@ class PantryProduct(BaseModel):
     product: ProductRef
     tracked: bool | None
     presence_only: bool
+    # Leftovers of a recipe, counted in portions
+    leftovers: bool = False
     # None: counted in pieces
     unit: UnitRead | None
     # None for a product that is only there or not

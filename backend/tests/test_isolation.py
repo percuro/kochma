@@ -50,6 +50,11 @@ ROUTES = {
     ("DELETE", "/v1/groups/{group_id}/locations/{location_id}"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/shopping/{item_id}"): (404, {"checked": True}),
     ("DELETE", "/v1/groups/{group_id}/shopping/{item_id}"): (404, None),
+    ("PATCH", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, {"servings": 9}),
+    ("DELETE", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, None),
+    ("POST", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}/done"): (404, None),
+    ("PATCH", "/v1/groups/{group_id}/meal-slots/{slot_id}"): (404, {"name": "taken over"}),
+    ("DELETE", "/v1/groups/{group_id}/meal-slots/{slot_id}"): (404, None),
     ("DELETE", "/v1/account/sessions/{session_id}"): (404, None),
     # Admin routes act on other accounts by design: a normal account gets 403
     ("PATCH", "/v1/admin/users/{user_id}"): (403, {"is_active": False}),
@@ -90,6 +95,14 @@ GROUP_ROUTES = [
     ("GET", "/locations", None),
     ("POST", "/locations", {"name": "x"}),
     ("PUT", "/locations/order", {"ids": []}),
+    ("GET", "/plan", None),
+    ("POST", "/plan/entries", {"day": "2026-11-24", "kind": "note", "note": "x"}),
+    ("GET", "/plan/suggestions", None),
+    ("POST", "/plan/shopping/preview", {"start": "2026-11-23", "end": "2026-11-29"}),
+    ("POST", "/plan/shopping", {"lines": []}),
+    ("GET", "/meal-slots", None),
+    ("POST", "/meal-slots", {"name": "x"}),
+    ("PUT", "/meal-slots/order", {"ids": []}),
 ]
 
 
@@ -134,6 +147,12 @@ class IsolationTest(unittest.TestCase):
             json={"units": [{"unit_id": pack["id"], "amount": "1000"}]},
         )
         stock = self.bert.get(f"{self.base}/pantry/products/{flour['product_id']}").json()
+        # The meal plan: an entry in one of the meals
+        slot = self.bert.get(f"{self.base}/meal-slots").json()[0]
+        planned = self.bert.post(
+            f"{self.base}/plan/entries",
+            json={"day": "2026-11-25", "slot_id": slot["id"], "kind": "recipe", "recipe_id": recipe["id"]},
+        ).json()
         self.bert_ids = {
             "group_id": gid,
             "user_id": carl_id,
@@ -146,6 +165,8 @@ class IsolationTest(unittest.TestCase):
             "entry_id": stock["entries"][0]["id"],
             "batch": flour["batch"],
             "location_id": self.bert.get(f"{self.base}/locations").json()[0]["id"],
+            "plan_entry_id": planned["id"],
+            "slot_id": slot["id"],
             "session_id": self.bert.get("/v1/account/sessions").json()[0]["id"],
             "invitation_id": self.anna.post("/v1/admin/invitations", json={}).json()["id"],
         }
@@ -157,7 +178,18 @@ class IsolationTest(unittest.TestCase):
         self.env.close()
 
     def snapshot(self) -> dict:
-        paths = ("", "/audit", "/units", "/aisles", "/products", "/recipes", "/shopping", "/export.json", "/pantry")
+        paths = (
+            "",
+            "/audit",
+            "/units",
+            "/aisles",
+            "/products",
+            "/recipes",
+            "/shopping",
+            "/export.json",
+            "/pantry",
+            "/plan",
+        )
         state = {path: self.bert.get(f"{self.base}{path}").json() for path in paths}
         state["/export.json"].pop("exported_at")
         return state

@@ -142,6 +142,18 @@ AISLES = {
 }
 
 # Where a new household keeps things: (name, is a freezer)
+# What the leftovers of a recipe are called in the pantry
+LEFTOVERS = {
+    "de": "Reste: {title}",
+    "en": "Leftovers: {title}",
+}
+
+# The meals a new household plans
+MEAL_SLOTS = {
+    "de": ("Mittagessen", "Abendessen"),
+    "en": ("Lunch", "Dinner"),
+}
+
 LOCATIONS = {
     "de": (("Kühlschrank", False), ("Tiefkühler", True), ("Speis", False)),
     "en": (("Fridge", False), ("Freezer", True), ("Cupboard", False)),

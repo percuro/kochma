@@ -155,7 +155,8 @@ def mark_cooked(
     the pantry as one batch."""
     data = data or Cooked()
     used = [stock_service.Used(**fields_of(item)) for item in data.used]
-    return recipe_service.mark_cooked(ctx, recipe_id, today, data.servings, used, key)
+    leftovers = stock_service.Leftovers(**fields_of(data.leftovers)) if data.leftovers else None
+    return recipe_service.mark_cooked(ctx, recipe_id, today, data.servings, used, key, leftovers, data.plan_entry_id)
 
 
 @router.get("/recipes/{recipe_id}/consumption", response_model=list[Suggestion])

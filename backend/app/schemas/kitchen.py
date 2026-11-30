@@ -303,10 +303,23 @@ class UsedFromPantry(BaseModel):
     per_unit: Amount | None = None
 
 
+class LeftoversWrite(BaseModel):
+    """What was left over goes into the pantry, counted in portions."""
+
+    servings: int = Field(ge=1, le=999)
+    # Left out: today plus how long the household's leftovers keep (3 days at first)
+    best_before: date | None = None
+    # Left out: where the recipe's leftovers were kept before, else the first place that is not a freezer
+    location_id: int | None = None
+
+
 class Cooked(BaseModel):
     servings: int | None = Field(default=None, ge=1, le=999)
     # What it took from the pantry, as confirmed by the person
     used: list[UsedFromPantry] = Field(default_factory=list, max_length=200)
+    leftovers: LeftoversWrite | None = None
+    # Cooked for this entry of the meal plan: the entry is done
+    plan_entry_id: int | None = None
 
 
 class Short(BaseModel):

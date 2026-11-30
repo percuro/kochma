@@ -11,6 +11,7 @@ from app.models.ai_usage import AiUsage
 from app.models.audit import AuditEntry
 from app.models.group import ROLE_ADMIN, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
+from app.models.plan import MealSlot, PlanEntry
 from app.models.product import Aisle, Location, Product, ProductUnit, Unit
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeTag, Step
 from app.models.shopping import ShoppingItem
@@ -155,6 +156,8 @@ def delete_group_data(db: Session, group_id: int) -> None:
     """
     member_ids = list(db.scalars(select(Membership.user_id).where(Membership.group_id == group_id)))
     kitchen = (
+        PlanEntry,
+        MealSlot,
         AiUsage,
         StockLog,
         StockEntry,

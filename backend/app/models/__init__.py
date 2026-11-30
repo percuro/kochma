@@ -4,6 +4,7 @@ from app.models.group import Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
 from app.models.invitation import Invitation
 from app.models.oidc_state import OidcLoginState
+from app.models.plan import MealSlot, PlanEntry
 from app.models.product import Aisle, Location, Product, ProductUnit, Unit
 from app.models.push import InstanceKey, PushSubscription, SentNotification
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeTag, Step
@@ -24,9 +25,11 @@ __all__ = [
     "Invitation",
     "Invite",
     "Location",
+    "MealSlot",
     "Membership",
     "OidcIdentity",
     "OidcLoginState",
+    "PlanEntry",
     "Product",
     "ProductUnit",
     "PushSubscription",

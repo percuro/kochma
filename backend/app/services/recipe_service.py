@@ -171,6 +171,7 @@ def update_recipe(ctx: GroupContext, recipe_id: int, data: RecipeWrite) -> dict:
     recipe.ingredients, recipe.steps, recipe.tags = [], [], []
     ctx.db.flush()
     _fill(ctx, recipe, data)
+    stock_service.rename_leftovers(ctx, recipe)
     recipe.version += 1
     recipe.updated_at = utcnow()
     record(ctx, "recipe", recipe.id, "update", {"title": recipe.title})
@@ -193,15 +194,24 @@ def mark_cooked(
     servings: int | None,
     used: list[stock_service.Used] | None = None,
     key: str | None = None,
+    leftovers: stock_service.Leftovers | None = None,
+    plan_entry_id: int | None = None,
 ) -> dict:
-    """Note that the recipe was cooked; ``used`` is what it took from the pantry, booked as one batch."""
+    """Note that the recipe was cooked; ``used`` is what it took from the pantry and ``leftovers`` what
+    went back into it, booked as one batch. ``plan_entry_id``: the entry of the meal plan it was cooked for."""
     recipe = get_recipe(ctx, recipe_id)
     if idempotency.previous(ctx, key, "cooked") is not None:
         return {**recipe_read(ctx, recipe), "batch": None, "short": []}
+    from app.services import plan_service
+
+    # Cooked on a device without a connection, the entry may have been removed in the meantime: cooked all the same
+    entry = plan_service.find_entry(ctx, plan_entry_id) if plan_entry_id is not None else None
     log = CookLog(group_id=ctx.group.id, recipe_id=recipe.id, user_id=ctx.user.id, cooked_on=today, servings=servings)
     ctx.db.add(log)
-    booked = stock_service.cooked(ctx, recipe, used or [])
+    booked = stock_service.cooked(ctx, recipe, used or [], leftovers, today)
     ctx.db.flush()
+    if entry is not None:
+        plan_service.cooked(entry, log)
     idempotency.commit(ctx, key, "cooked", log.id)
     return {**recipe_read(ctx, recipe), **booked}
 

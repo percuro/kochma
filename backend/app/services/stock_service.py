@@ -26,7 +26,7 @@ from app.models.recipe import Recipe
 from app.models.shopping import ShoppingItem
 from app.models.stock import CONSUME, CORRECT, MOVE, OPEN, PURCHASE, SPOILED, StockEntry, StockLog
 from app.models.user import User
-from app.services import idempotency, shopping_service, units
+from app.services import idempotency, shopping_service, unit_catalog, units
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
 from app.services.catalog_service import Kitchen, get_product, unit_read
@@ -115,6 +115,8 @@ def product_stock_read(holding: Holding) -> dict:
         "product": {"id": product.id, "name": product.name},
         "tracked": product.tracked,
         "presence_only": product.presence_only,
+        # Leftovers of a recipe, counted in portions
+        "leftovers": product.leftover_recipe_id is not None,
         "unit": unit_read(product.stock_unit),
         "total": None if product.presence_only else total,
         "present": holding.present,
@@ -138,32 +140,42 @@ def _low(product: Product, holding: Holding) -> bool:
 
 
 def _shown(holding: Holding) -> bool:
-    """On the pantry page: what is there, and what is counted but used up."""
+    """On the pantry page: what is there, and what is counted but used up (leftovers only while there)."""
+    if holding.product.leftover_recipe_id is not None:
+        return bool(holding.entries)
     return bool(holding.entries) or holding.product.tracked is True
 
 
-def pantry(ctx: GroupContext, today: date) -> dict:
-    found = holdings(ctx)
-    shown = sorted((h for h in found.values() if _shown(h)), key=lambda h: h.product.name_key)
+def expiring(found: Iterable[Holding], today: date) -> list[dict]:
+    """Entries that run out within SOON_DAYS or are past their date, the earliest first."""
     soon_until = today + timedelta(days=SOON_DAYS)
-    soon = sorted(
+    return sorted(
         (
             {
                 "product_id": entry.product_id,
                 "name": holding.product.name,
                 "entry_id": entry.id,
                 "best_before": entry.best_before,
+                "amount": entry.amount,
+                "unit": unit_read(holding.product.stock_unit),
+                "location_id": entry.location_id,
+                "leftovers": holding.product.leftover_recipe_id is not None,
             }
-            for holding in shown
+            for holding in found
             for entry in holding.entries
             if entry.best_before is not None and entry.best_before <= soon_until
         ),
         key=lambda item: (item["best_before"], item["name"]),
     )
+
+
+def pantry(ctx: GroupContext, today: date) -> dict:
+    found = holdings(ctx)
+    shown = sorted((h for h in found.values() if _shown(h)), key=lambda h: h.product.name_key)
     return {
         "locations": [location_read(location) for location in list_locations(ctx)],
         "products": [product_stock_read(holding) for holding in shown],
-        "soon": soon,
+        "soon": expiring(shown, today),
     }
 
 
@@ -727,6 +739,35 @@ def to_put_away(ctx: GroupContext) -> list[int]:
     return [row[0] for row in rows]
 
 
+@dataclass
+class IngredientState:
+    # The ingredient's amount for the portions asked for, in its own unit
+    amount: Fraction | None
+    # The same in the product's stock unit; None where it cannot be told
+    needed: Fraction | None
+    # enough / short / missing, or unknown when the unit cannot be converted
+    state: str
+
+
+def ingredient_state(holding: Holding, ingredient, factor: Fraction) -> IngredientState:
+    """Whether the pantry has enough of one ingredient, scaled by ``factor`` (portions wanted / the recipe's)."""
+    product = holding.product
+    amount = None if ingredient.amount is None else limited(ingredient.amount * factor)
+    needed = None
+    if amount is not None and not product.presence_only:
+        needed = units.in_stock_unit(product, amount, ingredient.unit)
+        needed = None if needed is None else limited(needed)
+    if product.presence_only or amount is None or not holding.present:
+        state = "enough" if holding.present else "missing"
+    elif needed is None:
+        state = "unknown"
+    elif holding.total >= needed:
+        state = "enough"
+    else:
+        state = "short" if holding.total > 0 else "missing"
+    return IngredientState(amount, needed, state)
+
+
 def suggest_consumption(ctx: GroupContext, recipe: Recipe, servings: int) -> list[dict]:
     """What cooking ``recipe`` for ``servings`` takes from the pantry, per ingredient the pantry keeps."""
     factor = Fraction(servings, recipe.servings)
@@ -737,19 +778,8 @@ def suggest_consumption(ctx: GroupContext, recipe: Recipe, servings: int) -> lis
         if holding is None or holding.product.tracked is not True:
             continue
         product = holding.product
-        amount = None if ingredient.amount is None else limited(ingredient.amount * factor)
-        needed = None
-        if amount is not None and not product.presence_only:
-            needed = units.in_stock_unit(product, amount, ingredient.unit)
-            needed = None if needed is None else limited(needed)
-        if product.presence_only or amount is None:
-            state = "enough" if holding.present else "missing"
-        elif needed is None:
-            state = "unknown"
-        elif holding.total >= needed:
-            state = "enough"
-        else:
-            state = "short" if holding.total > 0 else "missing"
+        judged = ingredient_state(holding, ingredient, factor)
+        amount, needed, state = judged.amount, judged.needed, judged.state
         suggestions.append(
             {
                 "ingredient_id": ingredient.id,
@@ -777,13 +807,90 @@ class Used:
     per_unit: Fraction | None = None
 
 
-def cooked(ctx: GroupContext, recipe: Recipe, used: list[Used]) -> dict:
-    """Book what cooking took, as one batch that names the recipe. The caller commits."""
+@dataclass
+class Leftovers:
+    servings: int
+    best_before: date | None = None
+    location_id: int | None = None
+
+
+def cooked(
+    ctx: GroupContext, recipe: Recipe, used: list[Used], leftovers: Leftovers | None = None, today: date | None = None
+) -> dict:
+    """Book what cooking took, and what was left over, as one batch that names the recipe. The caller commits."""
     booking = Booking(ctx, recipe)
     for item in used:
         product = get_product(ctx, item.product_id)
         unit = _unit_for(ctx, product, item.unit_id, item.pieces)
         _use(ctx, booking, product, item.amount, unit, CONSUME, per_unit=item.per_unit)
+    if leftovers is not None and leftovers.servings > 0 and today is not None:
+        product = leftover_product(ctx, recipe)
+        portions = Fraction(leftovers.servings)
+        _stock(ctx, booking, product, portions, None, today, leftovers.location_id, leftovers.best_before)
+    if booking.batch is not None:
+        booking.finish()
+    return booking.result()
+
+
+# ---------- Leftovers ----------
+
+# How long leftovers keep when the household has not said otherwise
+LEFTOVER_DAYS = 3
+
+
+def _leftover_name(ctx: GroupContext, recipe: Recipe) -> str:
+    language = ctx.group.language if ctx.group.language in unit_catalog.LEFTOVERS else "en"
+    return clean(unit_catalog.LEFTOVERS[language].format(title=recipe.title))[:120]
+
+
+# Starts the name key of leftovers: a control character no typed name can have
+LEFTOVER_MARK = "\x1f"
+
+
+def leftover_key(recipe_id: int) -> str:
+    """The name key of a recipe's leftovers: never found for a typed line, never in its way."""
+    return f"{LEFTOVER_MARK}leftovers {recipe_id}"
+
+
+def leftover_product(ctx: GroupContext, recipe: Recipe) -> Product:
+    """The product that holds the recipe's leftovers, counted in portions; made on first use."""
+    product = ctx.db.scalar(
+        select(Product).where(Product.group_id == ctx.group.id, Product.leftover_recipe_id == recipe.id)
+    )
+    if product is None:
+        place = next((location for location in list_locations(ctx) if not location.frozen), None)
+        product = Product(
+            group_id=ctx.group.id,
+            name=_leftover_name(ctx, recipe),
+            name_key=leftover_key(recipe.id),
+            leftover_recipe_id=recipe.id,
+            tracked=True,
+            shelf_days=LEFTOVER_DAYS,
+            location=place,
+        )
+        ctx.db.add(product)
+        ctx.db.flush()
+    else:
+        product.name = _leftover_name(ctx, recipe)
+    return product
+
+
+def rename_leftovers(ctx: GroupContext, recipe: Recipe) -> None:
+    """After a recipe got a new title, its leftovers are called after it."""
+    product = ctx.db.scalar(
+        select(Product).where(Product.group_id == ctx.group.id, Product.leftover_recipe_id == recipe.id)
+    )
+    if product is not None:
+        product.name = _leftover_name(ctx, recipe)
+
+
+def eat_leftovers(ctx: GroupContext, product: Product, servings: int | None) -> dict:
+    """Leftovers were eaten: take ``servings`` portions (None: all), as their own batch. The caller commits."""
+    booking = Booking(ctx)
+    wanted = None if servings is None else Fraction(servings)
+    missing = _take(ctx, booking, product, wanted, _fifo(_entries(ctx, [product.id])), CONSUME)
+    if missing > 0:
+        booking.short.append({"product_id": product.id, "name": product.name, "amount": missing, "unit": None})
     if booking.batch is not None:
         booking.finish()
     return booking.result()

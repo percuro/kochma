@@ -1,0 +1,126 @@
+"""The meal plan of a household: meals, the week, "what can I cook?", shopping for the plan."""
+
+from datetime import date
+
+from fastapi import APIRouter, Depends, Query, Response, status
+
+from app.api.dependencies.clock import get_group_today
+from app.api.dependencies.group import require_member
+from app.schemas.kitchen import fields_of
+from app.schemas.plan import (
+    DoneWrite,
+    EntryDone,
+    EntryRead,
+    EntryUpdate,
+    EntryWrite,
+    PlanShoppingAdded,
+    PlanToShopping,
+    ShoppingPreview,
+    ShoppingRange,
+    SlotOrder,
+    SlotRead,
+    SlotWrite,
+    SuggestionRead,
+    Week,
+)
+from app.services import plan_service
+from app.services.access import GroupContext
+from app.services.idempotency import idempotency_key
+
+router = APIRouter()
+
+
+@router.get("/plan", response_model=Week)
+def read_week(
+    week: date | None = Query(default=None, description="Any day of the week; left out, this week"),
+    ctx: GroupContext = Depends(require_member),
+    today: date = Depends(get_group_today),
+):
+    return plan_service.week(ctx, week or today, today)
+
+
+@router.post("/plan/entries", response_model=EntryRead, status_code=status.HTTP_201_CREATED)
+def create_entry(
+    data: EntryWrite,
+    response: Response,
+    ctx: GroupContext = Depends(require_member),
+    key: str | None = Depends(idempotency_key),
+):
+    entry, replayed = plan_service.create_entry(ctx, fields_of(data), key)
+    if replayed:
+        response.headers["Idempotent-Replayed"] = "true"
+    return entry
+
+
+@router.patch("/plan/entries/{plan_entry_id}", response_model=EntryRead)
+def update_entry(plan_entry_id: int, data: EntryUpdate, ctx: GroupContext = Depends(require_member)):
+    return plan_service.update_entry(ctx, plan_entry_id, fields_of(data, sent_only=True))
+
+
+@router.delete("/plan/entries/{plan_entry_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_entry(plan_entry_id: int, ctx: GroupContext = Depends(require_member)):
+    plan_service.delete_entry(ctx, plan_entry_id)
+
+
+@router.post("/plan/entries/{plan_entry_id}/done", response_model=EntryDone)
+def mark_done(plan_entry_id: int, data: DoneWrite | None = None, ctx: GroupContext = Depends(require_member)):
+    """Eaten (or not after all). Leftovers marked eaten are taken out of the pantry; ``batch`` undoes that."""
+    return plan_service.done(ctx, plan_entry_id, (data or DoneWrite()).done)
+
+
+@router.get("/plan/suggestions", response_model=list[SuggestionRead])
+def suggestions(
+    servings: int | None = Query(default=None, ge=1, le=999),
+    ctx: GroupContext = Depends(require_member),
+    today: date = Depends(get_group_today),
+):
+    """ "What can I cook?": every recipe, the ones the pantry covers best first."""
+    return plan_service.suggestions(ctx, servings, today)
+
+
+@router.post("/plan/shopping/preview", response_model=ShoppingPreview)
+def shopping_preview(data: ShoppingRange, ctx: GroupContext = Depends(require_member)):
+    """What the plan of these days needs, minus what is there and what is on the list already. Saves nothing."""
+    return plan_service.shopping_preview(ctx, data.start, data.end, data.entry_ids)
+
+
+@router.post("/plan/shopping", response_model=PlanShoppingAdded)
+def to_shopping(
+    data: PlanToShopping,
+    response: Response,
+    ctx: GroupContext = Depends(require_member),
+    key: str | None = Depends(idempotency_key),
+):
+    result = plan_service.to_shopping(ctx, [fields_of(line) for line in data.lines], data.entry_ids, key)
+    if result.get("replayed"):
+        response.headers["Idempotent-Replayed"] = "true"
+    return result
+
+
+# ---------- Meals ----------
+
+
+@router.get("/meal-slots", response_model=list[SlotRead])
+def list_slots(ctx: GroupContext = Depends(require_member)):
+    return [plan_service.slot_read(slot) for slot in plan_service.list_slots(ctx)]
+
+
+@router.post("/meal-slots", response_model=SlotRead, status_code=status.HTTP_201_CREATED)
+def create_slot(data: SlotWrite, ctx: GroupContext = Depends(require_member)):
+    return plan_service.create_slot(ctx, data.name)
+
+
+@router.put("/meal-slots/order", response_model=list[SlotRead])
+def order_slots(data: SlotOrder, ctx: GroupContext = Depends(require_member)):
+    return plan_service.order_slots(ctx, data.ids)
+
+
+@router.patch("/meal-slots/{slot_id}", response_model=SlotRead)
+def rename_slot(slot_id: int, data: SlotWrite, ctx: GroupContext = Depends(require_member)):
+    return plan_service.rename_slot(ctx, slot_id, data.name)
+
+
+@router.delete("/meal-slots/{slot_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_slot(slot_id: int, ctx: GroupContext = Depends(require_member)):
+    """What was planned for that meal stays on its day, without a meal."""
+    plan_service.delete_slot(ctx, slot_id)

@@ -1,0 +1,602 @@
+"""The meal plan: what a household eats when, what it can cook with what is there, and what it
+has to buy for the plan.
+
+A week runs from Monday to Sunday. A day holds entries in the household's meals (lunch,
+dinner): a recipe for some portions, leftovers from the pantry, or a note ("eating out").
+
+The plan reads the pantry but books nothing by itself: cooking a planned recipe goes through
+the cooking mode (recipe_service.mark_cooked), eating leftovers takes them out of the pantry.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from fractions import Fraction
+
+from fastapi import status
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import selectinload
+
+from app.errors import AppError
+from app.models.plan import KIND_LEFTOVERS, KIND_NOTE, KIND_RECIPE, MealSlot, PlanEntry
+from app.models.product import Product, Unit
+from app.models.recipe import CookLog, Recipe
+from app.models.shopping import ShoppingItem
+from app.services import idempotency, recipe_service, shopping_service, stock_service, units
+from app.services.access import GroupContext
+from app.services.auth_service import utcnow
+from app.services.catalog_service import get_product, unit_read
+from app.services.ingredient_parser import clean
+from app.services.quantity import limited
+from app.services.stock_service import Holding
+
+WEEK = 7
+# How far ahead "goes well with" looks for planned meals that use what runs out soon
+AHEAD_DAYS = 7
+
+
+def monday(day: date) -> date:
+    return day - timedelta(days=day.weekday())
+
+
+# ---------- Meals ----------
+
+
+def slot_read(slot: MealSlot) -> dict:
+    return {"id": slot.id, "name": slot.name, "position": slot.position}
+
+
+def list_slots(ctx: GroupContext) -> list[MealSlot]:
+    return list(
+        ctx.db.scalars(
+            select(MealSlot).where(MealSlot.group_id == ctx.group.id).order_by(MealSlot.position, MealSlot.id)
+        )
+    )
+
+
+def get_slot(ctx: GroupContext, slot_id: int) -> MealSlot:
+    slot = ctx.db.scalar(select(MealSlot).where(MealSlot.id == slot_id, MealSlot.group_id == ctx.group.id))
+    if slot is None:
+        raise AppError(status.HTTP_404_NOT_FOUND, "slot_not_found", "Meal not found")
+    return slot
+
+
+def create_slot(ctx: GroupContext, name: str) -> dict:
+    last = ctx.db.scalar(select(func.max(MealSlot.position)).where(MealSlot.group_id == ctx.group.id))
+    slot = MealSlot(group_id=ctx.group.id, name=clean(name), position=(last if last is not None else -1) + 1)
+    ctx.db.add(slot)
+    ctx.db.commit()
+    return slot_read(slot)
+
+
+def rename_slot(ctx: GroupContext, slot_id: int, name: str) -> dict:
+    slot = get_slot(ctx, slot_id)
+    slot.name = clean(name)
+    ctx.db.commit()
+    return slot_read(slot)
+
+
+def delete_slot(ctx: GroupContext, slot_id: int) -> None:
+    """What was planned for that meal stays on its day, without a meal."""
+    slot = get_slot(ctx, slot_id)
+    ctx.db.execute(update(PlanEntry).where(PlanEntry.slot_id == slot.id).values(slot_id=None))
+    ctx.db.delete(slot)
+    ctx.db.commit()
+
+
+def order_slots(ctx: GroupContext, ids: list[int]) -> list[dict]:
+    slots = {slot.id: slot for slot in list_slots(ctx)}
+    if sorted(ids) != sorted(slots):
+        raise AppError(
+            status.HTTP_409_CONFLICT, "slots_changed", "The meals have changed in the meantime; load them again"
+        )
+    for position, slot_id in enumerate(ids):
+        slots[slot_id].position = position
+    ctx.db.commit()
+    return [slot_read(slot) for slot in list_slots(ctx)]
+
+
+# ---------- What the pantry covers ----------
+
+
+@dataclass
+class Cover:
+    """How far the pantry covers a recipe for some portions."""
+
+    # Ingredients of products the pantry keeps that are not there, or not enough
+    missing: int = 0
+    short: int = 0
+    # Ingredients the pantry cannot tell about: not decided whether kept, or a unit it cannot convert
+    unknown: int = 0
+    # Products that run out soon and that the recipe would use up
+    uses_soon: list[str] = field(default_factory=list)
+
+    def read(self) -> dict:
+        return {
+            "missing": self.missing,
+            "short": self.short,
+            "unknown": self.unknown,
+            "all_there": self.missing == 0 and self.short == 0 and self.unknown == 0,
+            "uses_soon": self.uses_soon,
+        }
+
+
+def cover(found: dict[int, Holding], recipe: Recipe, servings: int, soon: dict[int, str] | None = None) -> Cover:
+    """``soon``: product id -> name of what runs out soon (stock_service.expiring)."""
+    result = Cover()
+    factor = Fraction(servings, recipe.servings)
+    # Flour in the dough and in the topping: one product, judged by what all lines need together
+    needs: dict[int, list] = {}
+    for ingredient in recipe.ingredients:
+        needs.setdefault(ingredient.product_id, []).append(ingredient)
+    for product_id, ingredients in needs.items():
+        holding = found.get(product_id)
+        tracked = holding.product.tracked if holding is not None else None
+        if tracked is False:
+            # Water, ice cubes: never kept
+            continue
+        if holding is None or tracked is None:
+            result.unknown += 1
+            continue
+        states = [stock_service.ingredient_state(holding, ingredient, factor) for ingredient in ingredients]
+        if any(state.state == "unknown" for state in states):
+            result.unknown += 1
+        elif any(state.state == "missing" for state in states):
+            result.missing += 1
+        else:
+            needed = sum((state.needed or Fraction(0) for state in states), Fraction(0))
+            amounts = holding.product.presence_only or all(state.needed is None for state in states)
+            if any(state.state == "short" for state in states) or (not amounts and holding.total < needed):
+                result.short += 1
+        if soon and product_id in soon and soon[product_id] not in result.uses_soon:
+            result.uses_soon.append(soon[product_id])
+    return result
+
+
+def _soon(found: dict[int, Holding], today: date) -> dict[int, str]:
+    return {item["product_id"]: item["name"] for item in stock_service.expiring(found.values(), today)}
+
+
+def _recipes(ctx: GroupContext, ids: Iterable[int] | None = None) -> dict[int, Recipe]:
+    query = recipe_service._query(ctx)
+    if ids is not None:
+        query = query.where(Recipe.id.in_(list(ids)))
+    return {recipe.id: recipe for recipe in ctx.db.scalars(query)}
+
+
+def suggestions(ctx: GroupContext, servings: int | None, today: date) -> list[dict]:
+    """ "What can I cook?": every recipe with what the pantry lacks for it. Nothing missing comes
+    first; among equals, what uses up food that runs out soon, then what was not cooked for longest."""
+    found = stock_service.holdings(ctx)
+    soon = _soon(found, today)
+    cooked = recipe_service._cooked(ctx)
+    ranked = []
+    for recipe in _recipes(ctx).values():
+        judged = cover(found, recipe, servings or recipe.servings, soon)
+        summary = recipe_service._summary(recipe, cooked)
+        ranked.append(
+            (
+                (
+                    judged.missing + judged.short,
+                    -len(judged.uses_soon),
+                    judged.unknown,
+                    summary["last_cooked_on"] or date.min,
+                    recipe.title.casefold(),
+                ),
+                {"recipe": summary, "cover": judged.read()},
+            )
+        )
+    return [item for _, item in sorted(ranked, key=lambda pair: pair[0])]
+
+
+# ---------- Entries ----------
+
+
+def find_entry(ctx: GroupContext, entry_id: int) -> PlanEntry | None:
+    return ctx.db.scalar(select(PlanEntry).where(PlanEntry.id == entry_id, PlanEntry.group_id == ctx.group.id))
+
+
+def get_entry(ctx: GroupContext, entry_id: int) -> PlanEntry:
+    entry = find_entry(ctx, entry_id)
+    if entry is None:
+        raise AppError(status.HTTP_404_NOT_FOUND, "plan_entry_not_found", "This is no longer on the plan")
+    return entry
+
+
+def _leftover_product(ctx: GroupContext, product_id: int) -> Product:
+    product = get_product(ctx, product_id)
+    # A recipe that has been deleted leaves its leftovers without the link, but with their key
+    if product.leftover_recipe_id is None and not product.name_key.startswith(stock_service.LEFTOVER_MARK):
+        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_leftovers", "This product holds no leftovers")
+    return product
+
+
+def _title(entry: PlanEntry) -> str | None:
+    if entry.kind == KIND_RECIPE:
+        return entry.recipe.title if entry.recipe is not None else entry.title
+    if entry.kind == KIND_LEFTOVERS:
+        return entry.product.name if entry.product is not None else entry.title
+    return entry.note
+
+
+def entry_read(
+    entry: PlanEntry,
+    found: dict[int, Holding] | None = None,
+    recipes: dict[int, Recipe] | None = None,
+    cooked: dict | None = None,
+) -> dict:
+    """``found`` and ``recipes``: what the pantry has and the recipes with their ingredients, for the cover."""
+    recipe = (recipes or {}).get(entry.recipe_id) if entry.recipe_id is not None else None
+    judged = None
+    if entry.kind == KIND_RECIPE and recipe is not None and found is not None and entry.done_at is None:
+        judged = cover(found, recipe, entry.servings or recipe.servings).read()
+    leftovers = None
+    if entry.kind == KIND_LEFTOVERS and entry.product_id is not None and found is not None:
+        holding = found.get(entry.product_id)
+        entries = holding.entries if holding is not None else []
+        dates = [item.best_before for item in entries if item.best_before is not None]
+        leftovers = {"available": holding.total if holding else Fraction(0), "best_before": min(dates, default=None)}
+    return {
+        "id": entry.id,
+        "day": entry.day,
+        "slot_id": entry.slot_id,
+        "position": entry.position,
+        "kind": entry.kind,
+        "title": _title(entry),
+        "recipe": recipe_service._summary(recipe, cooked or {}) if recipe is not None else None,
+        "product_id": entry.product_id,
+        "servings": entry.servings,
+        "note": entry.note,
+        "done": entry.done_at is not None,
+        "shopped": entry.shopped_at is not None,
+        "cover": judged,
+        "leftovers": leftovers,
+        "version": entry.version,
+    }
+
+
+def _entries_between(ctx: GroupContext, start: date, end: date) -> list[PlanEntry]:
+    """Entries from ``start`` to ``end`` (both included), in the order of the day."""
+    return list(
+        ctx.db.scalars(
+            select(PlanEntry)
+            .outerjoin(MealSlot, MealSlot.id == PlanEntry.slot_id)
+            .where(PlanEntry.group_id == ctx.group.id, PlanEntry.day >= start, PlanEntry.day <= end)
+            .options(selectinload(PlanEntry.product), selectinload(PlanEntry.recipe))
+            .order_by(PlanEntry.day, MealSlot.position.is_(None), MealSlot.position, PlanEntry.position, PlanEntry.id)
+        )
+    )
+
+
+def _read_one(ctx: GroupContext, entry: PlanEntry) -> dict:
+    found = stock_service.holdings(ctx)
+    recipes = _recipes(ctx, [entry.recipe_id]) if entry.recipe_id is not None else {}
+    return entry_read(entry, found, recipes, recipe_service._cooked(ctx, entry.recipe_id))
+
+
+def week(ctx: GroupContext, start: date, today: date) -> dict:
+    start = monday(start)
+    entries = _entries_between(ctx, start, start + timedelta(days=WEEK - 1))
+    ahead = [
+        entry
+        for entry in _entries_between(ctx, today, today + timedelta(days=AHEAD_DAYS))
+        if entry.done_at is None and entry.kind != KIND_NOTE
+    ]
+    found = stock_service.holdings(ctx)
+    recipes = _recipes(ctx, {entry.recipe_id for entry in entries + ahead if entry.recipe_id is not None})
+    cooked = recipe_service._cooked(ctx)
+    uses: dict[int, set[int]] = {}
+    for recipe in recipes.values():
+        uses[recipe.id] = {ingredient.product_id for ingredient in recipe.ingredients}
+    expiring = []
+    for item in stock_service.expiring(found.values(), today):
+        planned = [
+            {"entry_id": entry.id, "day": entry.day, "title": _title(entry)}
+            for entry in ahead
+            if (entry.kind == KIND_LEFTOVERS and entry.product_id == item["product_id"])
+            or (entry.recipe_id is not None and item["product_id"] in uses.get(entry.recipe_id, set()))
+        ]
+        expiring.append({**item, "planned": planned})
+    return {
+        "start": start,
+        "today": today,
+        "slots": [slot_read(slot) for slot in list_slots(ctx)],
+        "entries": [entry_read(entry, found, recipes, cooked) for entry in entries],
+        "expiring": expiring,
+        "leftovers": _leftovers(found),
+    }
+
+
+def _leftovers(found: dict[int, Holding]) -> list[dict]:
+    """Leftovers in the pantry, to plan: the earliest date first."""
+    result = []
+    for holding in found.values():
+        if holding.product.leftover_recipe_id is None or not holding.entries:
+            continue
+        dates = [entry.best_before for entry in holding.entries if entry.best_before is not None]
+        result.append(
+            {
+                "product_id": holding.product.id,
+                "name": holding.product.name,
+                "recipe_id": holding.product.leftover_recipe_id,
+                "available": holding.total,
+                "best_before": min(dates, default=None),
+            }
+        )
+    return sorted(result, key=lambda item: (item["best_before"] or date.max, item["name"]))
+
+
+def _next_position(ctx: GroupContext, day: date, slot_id: int | None) -> int:
+    last = ctx.db.scalar(
+        select(func.max(PlanEntry.position)).where(
+            PlanEntry.group_id == ctx.group.id,
+            PlanEntry.day == day,
+            PlanEntry.slot_id.is_(None) if slot_id is None else PlanEntry.slot_id == slot_id,
+        )
+    )
+    return (last if last is not None else -1) + 1
+
+
+def create_entry(ctx: GroupContext, data: dict, key: str | None = None) -> tuple[dict, bool]:
+    """Returns the entry and whether an earlier request with ``key`` had made it already."""
+    if (earlier := idempotency.previous(ctx, key, "plan")) is not None:
+        return _read_one(ctx, idempotency.load(ctx, earlier, get_entry)), True
+    slot_id = get_slot(ctx, data["slot_id"]).id if data.get("slot_id") is not None else None
+    entry = PlanEntry(
+        group_id=ctx.group.id,
+        day=data["day"],
+        slot_id=slot_id,
+        kind=data["kind"],
+        created_by=ctx.user.id,
+        position=_next_position(ctx, data["day"], slot_id),
+    )
+    if entry.kind == KIND_RECIPE:
+        if data.get("recipe_id") is None:
+            raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "recipe_needed", "Which recipe?")
+        recipe = recipe_service.get_recipe(ctx, data["recipe_id"])
+        entry.recipe, entry.title = recipe, recipe.title
+        entry.servings = data.get("servings") or recipe.servings
+    elif entry.kind == KIND_LEFTOVERS:
+        if data.get("product_id") is None:
+            raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "leftovers_needed", "Which leftovers?")
+        product = _leftover_product(ctx, data["product_id"])
+        entry.product, entry.title = product, product.name
+        entry.servings = data.get("servings")
+        if entry.servings is None:
+            total = stock_service.Holding(product, stock_service._entries(ctx, [product.id])).total
+            entry.servings = max(1, int(total))
+    else:
+        if not data.get("note"):
+            raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "note_needed", "What is planned?")
+    entry.note = data.get("note")
+    ctx.db.add(entry)
+    ctx.db.flush()
+    entry_id = idempotency.commit(ctx, key, "plan", entry.id)
+    return _read_one(ctx, get_entry(ctx, entry_id)), entry_id != entry.id
+
+
+def update_entry(ctx: GroupContext, entry_id: int, fields: dict) -> dict:
+    """Move an entry to another day or meal, change its portions or note. A ``version`` that is not
+    the entry's any more is refused: someone changed it in the meantime."""
+    entry = get_entry(ctx, entry_id)
+    if fields.get("version") is not None and fields["version"] != entry.version:
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            "changed_elsewhere",
+            "This was changed on another device in the meantime",
+            version=entry.version,
+        )
+    moved = False
+    if "day" in fields and fields["day"] is not None and fields["day"] != entry.day:
+        entry.day, moved = fields["day"], True
+    if "slot_id" in fields and fields["slot_id"] != entry.slot_id:
+        entry.slot_id = None if fields["slot_id"] is None else get_slot(ctx, fields["slot_id"]).id
+        moved = True
+    if fields.get("position") is not None:
+        entry.position = fields["position"]
+    elif moved:
+        entry.position = _next_position(ctx, entry.day, entry.slot_id)
+    if fields.get("servings") is not None and fields["servings"] != entry.servings:
+        entry.servings = fields["servings"]
+        # What was put on the list was for the old portions
+        entry.shopped_at = None
+    if "note" in fields:
+        if entry.kind == KIND_NOTE and not fields["note"]:
+            raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "note_needed", "What is planned?")
+        entry.note = fields["note"]
+    entry.version += 1
+    ctx.db.commit()
+    return _read_one(ctx, entry)
+
+
+def delete_entry(ctx: GroupContext, entry_id: int) -> None:
+    ctx.db.delete(get_entry(ctx, entry_id))
+    ctx.db.commit()
+
+
+def done(ctx: GroupContext, entry_id: int, is_done: bool) -> dict:
+    """Mark an entry eaten (or not). Leftovers marked eaten are taken out of the pantry, as their own batch."""
+    entry = get_entry(ctx, entry_id)
+    booked = {"batch": None, "short": []}
+    if is_done and entry.done_at is None:
+        entry.done_at = utcnow()
+        if entry.kind == KIND_LEFTOVERS and entry.product is not None:
+            booked = stock_service.eat_leftovers(ctx, entry.product, entry.servings)
+    elif not is_done:
+        entry.done_at = None
+    entry.version += 1
+    ctx.db.commit()
+    return {**_read_one(ctx, entry), **booked}
+
+
+def cooked(entry: PlanEntry, log: CookLog) -> None:
+    """The planned recipe was cooked (the caller commits)."""
+    entry.done_at = utcnow()
+    entry.cook_log_id = log.id
+    entry.version += 1
+
+
+# ---------- Shopping for the plan ----------
+
+
+@dataclass
+class Need:
+    """What the plan needs of one product, in one unit."""
+
+    product: Product
+    unit: Unit | None
+    # None: some, without an amount ("Salz")
+    amount: Fraction | None
+    recipes: list[str] = field(default_factory=list)
+    entry_ids: list[int] = field(default_factory=list)
+
+
+def _add_need(needs: list[Need], product: Product, amount: Fraction | None, unit: Unit | None) -> Need:
+    """Into a need of the same product it can be added to, else a new one."""
+    for need in needs:
+        if amount is None and need.amount is None:
+            return need
+        if amount is not None and need.amount is not None:
+            if (more := units.convert(product, amount, unit, need.unit)) is not None:
+                need.amount = limited(need.amount + more)
+                return need
+    # Counted in the pantry: start in its unit, so that what is there can be taken off
+    if amount is not None and product.tracked and product.stock_unit is not None:
+        counted = units.in_stock_unit(product, amount, unit)
+        if counted is not None:
+            amount, unit = limited(counted), product.stock_unit
+    need = Need(product, unit, amount)
+    needs.append(need)
+    return need
+
+
+def _listed(ctx: GroupContext, product_ids: Iterable[int]) -> dict[int, list[ShoppingItem]]:
+    """Lines of the shopping list that are still to buy or bought but not put away yet."""
+    rows = ctx.db.scalars(
+        select(ShoppingItem)
+        .where(
+            ShoppingItem.group_id == ctx.group.id,
+            ShoppingItem.product_id.in_(list(product_ids)),
+            ShoppingItem.stocked_at.is_(None),
+        )
+        .options(selectinload(ShoppingItem.unit), selectinload(ShoppingItem.product))
+        .order_by(ShoppingItem.id)
+    )
+    found: dict[int, list[ShoppingItem]] = {}
+    for item in rows:
+        found.setdefault(item.product_id, []).append(item)
+    return found
+
+
+def shopping_preview(ctx: GroupContext, start: date, end: date, entry_ids: list[int] | None) -> dict:
+    """What the plan from ``start`` to ``end`` needs, minus what is there and what is on the list already.
+
+    Without ``entry_ids``, every recipe entry not yet cooked and not yet put on the list counts.
+    """
+    if end < start:
+        start, end = end, start
+    if end - start > timedelta(days=62):
+        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "range_too_long", "At most two months at once")
+    planned = [
+        entry
+        for entry in _entries_between(ctx, start, end)
+        if entry.kind == KIND_RECIPE and entry.recipe_id is not None and entry.done_at is None
+    ]
+    wanted = {entry.id for entry in planned if entry.shopped_at is None} if entry_ids is None else set(entry_ids)
+    chosen = [entry for entry in planned if entry.id in wanted]
+    recipes = _recipes(ctx, {entry.recipe_id for entry in chosen})
+    needs: dict[int, list[Need]] = {}
+    for entry in chosen:
+        recipe = recipes[entry.recipe_id]
+        factor = Fraction(entry.servings or recipe.servings, recipe.servings)
+        for ingredient in recipe.ingredients:
+            product = ingredient.product
+            amount = None if ingredient.amount is None else limited(ingredient.amount * factor)
+            if product.presence_only:
+                # Salt is there or not, however much of it a recipe takes
+                amount = None
+            need = _add_need(needs.setdefault(product.id, []), product, amount, ingredient.unit)
+            if recipe.title not in need.recipes:
+                need.recipes.append(recipe.title)
+            if entry.id not in need.entry_ids:
+                need.entry_ids.append(entry.id)
+    found = stock_service.holdings(ctx)
+    listed = _listed(ctx, needs)
+    lines = []
+    for product_id, product_needs in needs.items():
+        holding = found.get(product_id)
+        product = product_needs[0].product
+        kept = product.tracked is True and holding is not None
+        left = holding.total if kept else Fraction(0)
+        on_list = listed.get(product_id, [])
+        list_left = {item.id: item.amount for item in on_list}
+        for need in product_needs:
+            in_stock = None
+            if kept and product.presence_only:
+                in_stock = None
+            elif kept and need.amount is not None and units.same(need.unit, product.stock_unit):
+                in_stock = min(left, need.amount)
+                left = limited(left - in_stock)
+            rest = None if need.amount is None else limited(need.amount - (in_stock or 0))
+            listed_amount = Fraction(0)
+            listed_some = False
+            for item in on_list:
+                if list_left[item.id] is None or need.amount is None:
+                    listed_some = listed_some or (item.amount is None or need.amount is None)
+                    continue
+                if rest is None or rest <= 0:
+                    break
+                there = units.convert(product, list_left[item.id], item.unit, need.unit)
+                if there is None or there <= 0:
+                    continue
+                taken = min(there, rest)
+                listed_amount += taken
+                rest = limited(rest - taken)
+                back = units.convert(product, taken, need.unit, item.unit)
+                list_left[item.id] = limited(list_left[item.id] - back) if back is not None else Fraction(0)
+            if need.amount is None:
+                covered = (kept and holding.present) or listed_some
+                to_buy = None
+            else:
+                to_buy = rest
+                covered = to_buy <= 0
+            if kept and product.presence_only:
+                covered = holding.present or bool(on_list)
+                to_buy = None
+            lines.append(
+                {
+                    "product": {"id": product.id, "name": product.name},
+                    "unit": unit_read(need.unit),
+                    "needed": need.amount,
+                    "in_stock": in_stock,
+                    "stock_known": kept,
+                    "on_list": listed_amount or None,
+                    "listed": bool(listed_amount) or listed_some,
+                    "to_buy": None if to_buy is None else max(to_buy, Fraction(0)),
+                    "covered": covered,
+                    "recipes": need.recipes,
+                    "entry_ids": need.entry_ids,
+                }
+            )
+    lines.sort(key=lambda line: (line["covered"], line["product"]["name"].casefold()))
+    cooked = recipe_service._cooked(ctx)
+    recipes.update(_recipes(ctx, {entry.recipe_id for entry in planned} - recipes.keys()))
+    entries = [{**entry_read(entry, None, recipes, cooked), "included": entry.id in wanted} for entry in planned]
+    return {"start": start, "end": end, "entries": entries, "lines": lines}
+
+
+def to_shopping(ctx: GroupContext, lines: list[dict], entry_ids: list[int], key: str | None = None) -> dict:
+    """Put the chosen lines on the shopping list and note the entries as shopped for."""
+    if (earlier := idempotency.previous(ctx, key, "plan-shopping")) is not None:
+        return {"added": earlier, "replayed": True}
+    for line in lines:
+        product = get_product(ctx, line["product_id"])
+        unit = stock_service._get_unit(ctx, line.get("unit_id"))
+        recipe = None
+        if line.get("recipe_id") is not None:
+            recipe = recipe_service.get_recipe(ctx, line["recipe_id"])
+        shopping_service.add_line(ctx, product, line.get("amount"), unit, recipe=recipe)
+    for entry_id in entry_ids:
+        get_entry(ctx, entry_id).shopped_at = utcnow()
+    ctx.db.flush()
+    return {"added": idempotency.commit(ctx, key, "plan-shopping", len(lines)), "replayed": False}
