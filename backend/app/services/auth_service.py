@@ -20,7 +20,7 @@ from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import LoginRequest
 from app.services import security_log
 
-SESSION_COOKIE_NAME = "kochma_session"
+SESSION_COOKIE_NAME = "app_session"
 # Long sessions: the home-screen web app on iOS has its own cookie storage, and
 # frequent logins would get in the way of a quick entry at the parking spot.
 MIN_PASSWORD_LENGTH = 12

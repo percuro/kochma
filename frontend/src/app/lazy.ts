@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-const RELOADED_KEY = 'kochma.chunkReload';
+const RELOADED_KEY = 'app.chunkReload';
 
 /**
  * Loads the chunk of a page. After an update the server only has the new chunks; a page that

@@ -6,6 +6,8 @@ WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+# The product name (frontend/src/app/brand.ts reads ../../../brand.json)
+COPY brand.json /brand.json
 RUN npm run build
 
 # --- Runtime: FastAPI serves the API (/api) and the built frontend ----------
@@ -13,7 +15,7 @@ FROM python:3.13.17-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    DATABASE_URL=sqlite:////data/kochma.db \
+    DATABASE_URL=sqlite:////data/app.db \
     FRONTEND_DIST=/app/frontend
 
 WORKDIR /app
@@ -24,6 +26,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/alembic.ini .
 COPY backend/alembic ./alembic
 COPY backend/app ./app
+COPY brand.json ./brand.json
 COPY --from=frontend /src/dist ./frontend
 
 # /data holds the SQLite database; a named volume inherits these permissions

@@ -11,7 +11,7 @@ test('without a connection the app starts with the household this device loaded 
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await expect
-    .poll(() => page.evaluate((name) => localStorage.getItem('kochma:cache')?.includes(name) ?? false, group.name))
+    .poll(() => page.evaluate((name) => localStorage.getItem('app:cache')?.includes(name) ?? false, group.name))
     .toBe(true);
 
   await context.setOffline(true);

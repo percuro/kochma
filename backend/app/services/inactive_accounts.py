@@ -1,6 +1,6 @@
 """Deleting accounts nobody uses any more (INACTIVE_DELETE_MONTHS, off by default).
 
-An operator who hosts kochma for others must not keep personal data forever. With the
+An operator who hosts the app for others must not keep personal data forever. With the
 setting, an account that has not been used for that many months is deleted the same way
 as when its owner deletes it (what it entered stays anonymously in shared households,
 households without other members go). Before that:

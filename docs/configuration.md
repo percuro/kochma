@@ -8,7 +8,7 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 |---|---|---|
 | `PUBLIC_URL` | – (required) | Address users open, e.g. `https://kitchen.example.org`. Must not contain a path. It is the only origin allowed to make changes (CSRF protection), it decides whether cookies are `Secure`, and invitation links are built from it. `PUBLIC_APP_URL` is accepted as a deprecated alias. |
 | `DEFAULT_TIMEZONE` | `UTC` | Default IANA time zone that defines "today"; each group can set its own (default date of new entries, latest possible settlement date), e.g. `Europe/Berlin` or `America/New_York`. The server clock (usually UTC in containers) is never used for this. `APP_TZ` is accepted as a deprecated alias. |
-| `DATABASE_URL` | `sqlite:////data/kochma.db` | SQLite database file. Keep it on the `/data` volume. Other databases are not supported. |
+| `DATABASE_URL` | `sqlite:////data/app.db` | SQLite database file. Keep it on the `/data` volume. Other databases are not supported. |
 | `SESSION_IDLE_MINUTES` | `43200` (30 days) | A login expires after this much inactivity. Long on purpose: the home-screen web app on iOS has its own cookie storage, and frequent logins would get in the way of a quick entry at the parking spot. |
 | `SESSION_ABSOLUTE_HOURS` | `2160` (90 days) | Maximum lifetime of a login. |
 | `COOKIE_SECURE` | on for an `https://` `PUBLIC_URL` | Override only for special setups. |

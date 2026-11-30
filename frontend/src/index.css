@@ -1,9 +1,9 @@
 /*
  * Styles in five layers, see docs/design-language.md:
- *   tokens      spacing, type, sizes (shared with fahrma and pomale) and the colours of kochma
+ *   tokens      spacing, type, sizes (shared with fahrma and pomale) and the colours of this app
  *   base        element defaults (shared)
  *   components  app frame, buttons, forms, cards, dialogs (shared)
- *   app         what only kochma has
+ *   app         what only this app has
  *   utilities   helper classes (shared); they win over everything below
  */
 @layer tokens, base, components, app, utilities;

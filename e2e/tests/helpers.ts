@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 
+/** The product name, from the same file the app is built with. */
+export const APP_NAME = (JSON.parse(readFileSync(join(import.meta.dirname, '../../brand.json'), 'utf8')) as { name: string }).name;
+
 export interface Group {
   id: number;
   name: string;

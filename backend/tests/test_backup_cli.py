@@ -12,7 +12,7 @@ from app.cli import dump_sql, restore_sql
 class BackupCliTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
-        self.source = os.path.join(self.dir.name, "kochma.db")
+        self.source = os.path.join(self.dir.name, "app.db")
         db = sqlite3.connect(self.source)
         db.execute("PRAGMA journal_mode=WAL")
         db.execute("CREATE TABLE notes (group_id INTEGER, date TEXT, position INTEGER)")

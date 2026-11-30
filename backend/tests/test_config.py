@@ -58,7 +58,7 @@ class ConfigTest(unittest.TestCase):
             config.get_oidc_settings()
         with self.env(OIDC_ISSUER="auth.example.org", OIDC_CLIENT_ID="x"), self.assertRaises(config.ConfigError):
             config.get_oidc_settings()
-        env = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "kochma"}
+        env = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "app"}
         with self.env(**env, OIDC_SCOPES="profile email"), self.assertRaises(config.ConfigError):
             config.get_oidc_settings()
         with self.env(**env, OIDC_SCOPES="", OIDC_CLIENT_SECRET="", OIDC_LABEL="", OIDC_AUTO_CREATE=""):
@@ -70,7 +70,7 @@ class ConfigTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             secret = Path(directory) / "secret"
             secret.write_text("geheim\n", encoding="utf-8")
-            env = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "kochma", "OIDC_CLIENT_SECRET": "x"}
+            env = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "app", "OIDC_CLIENT_SECRET": "x"}
             with self.env(**env, OIDC_CLIENT_SECRET_FILE=str(secret)):
                 self.assertEqual(config.get_oidc_settings().client_secret, "geheim")
             missing = str(secret) + "-missing"

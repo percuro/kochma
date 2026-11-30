@@ -26,7 +26,7 @@ from app.services.group_service import delete_group_data
 from app.services.login_rate_limiter import login_rate_limiter
 from app.services.notification_service import export_rows as notification_export
 
-EXPORT_FORMAT = "kochma-account/1"
+EXPORT_FORMAT = "account-export/1"
 # Without a password, a sensitive change needs a login at the provider this recent
 REAUTH_WINDOW = timedelta(minutes=10)
 

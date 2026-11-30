@@ -13,7 +13,7 @@ class MigrationTest(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
-        self.path = Path(self.directory.name) / "kochma.db"
+        self.path = Path(self.directory.name) / "app.db"
 
     def tables(self) -> set[str]:
         connection = sqlite3.connect(self.path)

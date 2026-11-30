@@ -18,7 +18,7 @@ PURPOSES = (PURPOSE_LOGIN, PURPOSE_REGISTER, PURPOSE_LINK, PURPOSE_REAUTH, PURPO
 class OidcLoginState(Base):
     """One started sign-in at the provider, valid for a few minutes and used once.
 
-    Kept in the database rather than a signed cookie: kochma has no secret key to sign with.
+    Kept in the database rather than a signed cookie: the app has no secret key to sign with.
     The browser holds the raw state in a cookie; only its SHA-256 hash is stored here.
     """
 

@@ -124,7 +124,7 @@ function Logout() {
   const logout = useMutation({
     mutationFn: () => apiFetch<void>('/v1/auth/logout', { method: 'POST' }),
     onSuccess: () => {
-      window.dispatchEvent(new Event('kochma:logout'));
+      window.dispatchEvent(new Event('app:logout'));
       queryClient.clear();
       queryClient.setQueryData(ME_KEY, null);
       navigate('/');

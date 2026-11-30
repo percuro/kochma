@@ -6,7 +6,7 @@ const OIDC = process.env.E2E_OIDC === '1';
 const ADMIN_PASSWORD = process.env.E2E_PASSWORD ?? 'e2e-password-123';
 const DEX_PASSWORD = 'password';
 
-/** Log in on Dex's own page; the browser then returns to kochma. */
+/** Log in on Dex's own page; the browser then returns to the app. */
 async function dexLogin(page: Page, email: string) {
   await page.locator('#login').fill(email);
   await page.locator('#password').fill(DEX_PASSWORD);

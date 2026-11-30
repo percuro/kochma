@@ -16,7 +16,7 @@ test('a test message reaches the device that asked for it', async ({ browser, re
   const bea = await joinByInvite(browser, request, group.id, 'Bea');
   const device = fakePushSubscription('bea');
   const base = process.env.E2E_BASE_URL ?? 'http://localhost:8000';
-  const headers = { 'X-Kochma-CSRF': '1', Origin: base };
+  const headers = { 'X-App-CSRF': '1', Origin: base };
   const subscribed = await bea.context.request.post(`${base}/api/v1/account/push-subscription`, { data: device, headers });
   expect(subscribed.status(), await subscribed.text()).toBe(200);
 

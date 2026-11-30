@@ -146,7 +146,7 @@ class OidcLoginTest(OidcTestCase):
     def test_state_cookie_flags(self):
         response = self.guest().post("/v1/auth/oidc/start", json={"purpose": "login"})
         cookie = response.headers["set-cookie"]
-        self.assertIn("kochma_oidc=", cookie)
+        self.assertIn("app_oidc=", cookie)
         self.assertIn("HttpOnly", cookie)
         self.assertIn("Path=/v1/auth/oidc", cookie)
         self.assertIn("SameSite=lax", cookie)

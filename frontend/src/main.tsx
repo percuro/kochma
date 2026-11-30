@@ -12,9 +12,9 @@ import './index.css';
 
 // New versions are installed in the background; the app offers a reload instead of switching mid-entry
 const updateServiceWorker = registerSW({
-  onNeedRefresh: () => window.dispatchEvent(new Event('kochma:update-available')),
+  onNeedRefresh: () => window.dispatchEvent(new Event('app:update-available')),
 });
-window.addEventListener('kochma:apply-update', () => void updateServiceWorker(true));
+window.addEventListener('app:apply-update', () => void updateServiceWorker(true));
 
 // Offline: start with the last known account and household (see lib/offline-cache.ts)
 restoreCache(queryClient);

@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_user
-from app.config import password_login_enabled
+from app.config import APP_SLUG, password_login_enabled
 from app.db.database import get_db
 from app.errors import AppError
 from app.models.user import User
@@ -93,7 +93,7 @@ def revoke_session(
 def export_account(user: User = Depends(require_user), db: Session = Depends(get_db)):
     return JSONResponse(
         AccountService(db).export(user),
-        headers={"Content-Disposition": 'attachment; filename="kochma-my-data.json"'},
+        headers={"Content-Disposition": f'attachment; filename="{APP_SLUG}-my-data.json"'},
     )
 
 

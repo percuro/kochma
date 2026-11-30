@@ -123,7 +123,7 @@ class AccountTests(unittest.TestCase):
         data = self.phone.get("/v1/account/export.json")
         self.assertIn("attachment", data.headers["Content-Disposition"])
         body = data.json()
-        self.assertEqual(body["format"], "kochma-account/1")
+        self.assertEqual(body["format"], "account-export/1")
         self.assertEqual(body["account"]["username"], "alex")
         self.assertNotIn("password_hash", json.dumps(body))
         self.assertEqual([g["id"] for g in body["groups"]], [gid])

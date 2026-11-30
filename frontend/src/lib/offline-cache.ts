@@ -6,7 +6,7 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { Me } from './types';
 
-export const CACHE_KEY = 'kochma:cache';
+export const CACHE_KEY = 'app:cache';
 const VERSION = 1;
 const GROUP_PATHS = new Set(['']);
 

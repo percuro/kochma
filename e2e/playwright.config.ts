@@ -19,7 +19,7 @@ export default defineConfig({
   use: {
     baseURL,
     storageState: '.auth/state.json',
-    extraHTTPHeaders: { 'X-Kochma-CSRF': '1', Origin: baseURL },
+    extraHTTPHeaders: { 'X-App-CSRF': '1', Origin: baseURL },
     trace: 'retain-on-failure',
     locale: 'de-AT',
     timezoneId: 'UTC',

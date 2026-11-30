@@ -4,6 +4,7 @@ Only PUBLIC_URL is required in production; everything else has a safe default.
 See docs/configuration.md for the full reference.
 """
 
+import json
 import logging
 import os
 from dataclasses import dataclass
@@ -13,9 +14,22 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-APP_NAME = "kochma"
+
+def _brand() -> dict[str, str]:
+    """The product name has one source for the interface and the server: brand.json at the top
+    of the repository (in the image: next to the app package). See docs/renaming.md."""
+    here = Path(__file__).resolve()
+    for directory in (here.parents[1], here.parents[2]):
+        file = directory / "brand.json"
+        if file.is_file():
+            return json.loads(file.read_text(encoding="utf-8"))
+    raise RuntimeError("brand.json not found")
+
+
+_BRAND = _brand()
+APP_NAME = _BRAND["name"]
 # File names of exports; lowercase, no spaces
-APP_SLUG = "kochma"
+APP_SLUG = _BRAND["slug"]
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +75,7 @@ def env_positive_int(name: str, default: int) -> int:
 
 
 def get_database_url() -> str:
-    return os.getenv("DATABASE_URL", "sqlite:////data/kochma.db")
+    return os.getenv("DATABASE_URL", "sqlite:////data/app.db")
 
 
 def get_public_url() -> str:
@@ -312,7 +326,7 @@ def get_mail_settings() -> MailSettings | None:
     if not sender and not host and not directory:
         return None
     if not sender:
-        raise ConfigError("MAIL_FROM is not set, e.g. MAIL_FROM=kochma <noreply@example.org>")
+        raise ConfigError(f"MAIL_FROM is not set, e.g. MAIL_FROM={APP_NAME} <noreply@example.org>")
     if not host and not directory:
         raise ConfigError("MAIL_FROM is set but SMTP_HOST is not; set both to send e-mail")
     if "\n" in sender or "\r" in sender or "@" not in parseaddr(sender)[1]:

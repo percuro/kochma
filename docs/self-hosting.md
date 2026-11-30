@@ -153,7 +153,7 @@ Restore into an empty data volume (the command refuses to overwrite an existing 
 
 ```bash
 docker compose stop app
-docker compose run --rm --no-deps app sh -c 'mv /data/kochma.db /data/kochma.db.before-restore 2>/dev/null; rm -f /data/kochma.db-wal /data/kochma.db-shm'
+docker compose run --rm --no-deps app sh -c 'mv /data/app.db /data/app.db.before-restore 2>/dev/null; rm -f /data/app.db-wal /data/app.db-shm'
 docker compose run --rm --no-deps -T app python -m app.cli.restore_sql < kochma.sql
 docker compose up -d
 ```

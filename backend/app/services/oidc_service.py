@@ -53,7 +53,7 @@ from app.services.oidc_client import Identity, OidcClient, OidcError, get_client
 
 logger = logging.getLogger(__name__)
 
-STATE_COOKIE_NAME = "kochma_oidc"
+STATE_COOKIE_NAME = "app_oidc"
 STATE_TTL = timedelta(minutes=10)
 # Where the web app may be sent back to after link/reauth
 RETURN_PATHS = ("/", "/profile", "/admin")
@@ -274,7 +274,7 @@ class OidcService:
     def _take_email(self, user: User, identity: Identity) -> None:
         """The provider's address for a new account without one, if the provider confirmed it and it is free.
 
-        kochma stores confirmed addresses only; an unconfirmed one is never used.
+        The app stores confirmed addresses only; an unconfirmed one is never used.
         """
         email = (identity.email or "").strip().lower()
         if user.email or not identity.email_verified or not email or len(email) > 254:

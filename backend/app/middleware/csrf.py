@@ -7,7 +7,7 @@ from app.config import csrf_enabled, get_allowed_origins
 from app.errors import error_body
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
-CSRF_HEADER = "X-Kochma-CSRF"
+CSRF_HEADER = "X-App-CSRF"
 
 
 def _rejected() -> JSONResponse:

@@ -13,7 +13,7 @@ Dockerfile  single image: builds the frontend, serves it and the API (/api) with
 | `backend/app/errors.py` | `AppError`: every intended error has a stable `code` and `params` |
 | `frontend/src/i18n/de.ts`, `en.ts` | All interface texts, including those for error codes |
 | `frontend/src/lib/format.ts` | Formatting by language |
-| `frontend/src/app/brand.ts`, `backend/app/config.py` | Product name (see [renaming.md](renaming.md)) |
+| `brand.json` | Product name, read by the interface, the server and the tests (see [renaming.md](renaming.md)) |
 | `frontend/src/styles/`, `frontend/src/components/Icons.tsx` | Styles in five layers and the icon set (see [design-language.md](design-language.md)) |
 | `frontend/src/app/icon.svg` | App icon; `node scripts/icons.mjs` in `frontend/` writes the files in `public/` (needs `rsvg-convert`) |
 
@@ -24,12 +24,12 @@ A household is a `Group` in the code and `/groups` in the API; the interface say
 ```bash
 python3.13 -m venv .venv && .venv/bin/pip install -r backend/requirements-dev.txt
 cd backend
-export DATABASE_URL=sqlite:///./kochma.db PUBLIC_URL=http://localhost:5173 DEFAULT_TIMEZONE=Europe/Berlin
+export DATABASE_URL=sqlite:///./app.db PUBLIC_URL=http://localhost:5173 DEFAULT_TIMEZONE=Europe/Berlin
 ../.venv/bin/alembic upgrade head
 ../.venv/bin/uvicorn app.web:application --reload --port 8000   # prints a setup token
 ```
 
-Set `API_DOCS=true` to get the OpenAPI documentation at `http://localhost:8000/api/docs`. To try e-mail without a mail server, set `MAIL_FROM=kochma <noreply@example.org>` and `MAIL_DIR=/tmp/kochma-mail`: every mail lands there as an `.eml` file.
+Set `API_DOCS=true` to get the OpenAPI documentation at `http://localhost:8000/api/docs`. To try e-mail without a mail server, set `MAIL_FROM=App <noreply@example.org>` and `MAIL_DIR=/tmp/kochma-mail`: every mail lands there as an `.eml` file.
 
 Tests and checks:
 
@@ -66,7 +66,7 @@ cd e2e && npm ci && npx playwright install chromium webkit
 E2E_BASE_URL=http://localhost:8000 npx playwright test
 ```
 
-The mail tests need an instance that writes its mails to a directory the tests can read: start the container with `-e "MAIL_FROM=kochma <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail` (the directory writable for the container, e.g. `mkdir -m 777 /tmp/mail`) and set `E2E_MAIL_DIR=/tmp/mail`. Without it they are skipped. The same goes for push notifications: `-e PUSH_DIR=/push -v /tmp/push:/push` and `E2E_PUSH_DIR=/tmp/push`.
+The mail tests need an instance that writes its mails to a directory the tests can read: start the container with `-e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail` (the directory writable for the container, e.g. `mkdir -m 777 /tmp/mail`) and set `E2E_MAIL_DIR=/tmp/mail`. Without it they are skipped. The same goes for push notifications: `-e PUSH_DIR=/push -v /tmp/push:/push` and `E2E_PUSH_DIR=/tmp/push`.
 
 The tests of the login through a provider (`oidc.spec.ts`) need Dex next to the instance, both on the host network so browser and backend reach the issuer at the same address:
 
@@ -74,8 +74,8 @@ The tests of the login through a provider (`oidc.spec.ts`) need Dex next to the 
 docker run -d --name dex --network host -v "$PWD/e2e/oidc/dex.yaml:/etc/dex/config.yaml:ro" \
   ghcr.io/dexidp/dex:v2.46.1 dex serve /etc/dex/config.yaml
 docker run -d --name app-e2e --network host -e PUBLIC_URL=http://localhost:8000 -e REGISTRATION=open \
-  -e TERMS_URL=https://example.org/terms -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=kochma \
-  -e OIDC_CLIENT_SECRET=kochma-e2e-secret -e OIDC_LABEL=Dex app:dev
+  -e TERMS_URL=https://example.org/terms -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=app \
+  -e OIDC_CLIENT_SECRET=app-e2e-secret -e OIDC_LABEL=Dex app:dev
 E2E_OIDC=1 E2E_BASE_URL=http://localhost:8000 npx playwright test
 ```
 

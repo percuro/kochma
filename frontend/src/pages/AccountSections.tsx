@@ -281,7 +281,7 @@ export function DeleteAccount() {
     mutationFn: () =>
       apiFetch<void>('/v1/account', { method: 'DELETE', body: JSON.stringify({ password: hasPassword ? password : null }) }),
     onSuccess: () => {
-      window.dispatchEvent(new Event('kochma:logout'));
+      window.dispatchEvent(new Event('app:logout'));
       queryClient.clear();
       queryClient.setQueryData(ME_KEY, null);
       navigate('/', { replace: true });

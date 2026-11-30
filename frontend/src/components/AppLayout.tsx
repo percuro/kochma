@@ -36,11 +36,11 @@ export function AppLayout() {
       queryClient.removeQueries({ queryKey: ['group'] });
       queryClient.removeQueries({ queryKey: ['notifications'] });
     };
-    window.addEventListener('kochma:unauthorized', onUnauthorized);
-    window.addEventListener('kochma:logout', onLogout);
+    window.addEventListener('app:unauthorized', onUnauthorized);
+    window.addEventListener('app:logout', onLogout);
     return () => {
-      window.removeEventListener('kochma:unauthorized', onUnauthorized);
-      window.removeEventListener('kochma:logout', onLogout);
+      window.removeEventListener('app:unauthorized', onUnauthorized);
+      window.removeEventListener('app:logout', onLogout);
     };
   }, [queryClient]);
 
@@ -122,7 +122,7 @@ function NavItem({ to, icon, children }: { to: string; icon: ReactNode; children
 }
 
 /**
- * The window title follows the heading of the page ("Recipes · kochma"): an installed
+ * The window title follows the heading of the page ("Recipes · <name>"): an installed
  * app shows it in its window and in the task switcher, a browser in its tab.
  *
  * After a change of page (not on the first load, not after a redirect) the focus moves to the
@@ -183,14 +183,14 @@ function UpdateBanner() {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
     const show = () => setAvailable(true);
-    window.addEventListener('kochma:update-available', show);
-    return () => window.removeEventListener('kochma:update-available', show);
+    window.addEventListener('app:update-available', show);
+    return () => window.removeEventListener('app:update-available', show);
   }, []);
   if (!available) return null;
   return (
     <div className="banner" role="status">
       <span>{t.app.updateAvailable}</span>
-      <button type="button" className="button small primary" onClick={() => window.dispatchEvent(new Event('kochma:apply-update'))}>
+      <button type="button" className="button small primary" onClick={() => window.dispatchEvent(new Event('app:apply-update'))}>
         {t.app.reload}
       </button>
     </div>

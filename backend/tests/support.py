@@ -57,7 +57,7 @@ TEST_ENV = {
     "REGISTRATION": "",
     "SECURITY_LOG_DAYS": "",
 }
-HEADERS = {"X-Kochma-CSRF": "1", "Origin": TEST_ORIGIN}
+HEADERS = {"X-App-CSRF": "1", "Origin": TEST_ORIGIN}
 
 
 class ApiTestEnvironment:

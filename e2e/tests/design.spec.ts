@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { anonymousPage, createHousehold } from './helpers';
+import { anonymousPage, APP_NAME, createHousehold } from './helpers';
 
 /** The pages of a household, and the profile. */
 async function pagesOf(page: Page) {
@@ -46,7 +46,7 @@ test('every page fits a window 320 px wide without scrolling sideways', async ({
 test('the window title follows the page, the navigation follows the width', async ({ page }) => {
   const [recipes] = await pagesOf(page);
   await open(page, recipes);
-  await expect(page).toHaveTitle('Rezepte · kochma');
+  await expect(page).toHaveTitle(`Rezepte · ${APP_NAME}`);
 
   const navigation = page.getByRole('navigation', { name: 'Bereiche' });
   const position = () => navigation.evaluate((element) => getComputedStyle(element).position);

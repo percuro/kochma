@@ -21,7 +21,7 @@ class MailOutbox:
     def __init__(self):
         self.directory = tempfile.TemporaryDirectory()
         self.env = mock.patch.dict(
-            "os.environ", {"MAIL_FROM": "kochma <noreply@example.org>", "MAIL_DIR": self.directory.name}
+            "os.environ", {"MAIL_FROM": "App <noreply@example.org>", "MAIL_DIR": self.directory.name}
         )
         self.env.start()
 
@@ -86,7 +86,7 @@ class ConfigTests(unittest.TestCase):
             self.settings(MAIL_FROM="noreply@example.org", SMTP_HOST="mail.example.org", SMTP_SECURITY="ssl")
 
     def test_ports_follow_the_security(self):
-        sender = {"MAIL_FROM": "kochma <noreply@example.org>", "SMTP_HOST": "mail.example.org"}
+        sender = {"MAIL_FROM": "App <noreply@example.org>", "SMTP_HOST": "mail.example.org"}
         self.assertEqual(self.settings(**sender).port, 587)
         self.assertEqual(self.settings(**sender, SMTP_SECURITY="tls").port, 465)
         self.assertEqual(self.settings(**sender, SMTP_PORT="2525").port, 2525)
@@ -102,9 +102,9 @@ class ConfigTests(unittest.TestCase):
 
     def test_smtp_with_starttls_and_login(self):
         env = {
-            "MAIL_FROM": "kochma <noreply@example.org>",
+            "MAIL_FROM": "App <noreply@example.org>",
             "SMTP_HOST": "mail.example.org",
-            "SMTP_USERNAME": "kochma",
+            "SMTP_USERNAME": "app",
             "SMTP_PASSWORD": "secret",
             "MAIL_DIR": "",
         }
@@ -113,7 +113,7 @@ class ConfigTests(unittest.TestCase):
         client = smtp.return_value
         smtp.assert_called_once_with("mail.example.org", 587, timeout=mail.SMTP_TIMEOUT_SECONDS)
         client.starttls.assert_called_once()
-        client.login.assert_called_once_with("kochma", "secret")
+        client.login.assert_called_once_with("app", "secret")
         sent = client.send_message.call_args.args[0]
         self.assertEqual(
             (sent["To"], sent["Subject"], sent["Auto-Submitted"]), ("kim@example.org", "Hello", "auto-generated")

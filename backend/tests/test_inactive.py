@@ -101,7 +101,7 @@ class RoundTests(InactiveTestCase):
         sam_id, kim_id = self.user_id("sam"), self.user_id("kim")
         for name in ("sam", "kim"):
             self.update(name, last_seen_at=LONG_AGO)
-        with mock.patch.dict(os.environ, {"MAIL_FROM": "kochma <noreply@example.org>", "MAIL_DIR": "/nonexistent"}):
+        with mock.patch.dict(os.environ, {"MAIL_FROM": "App <noreply@example.org>", "MAIL_DIR": "/nonexistent"}):
             first = self.run_at(NOW)
         self.assertEqual((first.warned, first.warned_by_mail, first.deleted), (2, 1, 0))
         [mail] = first.mails

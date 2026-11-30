@@ -1,4 +1,4 @@
-export const LAST_GROUP_KEY = 'kochma:last-group';
+export const LAST_GROUP_KEY = 'app:last-group';
 
 export function readLastGroup(): number | null {
   try {
