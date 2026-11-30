@@ -1,0 +1,183 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useFeedback } from '../components/feedback-context';
+import { ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
+import { queryState } from '../components/queryState';
+import { useFormat } from '../hooks/useFormat';
+import { groupKey, useGroupId } from '../hooks/useGroupData';
+import { useRecipe } from '../hooks/useKitchen';
+import { useT } from '../i18n';
+import { ApiError, apiFetch, errorText } from '../lib/api';
+import { intlLocale } from '../lib/format';
+import { amountText, photoUrl, sections, totalMinutes } from '../lib/recipes';
+import type { Recipe } from '../lib/types';
+
+export function RecipePage() {
+  const t = useT();
+  const r = t.recipes;
+  const id = Number(useParams().recipeId);
+  const recipe = useRecipe(id);
+  if (!Number.isInteger(id) || id <= 0 || (recipe.error instanceof ApiError && recipe.error.status === 404)) {
+    return (
+      <>
+        <h1>{r.title}</h1>
+        <div className="notice error-box" role="alert">
+          <p className="m-0">{r.notFound}</p>
+          <Link className="button small" to="..">{r.back}</Link>
+        </div>
+      </>
+    );
+  }
+  return queryState([recipe], !!recipe.data) ?? <RecipeView recipe={recipe.data!} />;
+}
+
+function RecipeView({ recipe }: { recipe: Recipe }) {
+  const t = useT();
+  const r = t.recipes;
+  const gid = useGroupId();
+  const format = useFormat();
+  const locale = intlLocale(format.lang);
+  const [servings, setServings] = useState(recipe.servings);
+  const [picking, setPicking] = useState(false);
+  const minutes = totalMinutes(recipe);
+  const facts = [
+    minutes !== null && r.minutes(minutes),
+    recipe.last_cooked_on && r.lastCooked(format.date(recipe.last_cooked_on)),
+    ...recipe.tags,
+  ].filter(Boolean);
+
+  return (
+    <article>
+      <p className="m-0"><Link className="back" to=".."><ChevronLeftIcon />{r.title}</Link></p>
+      {recipe.photos.length > 0 && (
+        <div className="photos">
+          {recipe.photos.map((photo, index) => (
+            <img key={photo.id} src={photoUrl(gid, photo.file)} width={photo.width} height={photo.height}
+              alt={index === 0 ? r.photoOf(recipe.title) : ''} loading={index === 0 ? 'eager' : 'lazy'} />
+          ))}
+        </div>
+      )}
+      <div className="head-row">
+        <h1>{recipe.title}</h1>
+        <Link className="icon-button" to="edit" aria-label={r.edit}><PencilIcon /></Link>
+      </div>
+      {facts.length > 0 && <p className="facts">{minutes !== null && <ClockIcon />}{facts.join(' · ')}</p>}
+      {recipe.description && <p className="lead">{recipe.description}</p>}
+
+      <div className="button-row">
+        <Link className="button primary" to={`cook?servings=${servings}`}><PotIcon />{r.cook}</Link>
+        {recipe.ingredients.length > 0 && (
+          <button type="button" className="button" aria-expanded={picking} onClick={() => setPicking((open) => !open)}>
+            {r.toShopping}
+          </button>
+        )}
+      </div>
+
+      <div className="cols">
+        <section aria-labelledby="ingredients-heading">
+          <div className="portions">
+            <h2 id="ingredients-heading" className="m-0">{r.ingredients}</h2>
+            <span className="spacer" />
+            <span className="stepper" role="group" aria-label={r.servings}>
+              <button type="button" className="button small" onClick={() => setServings((n) => Math.max(1, n - 1))}
+                disabled={servings <= 1} aria-label={r.fewer}><MinusIcon /></button>
+              <output aria-live="polite">{r.servingsCount(servings)}</output>
+              <button type="button" className="button small" onClick={() => setServings((n) => Math.min(999, n + 1))}
+                aria-label={r.more}><PlusIcon /></button>
+            </span>
+          </div>
+          {picking ? (
+            <ShoppingPicker recipe={recipe} servings={servings} locale={locale} onDone={() => setPicking(false)} />
+          ) : recipe.ingredients.length === 0 ? <p className="subtle">{r.noIngredients}</p> : (
+            sections(recipe.ingredients).map((section, index) => (
+              <div key={index}>
+                {section.title && <h3 className="label">{section.title}</h3>}
+                <ul className="list ingredients">
+                  {section.items.map((item) => (
+                    <li key={item.id} className="row">
+                      <span className="amount">{amountText(item, locale, servings, recipe.servings)}</span>
+                      <span className="main">
+                        <span className="title">{item.product.name}</span>
+                        {item.note && <span className="meta">, {item.note}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          )}
+        </section>
+        <section aria-labelledby="steps-heading">
+          <h2 id="steps-heading">{r.steps}</h2>
+          {recipe.steps.length === 0 ? <p className="subtle">{r.noSteps}</p> : (
+            <ol className="steps">
+              {recipe.steps.map((step, index) => <li key={index}><p className="m-0 pre-line">{step}</p></li>)}
+            </ol>
+          )}
+        </section>
+      </div>
+
+      {recipe.notes && (
+        <section className="card">
+          <h2 className="mt-0">{r.notes}</h2>
+          <p className="m-0 pre-line">{recipe.notes}</p>
+        </section>
+      )}
+      {recipe.source_url && (
+        <p className="subtle small">
+          {r.source}: <a href={recipe.source_url} target="_blank" rel="noopener noreferrer">{recipe.source_name || new URL(recipe.source_url).hostname}</a>
+        </p>
+      )}
+    </article>
+  );
+}
+
+/** Choose what is missing at home; the rest goes on the shopping list for the chosen portions. */
+function ShoppingPicker({ recipe, servings, locale, onDone }: { recipe: Recipe; servings: number; locale: string; onDone: () => void }) {
+  const t = useT();
+  const r = t.recipes;
+  const gid = useGroupId();
+  const { toast } = useFeedback();
+  const queryClient = useQueryClient();
+  const [chosen, setChosen] = useState(() => new Set(recipe.ingredients.map((item) => item.id)));
+  const add = useMutation({
+    mutationFn: () =>
+      apiFetch<{ added: number }>(`/v1/groups/${gid}/recipes/${recipe.id}/shopping`, {
+        method: 'POST',
+        body: JSON.stringify({ servings, ingredient_ids: [...chosen] }),
+      }),
+    onSuccess: ({ added }) => {
+      void queryClient.invalidateQueries({ queryKey: [...groupKey(gid), '/shopping'] });
+      toast(r.addedToShopping(added));
+      onDone();
+    },
+  });
+  const toggle = (id: number) =>
+    setChosen((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  return (
+    <form className="card form" onSubmit={(event) => { event.preventDefault(); add.mutate(); }}>
+      <p className="subtle small m-0">{r.pickHint}</p>
+      <ul className="list ingredients">
+        {recipe.ingredients.map((item) => (
+          <li key={item.id}>
+            <label className="row pick">
+              <input type="checkbox" checked={chosen.has(item.id)} onChange={() => toggle(item.id)} />
+              <span className="main"><span className="title">{item.product.name}</span></span>
+              <span className="amount">{amountText(item, locale, servings, recipe.servings)}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {add.isError && <p className="error" role="alert">{errorText(add.error)}</p>}
+      <div className="button-row mt-0">
+        <button type="submit" className="button primary" disabled={add.isPending || chosen.size === 0}>{r.addToShopping(chosen.size)}</button>
+        <button type="button" className="button" onClick={onDone}>{t.common.cancel}</button>
+      </div>
+    </form>
+  );
+}

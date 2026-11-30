@@ -19,6 +19,11 @@ const page = {
   profile: lazyPage(() => import('../pages/ProfilePage'), (m) => m.ProfilePage),
   admin: lazyPage(() => import('../pages/AdminPage'), (m) => m.AdminPage),
   household: lazyPage(() => import('../pages/GroupPage'), (m) => m.GroupPage),
+  recipe: lazyPage(() => import('../pages/RecipePage'), (m) => m.RecipePage),
+  recipeForm: lazyPage(() => import('../pages/RecipeFormPage'), (m) => m.RecipeFormPage),
+  recipeImport: lazyPage(() => import('../pages/RecipeImportPage'), (m) => m.RecipeImportPage),
+  cook: lazyPage(() => import('../pages/CookPage'), (m) => m.CookPage),
+  aisles: lazyPage(() => import('../pages/AislesPage'), (m) => m.AislesPage),
 };
 
 // Pages without the app's frame: one-time links (token in the fragment) and registration
@@ -48,7 +53,13 @@ export const router = createBrowserRouter([
               { index: true, element: <Navigate to="recipes" replace /> },
               { path: 'plan', element: <PlanPage /> },
               { path: 'recipes', element: <RecipesPage /> },
+              { path: 'recipes/new', lazy: page.recipeForm },
+              { path: 'recipes/import', lazy: page.recipeImport },
+              { path: 'recipes/:recipeId', lazy: page.recipe },
+              { path: 'recipes/:recipeId/edit', lazy: page.recipeForm },
+              { path: 'recipes/:recipeId/cook', lazy: page.cook },
               { path: 'shopping', element: <ShoppingPage /> },
+              { path: 'shopping/aisles', lazy: page.aisles },
               { path: 'pantry', element: <PantryPage /> },
               { path: 'household', lazy: page.household },
             ],

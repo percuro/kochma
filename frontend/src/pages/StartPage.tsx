@@ -6,7 +6,7 @@ import type { Group } from '../lib/types';
 import { ME_KEY } from '../hooks/useMe';
 import { useSession } from '../hooks/useSession';
 import { readLastGroup } from '../lib/storage';
-import { useT } from '../i18n';
+import { useI18n, useT } from '../i18n';
 
 export function StartPage() {
   const t = useT();
@@ -27,11 +27,13 @@ export function StartPage() {
 
 export function CreateGroup() {
   const t = useT();
+  const { lang } = useI18n();
   const [name, setName] = useState('');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const create = useMutation({
-    mutationFn: () => apiFetch<Group>('/v1/groups', { method: 'POST', body: JSON.stringify({ name }) }),
+    // The household's first units and aisles are written in the language the person uses now
+    mutationFn: () => apiFetch<Group>('/v1/groups', { method: 'POST', body: JSON.stringify({ name, language: lang }) }),
     onSuccess: (group) => {
       // Navigate first, then reload "me"; otherwise the start page redirects to the household first
       navigate(`/g/${group.id}/household`);

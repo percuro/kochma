@@ -43,6 +43,8 @@ export interface Group {
   name: string;
   timezone: string | null;
   effective_timezone: string;
+  /** Language of the units and aisles the household started with */
+  language: 'de' | 'en';
   today: string;
   my_role: 'admin' | 'member';
   members: Member[];
@@ -75,6 +77,8 @@ export interface Meta {
   inactive_delete_months: number | null;
   /** Passwords can be used */
   password_login: boolean;
+  /** Recipes can be read from a web address */
+  url_import: boolean;
   /** Login through an OIDC provider; null = not set up. label: name on the button */
   oidc: { label: string | null } | null;
 }
@@ -200,4 +204,137 @@ export interface OwnSecurityEvent {
 export interface OwnSecurityEventPage {
   events: OwnSecurityEvent[];
   next_before_id: number | null;
+}
+
+// ---------- Kitchen: units, aisles, products, recipes, the shopping list ----------
+
+/** An exact amount as the server sends it: "200", "3/2", "1/3" */
+export type Amount = string;
+
+export interface Unit {
+  id: number;
+  name: string;
+  /** From two on ("2 Zehen"); null = like the name */
+  plural: string | null;
+  kind: 'mass' | 'volume' | 'count';
+  factor: Amount | null;
+}
+
+export interface Aisle {
+  id: number;
+  name: string;
+  position: number;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  aisle_id: number | null;
+  /** Recipes that use it */
+  recipes: number;
+}
+
+export interface Ingredient {
+  id: number;
+  section: string | null;
+  amount: Amount | null;
+  unit: Unit | null;
+  product: { id: number; name: string };
+  note: string | null;
+}
+
+export interface Photo {
+  id: number;
+  file: string;
+  width: number;
+  height: number;
+}
+
+export interface RecipeSummary {
+  id: number;
+  title: string;
+  servings: number;
+  prep_minutes: number | null;
+  cook_minutes: number | null;
+  tags: string[];
+  /** File of the cover photo */
+  photo: string | null;
+  products: string[];
+  last_cooked_on: string | null;
+  cooked_count: number;
+  created_at: string;
+}
+
+export interface Recipe extends RecipeSummary {
+  description: string | null;
+  source_url: string | null;
+  source_name: string | null;
+  notes: string | null;
+  ingredients: Ingredient[];
+  steps: string[];
+  photos: Photo[];
+  version: number;
+  created_by: number;
+  updated_at: string;
+}
+
+export interface IngredientLine {
+  text: string;
+  section: string | null;
+}
+
+export interface RecipeWrite {
+  title: string;
+  description: string | null;
+  servings: number;
+  prep_minutes: number | null;
+  cook_minutes: number | null;
+  source_url: string | null;
+  source_name: string | null;
+  notes: string | null;
+  tags: string[];
+  ingredients: IngredientLine[];
+  steps: string[];
+  version?: number | null;
+}
+
+/** What a web page says about a recipe; fills the form */
+export interface RecipeDraft {
+  title: string;
+  description: string | null;
+  servings: number | null;
+  prep_minutes: number | null;
+  cook_minutes: number | null;
+  source_url: string;
+  source_name: string | null;
+  tags: string[];
+  ingredients: IngredientLine[];
+  steps: string[];
+  image_url: string | null;
+}
+
+/** How the server will understand a line */
+export interface ParsedLine {
+  text: string;
+  amount: Amount | null;
+  unit: string | null;
+  product: string;
+  known: boolean;
+  note: string | null;
+}
+
+export interface ShoppingItem {
+  id: number;
+  product: { id: number; name: string };
+  aisle_id: number | null;
+  amount: Amount | null;
+  unit: Unit | null;
+  note: string | null;
+  recipe: { id: number; title: string } | null;
+  checked: boolean;
+  version: number;
+}
+
+export interface ShoppingList {
+  items: ShoppingItem[];
 }

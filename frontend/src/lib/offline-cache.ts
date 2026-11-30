@@ -1,14 +1,15 @@
 /**
- * What the app needs to start without a connection – the account and the household with its
- * members – is kept on this device and restored when the app starts. What a household keeps
- * (recipes, the shopping list, the pantry) is added here view by view.
+ * What the app needs without a connection is kept on this device and restored when the app
+ * starts: the account, the household with its members, the recipes that were opened (to cook
+ * from in a kitchen without a signal) and the shopping list (for the shop).
  */
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { Me } from './types';
 
 export const CACHE_KEY = 'app:cache';
-const VERSION = 1;
-const GROUP_PATHS = new Set(['']);
+const VERSION = 2;
+// The household, its recipes (the list and every recipe that was opened) and the shopping list
+const GROUP_PATHS = /^(|\/recipes(\/\d+)?|\/shopping|\/aisles)$/;
 
 interface Saved {
   v: number;
@@ -17,7 +18,7 @@ interface Saved {
 
 export function isKept(key: QueryKey): boolean {
   if (key.length === 1 && key[0] === 'me') return true;
-  return key.length === 3 && key[0] === 'group' && typeof key[2] === 'string' && GROUP_PATHS.has(key[2]);
+  return key.length === 3 && key[0] === 'group' && typeof key[2] === 'string' && GROUP_PATHS.test(key[2]);
 }
 
 function storage(): Storage | null {

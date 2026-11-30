@@ -12,8 +12,10 @@ import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
+import { ShoppingSync } from './ShoppingSync';
 import { clearCache } from '../lib/offline-cache';
 import { unsubscribeLocally } from '../lib/push';
+import { clearActions } from '../lib/shopping-outbox';
 import { BasketIcon, BookIcon, CalendarIcon, PantryIcon, UserIcon } from './Icons';
 import { BrandMark } from './BrandMark';
 
@@ -31,6 +33,7 @@ export function AppLayout() {
     const onLogout = () => {
       setLastMe(null);
       clearCache();
+      clearActions();
       // The server ended this device's subscription with the login
       void unsubscribeLocally();
       queryClient.removeQueries({ queryKey: ['group'] });
@@ -102,6 +105,7 @@ function SignedIn({ me }: { me: Me }) {
       </header>
       <UpdateBanner />
       <OfflineBanner />
+      <ShoppingSync />
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />
       <main id="content" className="content" tabIndex={-1}>

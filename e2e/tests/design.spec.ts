@@ -1,12 +1,28 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { anonymousPage, APP_NAME, createHousehold } from './helpers';
+import { addToList, anonymousPage, APP_NAME, createHousehold, createRecipe } from './helpers';
 
-/** The pages of a household, and the profile. */
+/** The pages of a household with something in it, and the profile. */
 async function pagesOf(page: Page) {
   const { group } = await createHousehold(page.request);
+  const recipe = await createRecipe(page.request, group.id);
+  await createRecipe(page.request, group.id, { title: 'Ofengemüse mit Kichererbsen und Zitronenjoghurt', tags: ['vegan'], cook_minutes: 45 });
+  for (const text of ['2 l Milch', 'Vollkornknäckebrot mit Sesam', '500 g Mehl']) await addToList(page.request, group.id, text);
   const g = `/g/${group.id}`;
-  return [`${g}/recipes`, `${g}/plan`, `${g}/shopping`, `${g}/pantry`, `${g}/household`, '/profile'];
+  return [
+    `${g}/recipes`,
+    `${g}/recipes/${recipe.id}`,
+    `${g}/recipes/${recipe.id}/edit`,
+    `${g}/recipes/${recipe.id}/cook`,
+    `${g}/recipes/new`,
+    `${g}/recipes/import`,
+    `${g}/shopping`,
+    `${g}/shopping/aisles`,
+    `${g}/plan`,
+    `${g}/pantry`,
+    `${g}/household`,
+    '/profile',
+  ];
 }
 
 async function open(page: Page, path: string) {

@@ -13,7 +13,7 @@ export const isValidGroupId = (gid: number) => Number.isInteger(gid) && gid > 0;
 
 export const groupKey = (gid: number) => ['group', gid] as const;
 
-function useGroupQuery<T>(path: string, enabled = true) {
+export function useGroupQuery<T>(path: string, enabled = true) {
   const gid = useGroupId();
   return useQuery({
     queryKey: [...groupKey(gid), path],
