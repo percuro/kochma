@@ -71,7 +71,7 @@ SMTP_PASSWORD=…
 
 Notifications work without configuration. On first use the instance creates a key pair (VAPID) and keeps it in the database, so it is part of every backup; a restored backup keeps the devices' subscriptions working. Losing the key only means everyone switches notifications on again.
 
-- **What:** nothing yet besides the test message in the profile. Reminders (food about to expire, tomorrow's plan) come with the pantry and the meal plan.
+- **What:** nothing yet besides the test message in the profile. Reminders (food about to expire, tomorrow's plan) are planned for version 0.5.
 - **Where:** per device and login, switched on in the profile. Logging out ends it on that device. On iPhone and iPad (iOS 16.4 or later) only the app added to the home screen can receive notifications.
 - **How:** messages are encrypted for the device and only go to the push services of the browsers (`fcm.googleapis.com`, `push.services.mozilla.com`, `push.apple.com`, `notify.windows.com`), never to an address a client hands in. The server needs outgoing HTTPS to them.
 - **When:** reminders are checked once a minute inside the app; there is no separate worker or cron job.

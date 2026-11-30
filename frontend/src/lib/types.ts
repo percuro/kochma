@@ -391,6 +391,8 @@ export interface PantryProduct {
   product: { id: number; name: string };
   tracked: boolean | null;
   presence_only: boolean;
+  /** Leftovers of a recipe, counted in portions */
+  leftovers?: boolean;
   /** null = pieces */
   unit: Unit | null;
   /** null for a product that is only there or not */
@@ -460,4 +462,100 @@ export interface JournalLine {
 export interface Journal {
   lines: JournalLine[];
   next: number | null;
+}
+
+// ---------- Meal plan ----------
+
+export interface MealSlot {
+  id: number;
+  name: string;
+  position: number;
+}
+
+/** How far the pantry covers a recipe for the planned portions */
+export interface Cover {
+  missing: number;
+  short: number;
+  /** Ingredients the pantry cannot tell about */
+  unknown: number;
+  all_there: boolean;
+  /** Products running out soon that the recipe uses */
+  uses_soon: string[];
+}
+
+export type PlanKind = 'recipe' | 'leftovers' | 'note';
+
+export interface PlanEntry {
+  id: number;
+  /** "2026-11-24" */
+  day: string;
+  slot_id: number | null;
+  position: number;
+  kind: PlanKind;
+  title: string | null;
+  recipe: RecipeSummary | null;
+  product_id: number | null;
+  servings: number | null;
+  note: string | null;
+  done: boolean;
+  shopped: boolean;
+  cover: Cover | null;
+  leftovers: { available: Amount; best_before: string | null } | null;
+  version: number;
+}
+
+export interface Expiring {
+  product_id: number;
+  name: string;
+  entry_id: number;
+  best_before: string;
+  amount: Amount | null;
+  unit: Unit | null;
+  location_id: number | null;
+  leftovers: boolean;
+  planned: { entry_id: number; day: string; title: string | null }[];
+}
+
+export interface LeftoversInPantry {
+  product_id: number;
+  name: string;
+  recipe_id: number | null;
+  available: Amount;
+  best_before: string | null;
+}
+
+export interface PlanWeek {
+  /** The Monday */
+  start: string;
+  today: string;
+  slots: MealSlot[];
+  entries: PlanEntry[];
+  expiring: Expiring[];
+  leftovers: LeftoversInPantry[];
+}
+
+export interface CookSuggestion {
+  recipe: RecipeSummary;
+  cover: Cover;
+}
+
+export interface PlanNeed {
+  product: { id: number; name: string };
+  unit: Unit | null;
+  needed: Amount | null;
+  in_stock: Amount | null;
+  stock_known: boolean;
+  on_list: Amount | null;
+  listed: boolean;
+  to_buy: Amount | null;
+  covered: boolean;
+  recipes: string[];
+  entry_ids: number[];
+}
+
+export interface PlanShoppingPreview {
+  start: string;
+  end: string;
+  entries: (PlanEntry & { included: boolean })[];
+  lines: PlanNeed[];
 }

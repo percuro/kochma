@@ -81,6 +81,8 @@ test('cook step by step with a timer; the recipe remembers when it was cooked', 
 
   await page.getByRole('button', { name: 'Weiter' }).click();
   await page.getByRole('button', { name: 'Fertig gekocht' }).click();
+  // Nothing of it is kept in the pantry: only whether something is left over
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Shakshuka' })).toBeVisible();
   await expect(page.getByText(/zuletzt gekocht am \d\d\.\d\d\.\d{4}/)).toBeVisible();
 });

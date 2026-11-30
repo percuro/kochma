@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0-rc.1 (2026-11-30)
+
+The meal plan.
+
+- **A week of meals:** Monday to Sunday in the household's own meals of the day (lunch and dinner to start with, set and ordered like the storage places). An entry is a recipe for some portions, leftovers from the pantry, or a free entry ("eating out"). Entries are moved, changed and taken off from a sheet; a recipe can also be planned from its page. A household now opens with its week.
+- **Today** on top, with the way into cooking mode; **use up soon** beside the week, with the planned meal that uses it.
+- **What is missing** per planned recipe, for the planned portions, from the pantry.
+- **What can I cook?** ranks every recipe: nothing missing first, then what uses up food running out soon, then what was not cooked for longest. The recipe list has the filter "cookable from the pantry" and says how many ingredients are missing.
+- **Shopping for the plan:** what the chosen days need, added up and converted, minus the pantry and what is on the list already; each line can be left out or changed. Recipes put on the list are not offered again.
+- **Leftovers:** at the end of cooking, the portions left over go into the pantry (fridge, three days), in the same step as what the recipe used, so one undo takes back both. They can be planned and are taken out when marked eaten.
+- The week can be read without a connection; cooking from it also works offline.
+- The household export holds the meals and the plan.
+- New tables `meal_slots`, `plan_entries`, new column `products.leftover_recipe_id` (migration `0004`); every household gets the two meals.
+
 ## 0.3.0-rc.1 (2026-11-30)
 
 The pantry.

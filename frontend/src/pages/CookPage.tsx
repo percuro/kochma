@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useFeedback } from '../components/feedback-context';
-import { ChevronLeftIcon, ChevronRightIcon, ClockIcon } from '../components/Icons';
+import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, MinusIcon, PlusIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { useRecipe } from '../hooks/useKitchen';
@@ -120,6 +120,10 @@ function Cooking({ recipe }: { recipe: Recipe }) {
   const [params] = useSearchParams();
   const wanted = Number(params.get('servings'));
   const servings = Number.isInteger(wanted) && wanted > 0 && wanted <= 999 ? wanted : recipe.servings;
+  // Cooked for an entry of the meal plan: that entry is done
+  const planned = Number(params.get('plan'));
+  const planEntry = Number.isInteger(planned) && planned > 0 ? planned : null;
+  const [leftovers, setLeftovers] = useState(0);
   const [index, setIndex] = useState(0);
   const [used, setUsed] = useState<Set<number>>(() => new Set());
   const [confirming, setConfirming] = useState(false);
@@ -139,9 +143,16 @@ function Cooking({ recipe }: { recipe: Recipe }) {
 
   // Noting that it was cooked (and what it took from the pantry) waits on the device without a connection
   const finish = (used: UsedLine[]) => {
-    book({ kind: 'cooked', recipe_id: recipe.id, servings, used });
+    book({
+      kind: 'cooked',
+      recipe_id: recipe.id,
+      servings,
+      used,
+      leftovers: leftovers > 0 ? { servings: leftovers } : null,
+      plan_entry_id: planEntry,
+    });
     toast(c.enjoy);
-    navigate('..', { relative: 'path' });
+    navigate(planEntry ? '../../../plan' : '..', { relative: 'path' });
   };
   const kept = recipe.ingredients.filter((item) => item.stock);
 
@@ -191,13 +202,25 @@ function Cooking({ recipe }: { recipe: Recipe }) {
           <ChevronLeftIcon />{c.previous}
         </button>
         {last ? (
-          <button type="button" className="button primary" onClick={() => (kept.length ? setConfirming(true) : finish([]))} aria-expanded={confirming}>{c.done}</button>
+          <button type="button" className="button primary" onClick={() => setConfirming(true)} aria-expanded={confirming}>{c.done}</button>
         ) : (
           <button type="button" className="button primary" onClick={() => go(index + 1)}>{c.next}<ChevronRightIcon /></button>
         )}
       </div>
 
-      {confirming && <FromPantry recipe={recipe} servings={servings} locale={locale} onFinish={finish} />}
+      {confirming && (kept.length ? (
+        <FromPantry recipe={recipe} servings={servings} locale={locale} onFinish={finish}>
+          <Leftovers value={leftovers} onChange={setLeftovers} />
+        </FromPantry>
+      ) : (
+        <section className="card" aria-labelledby="finish">
+          <h2 id="finish" className="mt-0">{c.done}</h2>
+          <Leftovers value={leftovers} onChange={setLeftovers} />
+          <div className="button-row">
+            <button type="button" className="button primary" onClick={() => finish([])}>{c.finish}</button>
+          </div>
+        </section>
+      ))}
 
       {recipe.ingredients.length > 0 && (
         <details className="card" open={steps.length === 0}>
@@ -233,7 +256,27 @@ interface Taken {
 }
 
 /** What cooking took from the pantry: ticked lines are booked out, with the amount as changed. */
-function FromPantry({ recipe, servings, locale, onFinish }: { recipe: Recipe; servings: number; locale: string; onFinish: (used: UsedLine[]) => void }) {
+/** How many portions are left over: they go into the pantry as the recipe's leftovers. */
+function Leftovers({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  const t = useT();
+  const c = t.cook;
+  return (
+    <div className="leftovers">
+      <div className="portions">
+        <span>{c.leftovers}</span>
+        <span className="spacer" />
+        <span className="stepper" role="group" aria-label={c.leftovers}>
+          <button type="button" className="button small" onClick={() => onChange(Math.max(0, value - 1))} disabled={value <= 0} aria-label={c.fewerLeft}><MinusIcon /></button>
+          <output aria-live="polite">{t.recipes.servingsCount(value)}</output>
+          <button type="button" className="button small" onClick={() => onChange(Math.min(99, value + 1))} aria-label={c.moreLeft}><PlusIcon /></button>
+        </span>
+      </div>
+      <p className="subtle small m-0">{c.leftoversHint}</p>
+    </div>
+  );
+}
+
+function FromPantry({ recipe, servings, locale, onFinish, children }: { recipe: Recipe; servings: number; locale: string; onFinish: (used: UsedLine[]) => void; children?: ReactNode }) {
   const t = useT();
   const c = t.cook;
   const kept = recipe.ingredients.filter((item) => item.stock);
@@ -283,6 +326,7 @@ function FromPantry({ recipe, servings, locale, onFinish }: { recipe: Recipe; se
           );
         })}
       </ul>
+      {children}
       <div className="button-row">
         <button type="button" className="button primary" disabled={!valid} onClick={submit}>{c.bookAndDone}</button>
         <button type="button" className="button" onClick={() => onFinish([])}>{c.doneWithout}</button>

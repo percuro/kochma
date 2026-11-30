@@ -49,4 +49,11 @@ describe('isKept', () => {
       expect(isKept(key), key.join(' ')).toBe(false);
     }
   });
+
+  it('keeps the meal plan of the weeks that were opened', () => {
+    for (const path of ['/plan', '/plan?week=2026-11-30', '/plan/suggestions', '/meal-slots']) {
+      expect(isKept(['group', 1, path]), path).toBe(true);
+    }
+    expect(isKept(['group', 1, '/plan?week=x'])).toBe(false);
+  });
 });

@@ -4,7 +4,7 @@
 
 A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a shopping list and a pantry that know about each other. Plan the week from your recipes, get a shopping list that leaves out what is already there, tick things off in the shop without a connection, and let cooking take from the pantry what the recipe used.
 
-> Status: **in development.** Recipes, the shopping list and the pantry work; the meal plan follows, see the roadmap.
+> Status: **in development.** Recipes, the meal plan, the shopping list and the pantry work; see the roadmap for what follows.
 
 ## What is there
 
@@ -15,6 +15,7 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - **Photos**, stored as files next to the database, without the position data a phone puts into them.
 - **A shopping list for the whole household:** sorted by the aisles of your shop, amounts of the same thing added up, filled from recipes with a tap. It keeps working without a connection and catches up afterwards; what someone else ticks appears within seconds; a line changed on two devices is never overwritten silently.
 - **A pantry that counts exactly:** what is there, where and until when, in exact amounts. Put the shopping away with a tap, let cooking book out what the recipe used, take stock per shelf, undo any step. Below its minimum a product goes on the shopping list by itself, and each ingredient of a recipe says whether it is there. Works without a connection like the list. See [docs/pantry.md](docs/pantry.md).
+- **A meal plan that knows the pantry:** a week of recipes, leftovers and free entries in your own meals of the day. Each planned recipe says what is missing; "what can I cook?" ranks recipes by what is there and uses up what runs out soon; one button puts what the chosen days need on the list, minus the pantry and what is listed already. Cooking from the plan keeps the leftovers to plan for another day. See [docs/meal-plan.md](docs/meal-plan.md).
 - **Households with roles:** every person has their own login; admins invite others with a one-time link. A person can be in several households.
 - **Login through your own provider** (optional): Authelia, Authentik, Pocket ID, Keycloak or any other OpenID Connect provider, next to passwords or instead of them. See [docs/oidc.md](docs/oidc.md).
 - **Optional e-mail:** forgot password, confirmed addresses, invitations by mail. Without it, everything works with links.
@@ -25,7 +26,6 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 
 ## Roadmap
 
-- **0.4** the meal plan: a week of recipes, "what can I cook with what is there", a shopping list from the plan minus the pantry
 - **0.5** barcodes, reminders, import from other recipe apps
 - **0.6** beta hardening, **1.0** stable API and export formats
 
@@ -34,6 +34,7 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - [Self-hosting](docs/self-hosting.md): install, reverse proxy, updates, backup and restore
 - [Configuration](docs/configuration.md): all environment variables
 - [The pantry](docs/pantry.md): how it counts and books
+- [The meal plan](docs/meal-plan.md): the week, what can be cooked, shopping for the plan, leftovers
 - [Login through your own provider](docs/oidc.md)
 - [Development](docs/development.md): running and testing from source
 - [Design notes](docs/design.md): why it works the way it does

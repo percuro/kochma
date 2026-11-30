@@ -11,6 +11,12 @@ async function pagesOf(page: Page) {
   const flour = await stockUp(page.request, group.id, '1 kg Mehl', { best_before: '2027-03-01' });
   await stockUp(page.request, group.id, '1 l Vollmilch', { best_before: '2026-01-02' });
   const g = `/g/${group.id}`;
+  // A week with a recipe, a note and something that runs out soon
+  const { today } = (await (await page.request.get(`/api/v1/groups/${group.id}/plan`)).json()) as { today: string };
+  for (const data of [{ kind: 'recipe', recipe_id: recipe.id }, { kind: 'note', note: 'Auswärts' }]) {
+    expect((await page.request.post(`/api/v1/groups/${group.id}/plan/entries`, { data: { day: today, ...data } })).status()).toBe(201);
+  }
+  await stockUp(page.request, group.id, '200 g Spinat', { best_before: today });
   return [
     `${g}/recipes`,
     `${g}/recipes/${recipe.id}`,
@@ -21,6 +27,8 @@ async function pagesOf(page: Page) {
     `${g}/shopping`,
     `${g}/shopping/aisles`,
     `${g}/plan`,
+    `${g}/plan/meals`,
+    `${g}/plan/shopping`,
     `${g}/pantry`,
     `${g}/pantry/${flour}`,
     `${g}/pantry/inventory`,
@@ -82,16 +90,17 @@ test('the window title follows the page, the navigation follows the width', asyn
   expect(await position()).toBe('static');
 });
 
-test('a household opens with its recipes; an unknown one says so', async ({ page }) => {
+test('a household opens with its week; an unknown one says so', async ({ page }) => {
   const [recipes] = await pagesOf(page);
+  const plan = recipes.replace('/recipes', '/plan');
   await page.goto(recipes.replace('/recipes', ''));
-  await expect(page).toHaveURL(new RegExp(`${recipes}$`));
+  await expect(page).toHaveURL(new RegExp(`${plan}$`));
   // The start page remembers the household opened last
   await page.goto('/');
-  await expect(page).toHaveURL(new RegExp(`${recipes}$`));
+  await expect(page).toHaveURL(new RegExp(`${plan}$`));
 
   await page.goto('/g/999999/recipes');
   await expect(page.getByText('Diesen Haushalt gibt es nicht')).toBeVisible();
   await page.getByRole('link', { name: 'Zur Startseite' }).click();
-  await expect(page).toHaveURL(new RegExp(`${recipes}$`));
+  await expect(page).toHaveURL(new RegExp(`${plan}$`));
 });

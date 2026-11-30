@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { addDays, byDay, daysBetween, lacking, mondayOf, nextToday, slotName, weekDays, weekdayShort, weekRange } from './plan';
+import type { PlanEntry } from './types';
+
+const entry = (fields: Partial<PlanEntry>): PlanEntry => ({
+  id: 1, day: '2026-11-24', slot_id: null, position: 0, kind: 'recipe', title: 'Dal', recipe: null, product_id: null,
+  servings: 2, note: null, done: false, shopped: false, cover: null, leftovers: null, version: 1, ...fields,
+});
+
+describe('days of the plan', () => {
+  it('counts across months and years', () => {
+    expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-12-01', -1)).toBe('2026-11-30');
+    expect(daysBetween('2026-11-24', '2026-12-01')).toBe(7);
+  });
+
+  it('starts a week on Monday', () => {
+    expect(mondayOf('2026-11-24')).toBe('2026-11-23');
+    expect(mondayOf('2026-11-23')).toBe('2026-11-23');
+    expect(mondayOf('2026-11-29')).toBe('2026-11-23');
+    expect(weekDays('2026-11-23')).toHaveLength(7);
+    expect(weekDays('2026-11-23')[6]).toBe('2026-11-29');
+  });
+
+  it('names days and the week in the language of the interface', () => {
+    expect(weekdayShort('2026-11-24', 'de-AT')).toBe('Di');
+    expect(weekdayShort('2026-11-24', 'en-GB')).toBe('Tue');
+    expect(weekRange('2026-11-30', 'de-AT')).toMatch(/^30\. Nov\.? – 6\. Dez\.?$/);
+  });
+});
+
+describe('entries', () => {
+  it('groups them by day and finds what is next today', () => {
+    const lunch = entry({ id: 1, done: true });
+    const dinner = entry({ id: 2 });
+    const tomorrow = entry({ id: 3, day: '2026-11-25' });
+    expect(byDay([lunch, dinner, tomorrow]).get('2026-11-24')).toEqual([lunch, dinner]);
+    expect(nextToday([lunch, dinner, tomorrow], '2026-11-24')).toBe(dinner);
+    expect(nextToday([entry({ kind: 'note', note: 'Auswärts' })], '2026-11-24')).toBeNull();
+  });
+
+  it('names the meal only when there is more than one', () => {
+    const slots = [{ id: 1, name: 'Mittag', position: 0 }, { id: 2, name: 'Abend', position: 1 }];
+    expect(slotName(entry({ slot_id: 2 }), slots)).toBe('Abend');
+    expect(slotName(entry({ slot_id: 2 }), slots.slice(1))).toBeNull();
+  });
+
+  it('counts what is missing and short together', () => {
+    const cover = { missing: 1, short: 1, unknown: 3, all_there: false, uses_soon: [] };
+    expect(lacking({ cover })).toBe(2);
+    expect(lacking({ cover: { ...cover, missing: 0, short: 0 } })).toBeNull();
+    expect(lacking({ cover: null })).toBeNull();
+  });
+});

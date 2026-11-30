@@ -1,0 +1,71 @@
+import type { MealSlot, PlanEntry } from './types';
+
+const DAY_MS = 86_400_000;
+
+const toTime = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
+const toIso = (time: number) => new Date(time).toISOString().slice(0, 10);
+
+/** A calendar day ``days`` later (or earlier): "2026-11-30" + 1 = "2026-12-01". */
+export function addDays(iso: string, days: number): string {
+  return toIso(toTime(iso) + days * DAY_MS);
+}
+
+/** The Monday of the week a day is in. */
+export function mondayOf(iso: string): string {
+  const weekday = (new Date(toTime(iso)).getUTCDay() + 6) % 7;
+  return addDays(iso, -weekday);
+}
+
+/** The seven days from a Monday. */
+export function weekDays(start: string): string[] {
+  return Array.from({ length: 7 }, (_, index) => addDays(start, index));
+}
+
+/** "Di" / "Tue": the short name of the weekday, without a full stop. */
+export function weekdayShort(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(toTime(iso)).replace(/\.$/, '');
+}
+
+export function weekdayLong(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' }).format(toTime(iso));
+}
+
+export function dayOfMonth(iso: string): number {
+  return new Date(toTime(iso)).getUTCDate();
+}
+
+/** "23. Nov. – 29. Nov." / "Nov 23 – Nov 29" */
+export function weekRange(start: string, locale: string): string {
+  const format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return `${format.format(toTime(start))} – ${format.format(toTime(addDays(start, 6)))}`;
+}
+
+/** The entries of each day, in the order of the meals (the server sends them so). */
+export function byDay(entries: PlanEntry[]): Map<string, PlanEntry[]> {
+  const days = new Map<string, PlanEntry[]>();
+  for (const entry of entries) days.set(entry.day, [...(days.get(entry.day) ?? []), entry]);
+  return days;
+}
+
+/** What today's card shows: the first meal of today that is not eaten yet. */
+export function nextToday(entries: PlanEntry[], today: string): PlanEntry | null {
+  return entries.find((entry) => entry.day === today && !entry.done && entry.kind !== 'note') ?? null;
+}
+
+/** The meal's name, when the household has more than one. */
+export function slotName(entry: PlanEntry, slots: MealSlot[]): string | null {
+  if (slots.length < 2) return null;
+  return slots.find((slot) => slot.id === entry.slot_id)?.name ?? null;
+}
+
+/** How many ingredients the pantry lacks for the entry; null when it cannot tell or nothing to say. */
+export function lacking(entry: Pick<PlanEntry, 'cover'>): number | null {
+  if (!entry.cover) return null;
+  const count = entry.cover.missing + entry.cover.short;
+  return count > 0 ? count : null;
+}
+
+/** Days between two calendar days: ``to`` minus ``from``. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((toTime(to) - toTime(from)) / DAY_MS);
+}

@@ -8,8 +8,10 @@ import type { Me } from './types';
 
 export const CACHE_KEY = 'app:cache';
 const VERSION = 2;
-// The household, its recipes (the list and every recipe that was opened), the shopping list and the pantry
-const GROUP_PATHS = /^(|\/recipes(\/\d+)?|\/shopping|\/aisles|\/pantry|\/locations|\/units)$/;
+// The household, its recipes (the list and every recipe that was opened), the shopping list, the pantry
+// and the meal plan (the weeks that were opened)
+const GROUP_PATHS =
+  /^(|\/recipes(\/\d+)?|\/shopping|\/aisles|\/pantry|\/locations|\/units|\/plan(\?week=\d{4}-\d{2}-\d{2})?|\/plan\/suggestions|\/meal-slots)$/;
 
 interface Saved {
   v: number;

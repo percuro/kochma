@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
+import { PlanRecipeSheet } from '../components/PlanRecipeSheet';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useRecipe } from '../hooks/useKitchen';
+import { useOnline } from '../hooks/useOnline';
 import { useT } from '../i18n';
 import { ApiError, apiFetch, errorText } from '../lib/api';
 import { intlLocale } from '../lib/format';
@@ -41,6 +43,8 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const locale = intlLocale(format.lang);
   const [servings, setServings] = useState(recipe.servings);
   const [picking, setPicking] = useState(false);
+  const [planning, setPlanning] = useState(false);
+  const online = useOnline();
   const minutes = totalMinutes(recipe);
   const facts = [
     minutes !== null && r.minutes(minutes),
@@ -68,12 +72,14 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
 
       <div className="button-row">
         <Link className="button primary" to={`cook?servings=${servings}`}><PotIcon />{r.cook}</Link>
+        <button type="button" className="button" disabled={!online} onClick={() => setPlanning(true)}>{r.planIt}</button>
         {recipe.ingredients.length > 0 && (
           <button type="button" className="button" aria-expanded={picking} onClick={() => setPicking((open) => !open)}>
             {r.toShopping}
           </button>
         )}
       </div>
+      {planning && <PlanRecipeSheet recipe={recipe} servings={servings} onClose={() => setPlanning(false)} />}
 
       <div className="cols">
         <section aria-labelledby="ingredients-heading">

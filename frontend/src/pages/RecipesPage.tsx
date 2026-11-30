@@ -5,6 +5,7 @@ import { queryState } from '../components/queryState';
 import { useGroup, useGroupId } from '../hooks/useGroupData';
 import { useRecipes } from '../hooks/useKitchen';
 import { useMeta } from '../hooks/useMeta';
+import { useCookSuggestions } from '../hooks/usePlan';
 import { useT } from '../i18n';
 import { photoUrl, totalMinutes } from '../lib/recipes';
 import type { RecipeSummary } from '../lib/types';
@@ -32,6 +33,7 @@ export function RecipesPage() {
   const gid = useGroupId();
   const group = useGroup();
   const recipes = useRecipes();
+  const suggestions = useCookSuggestions();
   const meta = useMeta();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<string[]>([]);
@@ -39,18 +41,24 @@ export function RecipesPage() {
   const tags = useMemo(() => commonTags(all ?? []), [all]);
   const today = group.data?.today;
 
+  // Recipe id -> what the pantry covers; in the order "what can I cook?" ranks them
+  const covers = useMemo(() => new Map((suggestions.data ?? []).map((item, rank) => [item.recipe.id, { ...item.cover, rank }])), [suggestions.data]);
   const shown = useMemo(() => {
     const words = fold(search).split(/\s+/).filter(Boolean);
-    return (all ?? []).filter((recipe) => {
+    const found = (all ?? []).filter((recipe) => {
       const text = fold([recipe.title, ...recipe.tags, ...recipe.products].join(' '));
       if (!words.every((word) => text.includes(word))) return false;
       return filters.every((filter) => {
         if (filter === 'quick') return (totalMinutes(recipe) ?? Infinity) <= QUICK_MINUTES;
         if (filter === 'longAgo') return !recipe.last_cooked_on || !today || daysBetween(recipe.last_cooked_on, today) > LONG_AGO_DAYS;
+        if (filter === 'cookable') return !!covers.get(recipe.id)?.all_there;
         return recipe.tags.includes(filter.slice(4));
       });
     });
-  }, [all, search, filters, today]);
+    if (!filters.includes('cookable')) return found;
+    // What uses up food that runs out soon comes first
+    return found.sort((a, b) => (covers.get(a.id)?.rank ?? 0) - (covers.get(b.id)?.rank ?? 0));
+  }, [all, search, filters, today, covers]);
 
   const state = queryState([recipes], !!all);
   const toggle = (filter: string) => setFilters((current) => (current.includes(filter) ? current.filter((f) => f !== filter) : [...current, filter]));
@@ -79,13 +87,17 @@ export function RecipesPage() {
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={r.search} aria-label={r.search} />
           </label>
           <div className="chips scroll" role="group" aria-label={r.filter}>
+            {suggestions.data && chip('cookable', r.cookable)}
             {chip('quick', r.quick)}
             {chip('longAgo', r.longAgo)}
             {tags.map((tag) => chip(`tag:${tag}`, tag))}
           </div>
           {shown.length === 0 ? <p className="empty">{r.noMatch}</p> : (
             <ul className="list" aria-label={r.title}>
-              {shown.map((recipe) => <RecipeRow key={recipe.id} recipe={recipe} gid={gid} />)}
+              {shown.map((recipe) => {
+                const cover = covers.get(recipe.id);
+                return <RecipeRow key={recipe.id} recipe={recipe} gid={gid} lacking={cover ? cover.missing + cover.short : 0} />;
+              })}
             </ul>
           )}
         </>
@@ -94,7 +106,7 @@ export function RecipesPage() {
   );
 }
 
-function RecipeRow({ recipe, gid }: { recipe: RecipeSummary; gid: number }) {
+function RecipeRow({ recipe, gid, lacking }: { recipe: RecipeSummary; gid: number; lacking: number }) {
   const r = useT().recipes;
   const minutes = totalMinutes(recipe);
   return (
@@ -111,6 +123,7 @@ function RecipeRow({ recipe, gid }: { recipe: RecipeSummary; gid: number }) {
             {recipe.tags.slice(0, 3).join(', ')}
           </span>
         </span>
+        {lacking > 0 && <span className="badge warn">{r.lacking(lacking)}</span>}
       </Link>
     </li>
   );

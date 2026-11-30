@@ -1,0 +1,151 @@
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { createHousehold, createRecipe, shoppingList, stockOf, stockUp } from './helpers';
+
+const PALATSCHINKEN = {
+  title: 'Palatschinken',
+  servings: 4,
+  ingredients: [{ text: '200 g Mehl' }, { text: '500 ml Milch' }],
+  steps: ['Verrühren.', 'Ausbacken.'],
+};
+
+async function todayOf(request: APIRequestContext, groupId: number): Promise<string> {
+  return ((await (await request.get(`/api/v1/groups/${groupId}/plan`)).json()) as { today: string }).today;
+}
+
+function addDays(iso: string, days: number): string {
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+async function plan(request: APIRequestContext, groupId: number, data: object) {
+  const response = await request.post(`/api/v1/groups/${groupId}/plan/entries`, { data });
+  expect(response.status(), await response.text()).toBe(201);
+  return (await response.json()) as { id: number };
+}
+
+test('plan a recipe for today and a note for tomorrow, then move the note', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  await createRecipe(request, group.id, PALATSCHINKEN);
+  const today = await todayOf(request, group.id);
+  // A household opens with its week
+  await page.goto(`/g/${group.id}`);
+  await expect(page).toHaveURL(new RegExp(`/g/${group.id}/plan$`));
+  await expect(page.getByText('Für heute ist noch nichts geplant.')).toBeVisible();
+
+  await page.getByRole('region', { name: /^Heute/ }).getByRole('button', { name: 'Einplanen' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Einplanen' });
+  await sheet.getByRole('radio', { name: /Palatschinken/ }).check();
+  await sheet.getByRole('button', { name: 'Eine Portion mehr' }).click();
+  await sheet.getByRole('button', { name: 'Einplanen' }).click();
+  await expect(sheet).toBeHidden();
+  const card = page.getByRole('region', { name: /^Heute/ });
+  await expect(card).toContainText('Palatschinken');
+  await expect(card).toContainText('5 Portionen');
+  await expect(card.getByRole('link', { name: 'Kochen' })).toHaveAttribute('href', /cook\?servings=5&plan=\d+$/);
+
+  await page.getByRole('button', { name: /planen$/ }).first().click();
+  await sheet.getByLabel('Tag', { exact: true }).fill(addDays(today, 1));
+  await sheet.getByRole('button', { name: 'Frei' }).click();
+  await sheet.getByLabel('Eintrag').fill('Auswärts');
+  await sheet.getByRole('button', { name: 'Einplanen' }).click();
+  await expect(page.getByRole('button', { name: /^Auswärts/ })).toBeVisible();
+
+  // Moved to the day after: the entry keeps its text
+  await page.getByRole('button', { name: /^Auswärts/ }).click();
+  const entry = page.getByRole('dialog', { name: 'Auswärts' });
+  await entry.getByLabel('Tag', { exact: true }).fill(addDays(today, 2));
+  await entry.getByRole('button', { name: 'Speichern' }).click();
+  await expect(entry).toBeHidden();
+  const week = (await (await request.get(`/api/v1/groups/${group.id}/plan?week=${addDays(today, 2)}`)).json()) as { entries: { title: string; day: string }[] };
+  expect(week.entries.find((item) => item.title === 'Auswärts')?.day).toBe(addDays(today, 2));
+});
+
+test('shopping for the plan leaves out what is in the pantry', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  const recipe = await createRecipe(request, group.id, PALATSCHINKEN);
+  await stockUp(request, group.id, '150 g Mehl');
+  const today = await todayOf(request, group.id);
+  await plan(request, group.id, { day: today, kind: 'recipe', recipe_id: recipe.id });
+
+  await page.goto(`/g/${group.id}/plan`);
+  await expect(page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Palatschinken/ }) })).toContainText('1 fehlt');
+  await page.getByRole('link', { name: 'Einkaufen' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Einkaufen für den Plan' })).toBeVisible();
+  const flour = page.getByRole('listitem').filter({ hasText: 'Mehl' });
+  await expect(flour).toContainText('150 g im Vorrat');
+  await expect(flour.getByLabel('Menge Mehl')).toHaveValue('50');
+  await page.getByRole('button', { name: '2 Zutaten auf die Liste' }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Einkaufsliste' })).toBeVisible();
+  await expect.poll(async () => (await shoppingList(request, group.id)).map((item) => [item.product.name, item.amount])).toEqual(
+    expect.arrayContaining([['Mehl', '50'], ['Milch', '500']]),
+  );
+  // Put on the list once: not offered again
+  await page.goto(`/g/${group.id}/plan/shopping?start=${today}&end=${today}`);
+  await expect(page.getByRole('checkbox', { name: /Palatschinken/ })).not.toBeChecked();
+});
+
+test('cooking from the plan marks it eaten and keeps the leftovers to plan', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  const recipe = await createRecipe(request, group.id, PALATSCHINKEN);
+  const flour = await stockUp(request, group.id, '1 kg Mehl');
+  const today = await todayOf(request, group.id);
+  await plan(request, group.id, { day: today, kind: 'recipe', recipe_id: recipe.id });
+
+  await page.goto(`/g/${group.id}/plan`);
+  await page.getByRole('region', { name: /^Heute/ }).getByRole('link', { name: 'Kochen' }).click();
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: 'Fertig gekocht' }).click();
+  await page.getByRole('button', { name: 'Eine Portion Reste mehr' }).click();
+  await page.getByRole('button', { name: 'Eine Portion Reste mehr' }).click();
+  await page.getByRole('button', { name: 'Abbuchen und fertig' }).click();
+
+  // Back on the plan: eaten, the flour booked out, two portions in the pantry
+  await expect(page).toHaveURL(new RegExp(`/g/${group.id}/plan$`));
+  await expect(page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Palatschinken/ }) })).toContainText('gegessen');
+  await expect.poll(async () => (await stockOf(request, group.id, flour)).total).toBe('800');
+
+  await page.getByRole('button', { name: /planen$/ }).nth(1).click();
+  const sheet = page.getByRole('dialog', { name: 'Einplanen' });
+  await sheet.getByLabel('Tag', { exact: true }).fill(addDays(today, 1));
+  await sheet.getByRole('button', { name: 'Reste' }).click();
+  await sheet.getByRole('radio', { name: /Reste: Palatschinken/ }).check();
+  await expect(sheet).toContainText('noch 2 Portionen');
+  await sheet.getByRole('button', { name: 'Einplanen' }).click();
+  await expect(sheet).toBeHidden();
+  await expect.poll(async () => {
+    const week = await (await request.get(`/api/v1/groups/${group.id}/plan?week=${addDays(today, 1)}`)).json();
+    return week.entries.filter((entry: { kind: string }) => entry.kind === 'leftovers').length;
+  }).toBe(1);
+
+  await page.goto(`/g/${group.id}/pantry`);
+  await expect(page.getByRole('listitem').filter({ hasText: 'Reste: Palatschinken' })).toContainText('2 Portionen');
+});
+
+test('the recipes the pantry covers', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  await createRecipe(request, group.id, PALATSCHINKEN);
+  await createRecipe(request, group.id, { title: 'Brot', servings: 1, ingredients: [{ text: '500 g Mehl' }], steps: [] });
+  await stockUp(request, group.id, '1 kg Mehl');
+  await page.goto(`/g/${group.id}/recipes`);
+  const list = page.getByRole('list', { name: 'Rezepte' });
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Kochbar mit Vorrat' }).click();
+  await expect(list.getByRole('listitem')).toHaveText([/Brot/]);
+});
+
+test('without a connection the week can be read', async ({ page, request, context }) => {
+  const { group } = await createHousehold(request);
+  await plan(request, group.id, { day: await todayOf(request, group.id), kind: 'note', note: 'Pizza' });
+  await page.goto(`/g/${group.id}/plan`);
+  await expect(page.getByRole('button', { name: /^Pizza/ })).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('app:cache')?.includes('Pizza') ?? false)).toBe(true);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Pizza/ })).toBeVisible();
+  await expect(page.getByText('Ohne Verbindung siehst du den Plan')).toBeVisible();
+  await context.setOffline(false);
+});

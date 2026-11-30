@@ -28,6 +28,8 @@ const page = {
   pantryProduct: lazyPage(() => import('../pages/PantryProductPage'), (m) => m.PantryProductPage),
   inventory: lazyPage(() => import('../pages/InventoryPage'), (m) => m.InventoryPage),
   places: lazyPage(() => import('../pages/PlacesPage'), (m) => m.PlacesPage),
+  meals: lazyPage(() => import('../pages/MealSlotsPage'), (m) => m.MealSlotsPage),
+  planShopping: lazyPage(() => import('../pages/PlanShoppingPage'), (m) => m.PlanShoppingPage),
   share: lazyPage(() => import('../pages/SharePage'), (m) => m.SharePage),
 };
 
@@ -55,9 +57,11 @@ export const router = createBrowserRouter([
             path: 'g/:groupId',
             element: <HouseholdFrame />,
             children: [
-              // Until the meal plan exists, a household opens with its recipes
-              { index: true, element: <Navigate to="recipes" replace /> },
+              // A household opens with its week
+              { index: true, element: <Navigate to="plan" replace /> },
               { path: 'plan', element: <PlanPage /> },
+              { path: 'plan/meals', lazy: page.meals },
+              { path: 'plan/shopping', lazy: page.planShopping },
               { path: 'recipes', element: <RecipesPage /> },
               { path: 'recipes/new', lazy: page.recipeForm },
               { path: 'recipes/import', lazy: page.recipeImport },

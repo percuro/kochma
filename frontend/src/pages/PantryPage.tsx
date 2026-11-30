@@ -172,7 +172,7 @@ function PantryRow({ product, places, book, locale }: { product: PantryProduct; 
       </Link>
       {!product.presence_only && (
         <span className="stock">
-          <b>{stockText(total, product.unit, locale, p.pieces) || '0'}</b>
+          <b>{stockText(total, product.unit, locale, product.leftovers ? p.portions : p.pieces) || '0'}</b>
           <small>{minimum ? p.minimum(stockText(minimum, product.unit, locale, p.pieces)) : p.noMinimum}</small>
         </span>
       )}
