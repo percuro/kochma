@@ -22,7 +22,7 @@ from app.models.plan import KIND_LEFTOVERS, KIND_NOTE, KIND_RECIPE, MealSlot, Pl
 from app.models.product import Product, Unit
 from app.models.recipe import CookLog, Recipe
 from app.models.shopping import ShoppingItem
-from app.services import idempotency, recipe_service, shopping_service, stock_service, units
+from app.services import idempotency, recipe_service, shopping_service, stock_service, taste_service, units
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
 from app.services.catalog_service import get_product, unit_read
@@ -166,23 +166,27 @@ def _recipes(ctx: GroupContext, ids: Iterable[int] | None = None) -> dict[int, R
 
 
 def suggestions(ctx: GroupContext, servings: int | None, today: date) -> list[dict]:
-    """ "What can I cook?": every recipe with what the pantry lacks for it. Nothing missing comes
-    first; among equals, what uses up food that runs out soon, then what the household likes better,
-    then what was not cooked for longest."""
+    """ "What can I cook?": every recipe with what the pantry lacks for it. What suits everyone comes
+    first (an allergy puts a recipe last, each person who does not like it a little further back);
+    then what needs nothing bought; among equals, what uses up food that runs out soon, then what
+    the household likes better, then what was not cooked for longest."""
     found = stock_service.holdings(ctx)
     soon = _soon(found, today)
     cooked = recipe_service._cooked(ctx)
     ratings = recipe_service._ratings(ctx)
+    tastes = taste_service.conflicts(ctx, items=False)
     ranked = []
     for recipe in _recipes(ctx).values():
         judged = cover(found, recipe, servings or recipe.servings, soon)
         summary = {
             **recipe_service._summary(recipe, cooked),
             **recipe_service.rating_fields(ratings.get(recipe.id, []), ctx.user.id),
+            "tastes": tastes.get(recipe.id, []),
         }
         ranked.append(
             (
                 (
+                    *taste_service.weight(summary["tastes"]),
                     judged.missing + judged.short,
                     -len(judged.uses_soon),
                     judged.unknown,
@@ -215,12 +219,10 @@ def tomorrow(ctx: GroupContext, today: date, found: dict[int, Holding] | None = 
     """What to do today for tomorrow's recipes: take out of the freezer, the recipe's own note
     ("soak the beans"), and what is missing and not on the shopping list yet."""
     day = today + timedelta(days=1)
-    planned = [
-        entry
-        for entry in _entries_between(ctx, day, day)
-        if entry.kind == KIND_RECIPE and entry.recipe_id is not None and entry.done_at is None
-    ]
-    if not planned:
+    tomorrows = [entry for entry in _entries_between(ctx, day, day) if entry.done_at is None]
+    planned = [entry for entry in tomorrows if entry.kind == KIND_RECIPE and entry.recipe_id is not None]
+    eaten = [entry for entry in tomorrows if entry.kind == KIND_LEFTOVERS and entry.product_id is not None]
+    if not planned and not eaten:
         return []
     found = stock_service.holdings(ctx) if found is None else found
     recipes = _recipes(ctx, {entry.recipe_id for entry in planned})
@@ -249,7 +251,8 @@ def tomorrow(ctx: GroupContext, today: date, found: dict[int, Holding] | None = 
                 needed = None if any(a is None for a in amounts) else sum(amounts, Fraction(0))
                 if _thaw(holding, needed, frozen):
                     thaw.append(name)
-        if thaw or missing or recipe.prep_ahead:
+        ahead = _cook_ahead(entry)
+        if thaw or missing or recipe.prep_ahead or ahead:
             result.append(
                 {
                     "entry_id": entry.id,
@@ -258,9 +261,39 @@ def tomorrow(ctx: GroupContext, today: date, found: dict[int, Holding] | None = 
                     "thaw": thaw,
                     "prep_ahead": recipe.prep_ahead,
                     "missing": missing,
+                    "cook_ahead": ahead,
+                }
+            )
+    # Leftovers planned for tomorrow that are only in the freezer: take them out today
+    for entry in eaten:
+        holding = found.get(entry.product_id)
+        if holding is None or not holding.present or not frozen:
+            continue
+        if _thaw(holding, Fraction(entry.servings) if entry.servings else None, frozen):
+            result.append(
+                {
+                    "entry_id": entry.id,
+                    "recipe_id": holding.product.leftover_recipe_id,
+                    "title": _title(entry),
+                    "thaw": [_title(entry)],
+                    "prep_ahead": None,
+                    "missing": [],
+                    "cook_ahead": None,
                 }
             )
     return result
+
+
+def _open_meals(entry: PlanEntry) -> list[PlanEntry]:
+    """The meals a recipe is cooked ahead for that have not been eaten yet."""
+    return [meal for meal in entry.prep_meals if meal.done_at is None]
+
+
+def _cook_ahead(entry: PlanEntry) -> int | None:
+    """Portions to cook for a recipe cooked ahead (for later meals or the freezer); None for a plain one."""
+    if entry.kind != KIND_RECIPE or not (entry.prep_meals or entry.freeze):
+        return None
+    return entry.servings
 
 
 # ---------- Entries ----------
@@ -325,8 +358,49 @@ def entry_read(
         "shopped": entry.shopped_at is not None,
         "cover": judged,
         "leftovers": leftovers,
+        "prep": _prep_read(entry),
+        "prep_entry": _prep_entry_read(entry),
         "version": entry.version,
     }
+
+
+def _prep_read(entry: PlanEntry) -> dict | None:
+    """A recipe cooked ahead: the meals it is for, and how many portions go where when it is cooked.
+
+    Portions for meals further away than leftovers keep in the fridge go into the freezer, with
+    those frozen on purpose."""
+    if entry.kind != KIND_RECIPE or not (entry.prep_meals or entry.freeze):
+        return None
+    fridge, freezer = 0, entry.freeze or 0
+    for meal in _open_meals(entry):
+        keeps = (meal.product.shelf_days if meal.product is not None else None) or stock_service.LEFTOVER_DAYS
+        if (meal.day - entry.day).days > keeps:
+            freezer += meal.servings or 0
+        else:
+            fridge += meal.servings or 0
+    return {
+        "meals": [
+            {
+                "id": meal.id,
+                "day": meal.day,
+                "slot_id": meal.slot_id,
+                "servings": meal.servings,
+                "done": meal.done_at is not None,
+            }
+            for meal in entry.prep_meals
+        ],
+        "freeze": entry.freeze or 0,
+        "leftovers": fridge + freezer,
+        "to_freezer": freezer,
+    }
+
+
+def _prep_entry_read(entry: PlanEntry) -> dict | None:
+    """Leftovers of a recipe cooked ahead: the day it is (or was) cooked."""
+    cook = entry.prep_entry
+    if cook is None:
+        return None
+    return {"id": cook.id, "day": cook.day, "slot_id": cook.slot_id, "done": cook.done_at is not None}
 
 
 def _entries_between(ctx: GroupContext, start: date, end: date) -> list[PlanEntry]:
@@ -336,7 +410,12 @@ def _entries_between(ctx: GroupContext, start: date, end: date) -> list[PlanEntr
             select(PlanEntry)
             .outerjoin(MealSlot, MealSlot.id == PlanEntry.slot_id)
             .where(PlanEntry.group_id == ctx.group.id, PlanEntry.day >= start, PlanEntry.day <= end)
-            .options(selectinload(PlanEntry.product), selectinload(PlanEntry.recipe))
+            .options(
+                selectinload(PlanEntry.product),
+                selectinload(PlanEntry.recipe),
+                selectinload(PlanEntry.prep_entry),
+                selectinload(PlanEntry.prep_meals).selectinload(PlanEntry.product),
+            )
             .order_by(PlanEntry.day, MealSlot.position.is_(None), MealSlot.position, PlanEntry.position, PlanEntry.id)
         )
     )
@@ -467,6 +546,7 @@ def update_entry(ctx: GroupContext, entry_id: int, fields: dict) -> dict:
         )
     moved = False
     if "day" in fields and fields["day"] is not None and fields["day"] != entry.day:
+        _prep_order(entry, fields["day"])
         entry.day, moved = fields["day"], True
     if "slot_id" in fields and fields["slot_id"] != entry.slot_id:
         entry.slot_id = None if fields["slot_id"] is None else get_slot(ctx, fields["slot_id"]).id
@@ -476,6 +556,14 @@ def update_entry(ctx: GroupContext, entry_id: int, fields: dict) -> dict:
     elif moved:
         entry.position = _next_position(ctx, entry.day, entry.slot_id)
     if fields.get("servings") is not None and fields["servings"] != entry.servings:
+        ahead = sum(meal.servings or 0 for meal in _open_meals(entry)) + (entry.freeze or 0)
+        if entry.kind == KIND_RECIPE and fields["servings"] < ahead:
+            raise AppError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "prep_servings",
+                "Fewer portions than the meals it is cooked ahead for",
+                servings=ahead,
+            )
         entry.servings = fields["servings"]
         # What was put on the list was for the old portions
         entry.shopped_at = None
@@ -488,9 +576,100 @@ def update_entry(ctx: GroupContext, entry_id: int, fields: dict) -> dict:
     return _read_one(ctx, entry)
 
 
-def delete_entry(ctx: GroupContext, entry_id: int) -> None:
-    ctx.db.delete(get_entry(ctx, entry_id))
+def _prep_order(entry: PlanEntry, day: date) -> None:
+    """A recipe is cooked before the meals it is cooked ahead for, and they come after it."""
+    meals = _open_meals(entry) if entry.kind == KIND_RECIPE else []
+    if entry.done_at is None and meals and day > min(meal.day for meal in meals):
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            "prep_after_meal",
+            "It is cooked ahead for an earlier meal; move that meal first",
+            day=min(meal.day for meal in meals).isoformat(),
+        )
+    cook = entry.prep_entry
+    if cook is not None and cook.done_at is None and day < cook.day:
+        raise AppError(
+            status.HTTP_409_CONFLICT, "prep_before_cook", "These leftovers are cooked later", day=cook.day.isoformat()
+        )
+
+
+def delete_entry(ctx: GroupContext, entry_id: int, with_meals: bool = True) -> None:
+    """A recipe cooked ahead takes the meals it was for along, unless ``with_meals`` is False:
+    then they stay as leftovers to eat."""
+    entry = get_entry(ctx, entry_id)
+    for meal in entry.prep_meals:
+        if with_meals and meal.done_at is None:
+            ctx.db.delete(meal)
+        else:
+            meal.prep_entry_id = None
+    ctx.db.flush()
+    ctx.db.delete(entry)
     ctx.db.commit()
+
+
+def set_prep(ctx: GroupContext, entry_id: int, meals: list[dict], freeze: int, version: int | None) -> dict:
+    """Cook a planned recipe ahead: its leftovers are planned for ``meals`` (day, meal, portions)
+    and ``freeze`` more portions go into the freezer. Replaces what was planned with it before
+    (meals already eaten stay); no meals and nothing to freeze make it a plain recipe again.
+    The entry's portions are those of its own meal plus all that is cooked ahead."""
+    entry = get_entry(ctx, entry_id)
+    if version is not None and version != entry.version:
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            "changed_elsewhere",
+            "This was changed on another device in the meantime",
+            version=entry.version,
+        )
+    if entry.kind != KIND_RECIPE or entry.recipe is None:
+        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "prep_recipe_only", "Only a recipe is cooked ahead")
+    if entry.done_at is not None:
+        raise AppError(
+            status.HTTP_409_CONFLICT, "prep_cooked", "It has been cooked already; plan its leftovers instead"
+        )
+    for meal in meals:
+        if meal["day"] < entry.day:
+            raise AppError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "prep_before_cook",
+                "A meal cooked ahead comes after the day it is cooked",
+                day=entry.day.isoformat(),
+            )
+        if meal.get("slot_id") is not None:
+            get_slot(ctx, meal["slot_id"])
+    # The portions for the meal it is cooked for stay; the rest is what was cooked ahead before
+    before = sum(meal.servings or 0 for meal in _open_meals(entry)) + (entry.freeze or 0)
+    own = max(0, (entry.servings or 0) - before)
+    for meal in _open_meals(entry):
+        entry.prep_meals.remove(meal)
+        ctx.db.delete(meal)
+    ctx.db.flush()
+    if meals:
+        product = stock_service.leftover_product(ctx, entry.recipe)
+        for meal in meals:
+            entry.prep_meals.append(
+                PlanEntry(
+                    group_id=ctx.group.id,
+                    day=meal["day"],
+                    slot_id=meal.get("slot_id"),
+                    position=_next_position(ctx, meal["day"], meal.get("slot_id")),
+                    kind=KIND_LEFTOVERS,
+                    product=product,
+                    title=product.name,
+                    servings=meal["servings"],
+                    created_by=ctx.user.id,
+                )
+            )
+            ctx.db.flush()
+    entry.freeze = freeze or None
+    servings = max(1, own + sum(meal["servings"] for meal in meals) + freeze)
+    if servings != entry.servings:
+        entry.servings = servings
+        # What was put on the list was for the old portions
+        entry.shopped_at = None
+    entry.version += 1
+    ctx.db.commit()
+    ctx.db.refresh(entry)
+    return _read_one(ctx, entry)
 
 
 def done(ctx: GroupContext, entry_id: int, is_done: bool) -> dict:

@@ -41,7 +41,7 @@ from app.schemas.invitation import (
     InvitationInfo,
     InvitationRead,
 )
-from app.services import mail_texts, security_log
+from app.services import mail_texts, security_log, taste_service
 from app.services.auth_service import AccountError, AuthService, normalize_username, require_password_login, utcnow
 from app.services.client_address import client_ip
 from app.services.limits import check_new_group, check_new_member
@@ -477,6 +477,7 @@ class InvitationService:
             self.db.add(Membership(group_id=group_id, user_id=user.id))
         else:
             membership.active = True
+        taste_service.add_member(self.db, group_id, user.id)
         self.db.execute(update(Invite).where(Invite.id == invite.id).values(used_by_user_id=user.id))
         self.db.commit()
         if new_account:

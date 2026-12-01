@@ -3,7 +3,8 @@
 The import makes a new household with the importing person as its admin. Everything gets new
 IDs; the file's IDs only connect its rows, and a row that points to something the file does not
 have is refused. What belongs to people stays behind: the other members (they join by link),
-the ratings, the household's log. What was done by someone (cooked, booked, written on the list)
+the ratings, what members avoid, the household's log. People without a login (children) come
+along with what they avoid. What was done by someone (cooked, booked, written on the list)
 is kept under the importing person. Photos come afterwards, one by one from photos.zip, through
 the usual upload (the answer maps the file's recipe IDs to the new ones).
 """
@@ -23,9 +24,10 @@ from app.models.product import Aisle, Location, Product, ProductCode, ProductUni
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipeTag, Step
 from app.models.shopping import ShoppingItem
 from app.models.stock import StockEntry, StockLog
+from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import User
 from app.schemas.household_import import FORMAT, HouseholdExportFile, ImportCounts
-from app.services import unit_catalog
+from app.services import food_groups, taste_service, unit_catalog
 from app.services.auth_service import utcnow
 from app.services.ingredient_parser import clean, name_key, unit_key
 from app.services.limits import check_new_group
@@ -82,6 +84,7 @@ def preview(data: HouseholdExportFile) -> dict:
         "exported_at": data.exported_at,
         "counts": counts(data),
         "ratings_left_out": len(data.ratings),
+        "dislikes_left_out": sum(len(eater.dislikes) for eater in data.eaters if eater.member),
     }
 
 
@@ -128,6 +131,13 @@ class _Ids:
             ids.get("recipe", product.leftover_recipe_id, f"{where}.leftover_recipe_id")
             for number, own in enumerate(product.units):
                 ids.get("unit", own.unit_id, f"{where}.units[{number}].unit_id", optional=False)
+        for index, eater in enumerate(data.eaters):
+            for number, row in enumerate(eater.dislikes):
+                ids.get("product", row.product_id, f"eaters[{index}].dislikes[{number}].product_id")
+        plan_ids = {row.id for row in data.meal_plan if row.id is not None}
+        for index, row in enumerate(data.meal_plan):
+            if row.prep_entry_id is not None and row.prep_entry_id not in plan_ids:
+                raise invalid(f"meal_plan[{index}].prep_entry_id", "The file refers to something it does not contain")
         for index, recipe in enumerate(data.recipes):
             for number, line in enumerate(recipe.ingredients):
                 where = f"recipes[{index}].ingredients[{number}]"
@@ -201,6 +211,7 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
     db.flush()
     gid = group.id
     db.add(Membership(group_id=gid, user_id=user.id, role=ROLE_ADMIN))
+    taste_service.add_member(db, gid, user.id)
     ids = _Ids()
 
     for index, row in enumerate(data.units):
@@ -311,6 +322,11 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
         for number, own in enumerate(row.units):
             unit = ids.get("unit", own.unit_id, f"products[{index}].units[{number}]", False)
             db.add(ProductUnit(group_id=gid, product_id=product.id, unit_id=unit.id, amount=own.amount))
+        if row.food_groups_set:
+            product.food_groups_set = True
+            for group_key in dict.fromkeys(row.food_groups):
+                if group_key in food_groups.BY_KEY:
+                    db.add(ProductFoodGroup(group_id=gid, product_id=product.id, food_group=group_key))
     codes: set[str] = set()
     for index, row in enumerate(data.product_codes):
         if row.code in codes:
@@ -401,27 +417,55 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             )
         )
 
+    planned: dict[int, PlanEntry] = {}
+    links: list[tuple[PlanEntry, int]] = []
     for index, row in enumerate(data.meal_plan):
         where = f"meal_plan[{index}]"
         recipe = ids.get("recipe", row.recipe_id, f"{where}.recipe_id")
         product = ids.get("product", row.product_id, f"{where}.product_id")
         slot = ids.get("slot", row.slot_id, f"{where}.slot_id")
-        db.add(
-            PlanEntry(
-                group_id=gid,
-                day=row.day,
-                slot_id=slot.id if slot else None,
-                position=row.position,
-                kind=row.kind,
-                recipe_id=recipe.id if recipe else None,
-                title=row.title,
-                product_id=product.id if product else None,
-                servings=row.servings,
-                note=row.note,
-                done_at=_naive(row.done_at),
-                shopped_at=_naive(row.shopped_at),
-                created_by=user.id,
-            )
+        entry = PlanEntry(
+            group_id=gid,
+            day=row.day,
+            slot_id=slot.id if slot else None,
+            position=row.position,
+            kind=row.kind,
+            recipe_id=recipe.id if recipe else None,
+            title=row.title,
+            product_id=product.id if product else None,
+            servings=row.servings,
+            note=row.note,
+            done_at=_naive(row.done_at),
+            shopped_at=_naive(row.shopped_at),
+            freeze=row.freeze,
+            created_by=user.id,
         )
+        db.add(entry)
+        if row.id is not None:
+            planned[row.id] = entry
+        if row.prep_entry_id is not None:
+            links.append((entry, row.prep_entry_id))
+    db.flush()
+    for entry, file_id in links:
+        entry.prep_entry_id = planned[file_id].id
+
+    # People without a login, with what they avoid
+    for row in data.eaters:
+        if row.member:
+            continue
+        eater = Eater(group_id=gid, name=clean(row.name)[:60] or "?", position=taste_service._next_position(db, gid))
+        db.add(eater)
+        db.flush()
+        seen_targets: set[tuple] = set()
+        for item in row.dislikes:
+            product = ids.get("product", item.product_id, "eaters.dislikes.product_id")
+            group_key = item.food_group if item.food_group in food_groups.BY_KEY else None
+            target = (product.id if product else None, group_key)
+            if (target[0] is None) == (target[1] is None) or target in seen_targets:
+                continue
+            seen_targets.add(target)
+            db.add(
+                Dislike(group_id=gid, eater_id=eater.id, product_id=target[0], food_group=target[1], level=item.level)
+            )
     db.flush()
     return group, recipes

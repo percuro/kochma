@@ -1,7 +1,8 @@
 """The file a household export writes ("household-export/1"), as far as an import reads it.
 
 Unknown fields are ignored, so files of later 1.x releases still read; fields added after 0.5
-(unit keys, leftovers, the journal's details) are optional, so files of 0.5 read as well.
+(unit keys, leftovers, the journal's details; in 0.7 food groups, eaters and meal prep) are
+optional, so files of 0.5 read as well.
 """
 
 from datetime import date, datetime
@@ -74,6 +75,9 @@ class ProductUnitFile(_Row):
 class ProductFile(_Row):
     id: int
     name: str = Field(min_length=1, max_length=120)
+    # Said by the household (else they come from the name again)
+    food_groups_set: bool = False
+    food_groups: list[str] = Field(default_factory=list, max_length=40)
     aisle_id: int | None = None
     tracked: bool | None = None
     presence_only: bool = False
@@ -178,7 +182,24 @@ class SlotFile(_Row):
     position: int = 0
 
 
+class DislikeFile(_Row):
+    product_id: int | None = None
+    food_group: str | None = Field(default=None, max_length=24)
+    level: Literal["dislike", "allergy"] = "dislike"
+
+
+class EaterFile(_Row):
+    id: int
+    name: str = Field(default="", max_length=60)
+    # Members come along by link and say for themselves what they avoid
+    member: bool = False
+    dislikes: list[DislikeFile] = Field(default_factory=list, max_length=200)
+
+
 class PlanFile(_Row):
+    id: int | None = None
+    prep_entry_id: int | None = None
+    freeze: int | None = Field(default=None, ge=0, le=999)
     day: date
     slot_id: int | None = None
     position: int = 0
@@ -210,6 +231,7 @@ class HouseholdExportFile(_Row):
     shopping_list: list[ShoppingFile] = Field(default_factory=list)
     meal_slots: list[SlotFile] = Field(default_factory=list)
     meal_plan: list[PlanFile] = Field(default_factory=list)
+    eaters: list[EaterFile] = Field(default_factory=list)
 
 
 class ImportCounts(BaseModel):
@@ -228,6 +250,8 @@ class ImportPreview(BaseModel):
     counts: ImportCounts
     # Ratings belong to the people who gave them: not taken over
     ratings_left_out: int
+    # So do the dislikes of members (people without a login come along)
+    dislikes_left_out: int = 0
 
 
 class ImportDone(BaseModel):

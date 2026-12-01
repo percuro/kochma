@@ -6,7 +6,8 @@ Reminders come from a loop in the app (see app/web.py) that calls ``run_due`` on
 Two reminders a day, at hours each person sets (in the household's time zone):
 - in the morning, what runs out today or tomorrow or is past its date;
 - in the evening, for tomorrow's recipes: what to take out of the freezer, the recipe's own
-  note for the day before, and what is missing and not on the shopping list yet.
+  note for the day before, what is cooked ahead for later meals, and what is missing and not
+  on the shopping list yet.
 Each goes out once per person, household and day, and only when it has something to say.
 """
 
@@ -95,6 +96,9 @@ def _tomorrow_text(locale: str, plans: list[dict], prep: bool, missing: bool) ->
     lines = []
     for plan in plans:
         todo = []
+        if prep and plan.get("cook_ahead"):
+            portions = plan["cook_ahead"]
+            todo.append(f"vorkochen, {portions} Portionen" if de else f"cook ahead, {portions} portions")
         if prep and plan["thaw"]:
             todo.append(f"{_names(plan['thaw'], locale)} auftauen" if de else f"thaw {_names(plan['thaw'], locale)}")
         if prep and plan["prep_ahead"]:

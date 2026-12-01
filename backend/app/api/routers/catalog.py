@@ -10,7 +10,10 @@ from app.schemas.kitchen import (
     ProductMerge,
     ProductRead,
     ProductUpdate,
-    UnitRead,
+    UnitCreate,
+    UnitListed,
+    UnitMerge,
+    UnitWrite,
     fields_of,
 )
 from app.services import catalog_service
@@ -19,9 +22,30 @@ from app.services.access import GroupContext
 router = APIRouter()
 
 
-@router.get("/units", response_model=list[UnitRead])
+@router.get("/units", response_model=list[UnitListed])
 def list_units(ctx: GroupContext = Depends(require_member)):
     return catalog_service.list_units(ctx)
+
+
+@router.post("/units", response_model=UnitListed, status_code=status.HTTP_201_CREATED)
+def create_unit(data: UnitCreate, ctx: GroupContext = Depends(require_member)):
+    return catalog_service.create_unit(ctx, fields_of(data))
+
+
+@router.patch("/units/{unit_id}", response_model=UnitListed)
+def update_unit(unit_id: int, data: UnitWrite, ctx: GroupContext = Depends(require_member)):
+    return catalog_service.update_unit(ctx, unit_id, fields_of(data, sent_only=True))
+
+
+@router.post("/units/{unit_id}/merge", response_model=UnitListed)
+def merge_unit(unit_id: int, data: UnitMerge, ctx: GroupContext = Depends(require_member)):
+    """Two names for the same counting unit: everything written in this one uses ``into`` afterwards."""
+    return catalog_service.merge_unit(ctx, unit_id, data.into)
+
+
+@router.delete("/units/{unit_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_unit(unit_id: int, ctx: GroupContext = Depends(require_member)):
+    catalog_service.delete_unit(ctx, unit_id)
 
 
 @router.get("/aisles", response_model=list[AisleRead])

@@ -15,7 +15,7 @@ What a household has, where, how much and until when, so that the shopping list 
 
 - **In:** type a line as on the shopping list ("500 g Mehl"), or put the shopping away: after the shop, the ticked lines are offered with amount, place and a suggested date, and each can be skipped or left out for good.
 - **Out:** the minus next to a product takes an amount, everything, or marks it spoiled. Taking takes the opened entry first, then the one that runs out first. More than is there is never booked: what was there is taken, and the app says how much was missing.
-- **Cooking:** "done" in cooking mode offers what the recipe used for the portions cooked, each line to untick or change, and books it as one step.
+- **Cooking:** "done" in cooking mode offers what the recipe used for the portions cooked, each line to untick or change, and books it as one step. Portions left over go in as the recipe's leftovers, in the fridge for three days; some of them can go straight into the freezer, where they keep 90 days ([cooking ahead](meal-plan.md#cooking-ahead-meal-prep) proposes how many).
 - **Moving and opening:** an entry can move to another place (into the freezer notes the day), get another date, or be marked opened.
 - **Stocktaking:** per place or for everything, enter what is really there; the difference is booked.
 - **Undo:** everything one action booked (a whole shopping trip put away, a recipe cooked) is undone in one step, also after a while from the product's history. A used-up entry comes back with its place and date.
@@ -23,6 +23,13 @@ What a household has, where, how much and until when, so that the shopping list 
 ## Barcodes
 
 The scan button next to "book in" opens the camera (or a field for the number under the barcode). A code the household knows books its pack in at once: how many packs, place and date as usual, and the booking waits on the device like any other when there is no connection. A new code is taught once: which product it is (best as the recipes call it, "butter" rather than the brand) and what one pack holds ("250 g", "1 l", "6"); Open Food Facts suggests name and pack size where the instance allows it. A product's page lists its codes, each can be removed. On the shopping list, scanning a known code puts the product on the list. See [Barcodes](configuration.md#barcodes) for what is sent where.
+
+## Products and units
+
+The household's products and units are kept in order under Household → Products and units:
+
+- **Products:** rename one, set its aisle, merge two names for the same thing ("Zwiebel" and "Zwiebeln": recipes, the list, the pantry, barcodes and what someone avoids use the remaining one), or delete one nothing uses. Each product belongs to food groups for [dislikes and allergies](tastes.md); the app suggests them from the name until someone says otherwise. Leftovers belong to their recipe and are not renamed, merged or deleted by hand.
+- **Units:** add one of the household's own (a counting one such as "scoop/scoops", or one with a size in grams or millilitres such as "mug = 250 ml"), rename one or give it a plural (lines then find it by both), delete one nothing uses, or merge two counting units that mean the same ("pc" into "piece"). Units of weight and volume are not merged: they convert by themselves. A unit of the app's own that is renamed is still found by its usual spellings ("EL", "tbsp").
 
 ## Minimum and running out
 

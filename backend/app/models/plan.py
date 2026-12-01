@@ -43,6 +43,12 @@ class PlanEntry(Base):
     # Leftovers: the product that holds them in the pantry
     product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
     servings: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Leftovers of a recipe cooked ahead: the entry of the day it is cooked (meal prep)
+    prep_entry_id: Mapped[int | None] = mapped_column(
+        ForeignKey("plan_entries.id", ondelete="SET NULL", name="fk_plan_entries_prep_entry_id"), nullable=True
+    )
+    # A recipe cooked ahead: portions that go into the freezer, beyond the meals planned with it
+    freeze: Mapped[int | None] = mapped_column(Integer, nullable=True)
     note: Mapped[str | None] = mapped_column(String(200), nullable=True)
     done_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     cook_log_id: Mapped[int | None] = mapped_column(ForeignKey("cook_log.id", ondelete="SET NULL"), nullable=True)
@@ -55,3 +61,8 @@ class PlanEntry(Base):
     slot: Mapped[MealSlot | None] = relationship()
     recipe: Mapped[Recipe | None] = relationship()
     product: Mapped[Product | None] = relationship()
+    # Meal prep: the entry it was cooked ahead in, and the meals cooked ahead in this one
+    prep_entry: Mapped["PlanEntry | None"] = relationship(remote_side="PlanEntry.id", back_populates="prep_meals")
+    prep_meals: Mapped[list["PlanEntry"]] = relationship(
+        back_populates="prep_entry", order_by="(PlanEntry.day, PlanEntry.id)", passive_deletes=True
+    )

@@ -16,7 +16,8 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - **Photos**, stored as files next to the database, without the position data a phone puts into them.
 - **A shopping list for the whole household:** sorted by the aisles of your shop, amounts of the same thing added up, filled from recipes with a tap. It keeps working without a connection and catches up afterwards; what someone else ticks appears within seconds; a line changed on two devices is never overwritten silently.
 - **A pantry that counts exactly:** what is there, where and until when, in exact amounts. Put the shopping away with a tap, let cooking book out what the recipe used, take stock per shelf, undo any step. Below its minimum a product goes on the shopping list by itself, and each ingredient of a recipe says whether it is there. Works without a connection like the list. Scan a barcode to book a pack in: each code is taught once, with a suggestion from Open Food Facts. See [docs/pantry.md](docs/pantry.md).
-- **A meal plan that knows the pantry:** a week of recipes, leftovers and free entries in your own meals of the day, moved by dragging or from a sheet. Each planned recipe says what is missing; "what can I cook?" ranks recipes by what is there and uses up what runs out soon; one button puts what the chosen days need on the list, minus the pantry and what is listed already. Cooking from the plan keeps the leftovers to plan for another day. See [docs/meal-plan.md](docs/meal-plan.md).
+- **A meal plan that knows the pantry:** a week of recipes, leftovers and free entries in your own meals of the day, moved by dragging or from a sheet. Each planned recipe says what is missing; "what can I cook?" ranks recipes by what is there and uses up what runs out soon; one button puts what the chosen days need on the list, minus the pantry and what is listed already. Cooking from the plan keeps the leftovers to plan for another day. Cook ahead on Sunday for the meals of the week, and freeze the rest. See [docs/meal-plan.md](docs/meal-plan.md).
+- **Who eats with you:** members and people without a login (children), each with what they do not like or are allergic to, by food group (the 14 EU allergens, mushrooms, meat …) or product. Recipes say whom they do not suit, the list filters for "suits everyone", suggestions put such recipes further back, and planning one someone is allergic to asks first. See [docs/tastes.md](docs/tastes.md).
 - **Reminders on your phone** (optional, per person): in the morning what runs out, in the evening what to thaw, soak or still buy for tomorrow.
 - **Households with roles:** every person has their own login; admins invite others with a one-time link. A person can be in several households. A household moves to another instance with its export.
 - **Keys for other apps:** Home Assistant shows what is for dinner, a shortcut puts milk on the list; a key can read and write the list, nothing else. See [docs/api.md](docs/api.md).
@@ -29,6 +30,7 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 
 ## Roadmap
 
+- **0.8** search open recipe collections (Wikibooks) and save only what you choose; nutrition per portion from the German nutrient database (BLS)
 - **1.0** stable API and export formats, a demo instance, checks with screen readers
 
 ## Documentation
@@ -36,7 +38,8 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - [Self-hosting](docs/self-hosting.md): install, reverse proxy, updates, backup and restore
 - [Configuration](docs/configuration.md): all environment variables
 - [The pantry](docs/pantry.md): how it counts and books
-- [The meal plan](docs/meal-plan.md): the week, what can be cooked, shopping for the plan, leftovers
+- [The meal plan](docs/meal-plan.md): the week, what can be cooked, shopping for the plan, leftovers, cooking ahead
+- [Who eats with us](docs/tastes.md): dislikes and allergies, food groups
 - [Importing recipes](docs/importing.md): from a web address, a photo, a text or another recipe app, and a whole household from another instance
 - [Keys for other apps](docs/api.md): Home Assistant, iPhone shortcuts
 - [Login through your own provider](docs/oidc.md)

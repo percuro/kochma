@@ -15,6 +15,7 @@ from app.schemas.plan import (
     EntryWrite,
     PlanShoppingAdded,
     PlanToShopping,
+    PrepWrite,
     ShoppingPreview,
     ShoppingRange,
     SlotOrder,
@@ -66,8 +67,21 @@ def update_entry(plan_entry_id: int, data: EntryUpdate, ctx: GroupContext = Depe
 
 
 @router.delete("/plan/entries/{plan_entry_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_entry(plan_entry_id: int, ctx: GroupContext = Depends(require_member)):
-    plan_service.delete_entry(ctx, plan_entry_id)
+def delete_entry(
+    plan_entry_id: int,
+    with_meals: bool = Query(default=True, description="A recipe cooked ahead takes the meals it was for along"),
+    ctx: GroupContext = Depends(require_member),
+):
+    plan_service.delete_entry(ctx, plan_entry_id, with_meals)
+
+
+@router.put("/plan/entries/{plan_entry_id}/prep", response_model=EntryRead)
+def set_prep(plan_entry_id: int, data: PrepWrite, ctx: GroupContext = Depends(require_member)):
+    """Cook a planned recipe ahead: its leftovers are planned for these meals, and ``freeze`` more
+    portions go into the freezer. Replaces what was planned with it before."""
+    return plan_service.set_prep(
+        ctx, plan_entry_id, [meal.model_dump() for meal in data.meals], data.freeze, data.version
+    )
 
 
 @router.post("/plan/entries/{plan_entry_id}/done", response_model=EntryDone)

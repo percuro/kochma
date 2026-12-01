@@ -817,6 +817,8 @@ class Leftovers:
     servings: int
     best_before: date | None = None
     location_id: int | None = None
+    # Of ``servings``, how many go into the freezer (meal prep); the rest where leftovers go
+    freeze: int = 0
 
 
 def cooked(
@@ -830,8 +832,14 @@ def cooked(
         _use(ctx, booking, product, item.amount, unit, CONSUME, per_unit=item.per_unit)
     if leftovers is not None and leftovers.servings > 0 and today is not None:
         product = leftover_product(ctx, recipe)
-        portions = Fraction(leftovers.servings)
-        _stock(ctx, booking, product, portions, None, today, leftovers.location_id, leftovers.best_before)
+        freezer = next((place for place in list_locations(ctx) if place.frozen), None) if leftovers.freeze else None
+        frozen = min(leftovers.freeze, leftovers.servings) if freezer is not None else 0
+        if leftovers.servings > frozen:
+            portions = Fraction(leftovers.servings - frozen)
+            _stock(ctx, booking, product, portions, None, today, leftovers.location_id, leftovers.best_before)
+        if frozen:
+            keeps = today + timedelta(days=FROZEN_LEFTOVER_DAYS)
+            _stock(ctx, booking, product, Fraction(frozen), None, today, freezer.id, keeps)
     if booking.batch is not None:
         booking.finish()
     return booking.result()
@@ -841,6 +849,8 @@ def cooked(
 
 # How long leftovers keep when the household has not said otherwise
 LEFTOVER_DAYS = 3
+# How long cooked food keeps in the freezer
+FROZEN_LEFTOVER_DAYS = 90
 
 
 def _leftover_name(ctx: GroupContext, recipe: Recipe) -> str:

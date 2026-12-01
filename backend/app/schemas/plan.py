@@ -50,6 +50,49 @@ class LeftoversRead(BaseModel):
     best_before: date | None
 
 
+class PrepMealRead(BaseModel):
+    id: int
+    day: date
+    slot_id: int | None
+    servings: int | None
+    done: bool
+
+
+class PrepRead(BaseModel):
+    """A recipe cooked ahead for later meals (meal prep)."""
+
+    meals: list[PrepMealRead]
+    # Portions frozen on purpose, beyond the meals
+    freeze: int
+    # When it is cooked: portions to keep, and how many of them go into the freezer (meals further
+    # away than leftovers keep, and those frozen on purpose)
+    leftovers: int
+    to_freezer: int
+
+
+class PrepEntryRead(BaseModel):
+    """Leftovers of a recipe cooked ahead: the entry of the day it is cooked."""
+
+    id: int
+    day: date
+    slot_id: int | None
+    done: bool
+
+
+class PrepMealWrite(BaseModel):
+    day: date
+    slot_id: int | None = None
+    servings: int = Field(ge=1, le=99)
+
+
+class PrepWrite(BaseModel):
+    """The meals a planned recipe is cooked ahead for; all at once (empty: not cooked ahead)."""
+
+    meals: list[PrepMealWrite] = Field(max_length=21)
+    freeze: int = Field(default=0, ge=0, le=99)
+    version: int | None = None
+
+
 class EntryRead(BaseModel):
     id: int
     day: date
@@ -69,6 +112,10 @@ class EntryRead(BaseModel):
     # For a recipe not yet cooked
     cover: CoverRead | None
     leftovers: LeftoversRead | None
+    # A recipe cooked ahead for later meals
+    prep: PrepRead | None = None
+    # Leftovers planned when their recipe is cooked ahead
+    prep_entry: PrepEntryRead | None = None
     version: int
 
 
@@ -109,7 +156,8 @@ class Tomorrow(BaseModel):
     """What to do today for one of tomorrow's recipes."""
 
     entry_id: int
-    recipe_id: int
+    # None for leftovers of a recipe that has been deleted
+    recipe_id: int | None
     title: str
     # Only in the freezer (or not enough outside it): take out today
     thaw: list[str]
@@ -117,6 +165,8 @@ class Tomorrow(BaseModel):
     prep_ahead: str | None
     # Missing or not enough, and not on the shopping list
     missing: list[str]
+    # Cooked ahead for later meals: how many portions to cook
+    cook_ahead: int | None = None
 
 
 class Week(BaseModel):

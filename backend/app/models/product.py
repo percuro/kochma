@@ -87,6 +87,8 @@ class Product(Base):
     shelf_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Counts up with every booking: a count made before someone else booked is not taken over silently
     stock_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # The household has said which food groups it belongs to (ProductFoodGroup); else they come from its name
+    food_groups_set: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
     # Leftovers of this recipe, counted in portions; never offered for lines or the shopping list
     leftover_recipe_id: Mapped[int | None] = mapped_column(
         ForeignKey("recipes.id", ondelete="SET NULL", name="fk_products_leftover_recipe_id"), nullable=True

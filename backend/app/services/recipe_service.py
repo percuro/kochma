@@ -13,7 +13,7 @@ from app.models.product import Product
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeRating, RecipeTag, Step
 from app.models.user import User
 from app.schemas.kitchen import RecipeWrite
-from app.services import idempotency, photo_store, shopping_service, stock_service
+from app.services import idempotency, photo_store, shopping_service, stock_service, taste_service
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.auth_service import utcnow
@@ -101,14 +101,18 @@ def _summary(recipe: Recipe, cooked: dict[int, tuple[date, int]]) -> dict:
     }
 
 
-def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None) -> dict:
-    """``stock``: stock_service.coverage(ctx), passed in when many recipes are read at once."""
+def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None, tastes: dict | None = None) -> dict:
+    """``stock``: stock_service.coverage(ctx), ``tastes``: taste_service.conflicts(ctx), passed in
+    when many recipes are read at once."""
     if stock is None:
         stock = stock_service.coverage(ctx, {ingredient.product_id for ingredient in recipe.ingredients})
+    if tastes is None:
+        tastes = taste_service.conflicts(ctx, [recipe.id])
     ratings = _ratings(ctx, recipe.id).get(recipe.id, [])
     return {
         **_summary(recipe, _cooked(ctx, recipe.id)),
         **rating_fields(ratings, ctx.user.id),
+        "tastes": tastes.get(recipe.id, []),
         "ratings": ratings,
         "description": recipe.description,
         "source_url": recipe.source_url,
@@ -144,6 +148,7 @@ def list_recipes(ctx: GroupContext) -> list[dict]:
     gid = ctx.group.id
     cooked = _cooked(ctx)
     ratings = _ratings(ctx)
+    tastes = taste_service.conflicts(ctx, items=False)
     products: dict[int, list[str]] = {}
     rows = ctx.db.execute(
         select(Ingredient.recipe_id, Product.name)
@@ -189,6 +194,7 @@ def list_recipes(ctx: GroupContext) -> list[dict]:
                 "cooked_count": count,
                 "created_at": row.created_at,
                 **rating_fields(ratings.get(row.id, []), ctx.user.id),
+                "tastes": tastes.get(row.id, []),
             }
         )
     return result

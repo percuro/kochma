@@ -136,6 +136,14 @@ def fill(env: ApiTestEnvironment, scale: float) -> tuple[object, str, int]:
                 )
     for number in range(int(60 * scale)):
         alex.post(f"{base}/shopping", json={"text": f"{number % 5 + 1} {names[(number * 11) % len(names)]}"})
+    # Two children who avoid things (from 0.7 on; older versions have no eaters)
+    for name, items in (
+        ("Emma", [{"food_group": "nuts", "level": "allergy"}, {"food_group": "mushrooms"}, {"food_group": "onions"}]),
+        ("Ben", [{"food_group": "meat"}, {"food_group": "fish"}, {"food_group": "garlic"}]),
+    ):
+        child = alex.post(f"{base}/eaters", json={"name": name})
+        if child.status_code == 201:
+            alex.put(f"{base}/eaters/{child.json()['id']}/dislikes", json={"items": items})
     return alex, base, recipe_ids[len(recipe_ids) // 2]
 
 

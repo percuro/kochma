@@ -75,7 +75,7 @@ Notifications work without configuration. On first use the instance creates a ke
 
 - **What:** two reminders a day, each switched on and off per person in the profile, with its hour, in the household's time zone:
   - **in the morning** (9:00 unless set otherwise): what runs out today or tomorrow or is past its date, leftovers included;
-  - **in the evening** (18:00): for tomorrow's recipes, what to take out of the freezer (an ingredient that is only there in a place marked as freezer, or not enough of it elsewhere), the recipe's own note for the day before ("soak the beans") and what is missing and not on the shopping list yet.
+  - **in the evening** (18:00): for tomorrow's recipes, how many portions to cook ahead, what to take out of the freezer (also leftovers planned for tomorrow) (an ingredient that is only there in a place marked as freezer, or not enough of it elsewhere), the recipe's own note for the day before ("soak the beans") and what is missing and not on the shopping list yet.
 
   A reminder only goes out when it has something to say, once per person, household and day. Someone in several households gets one per household, with its name. A reminder that falls into a restart still goes out within three hours of its hour, not later. Besides these, the profile can send a test message.
 - **Where:** per device and login, switched on in the profile. Logging out ends it on that device. On iPhone and iPad (iOS 16.4 or later) only the app added to the home screen can receive notifications.

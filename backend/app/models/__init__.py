@@ -12,6 +12,7 @@ from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeRa
 from app.models.security_event import SecurityEvent
 from app.models.shopping import ShoppingItem
 from app.models.stock import StockEntry, StockLog
+from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import OidcIdentity, User, UserSession
 
 __all__ = [
@@ -20,6 +21,8 @@ __all__ = [
     "Aisle",
     "AuditEntry",
     "CookLog",
+    "Dislike",
+    "Eater",
     "Group",
     "IdempotencyKey",
     "Ingredient",
@@ -34,6 +37,7 @@ __all__ = [
     "PlanEntry",
     "Product",
     "ProductCode",
+    "ProductFoodGroup",
     "ProductUnit",
     "PushSubscription",
     "Recipe",

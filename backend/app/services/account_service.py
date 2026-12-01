@@ -19,7 +19,7 @@ from app.models.push import PushSubscription, SentNotification
 from app.models.user import AUTH_OIDC, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import DeletionPreview, SessionRead
-from app.services import security_log
+from app.services import security_log, taste_service
 from app.services.auth_service import AccountError, AuthService, clear_session_cookie, require_password_login, utcnow
 from app.services.client_address import client_ip
 from app.services.devices import describe_user_agent
@@ -205,6 +205,8 @@ class AccountService:
             )
         )
         self.db.execute(delete(IdempotencyKey).where(IdempotencyKey.user_id == user.id))
+        # What the person avoids, allergies above all, is about them: it goes
+        taste_service.forget_user(self.db, user.id)
         self.db.execute(delete(PushSubscription).where(PushSubscription.user_id == user.id))
         # Keys for other apps stop working with the account
         self.db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
@@ -296,6 +298,8 @@ class AccountService:
                 for membership in memberships
             ],
             "notifications": notification_export(self.db, user),
+            # What you do not like or must not eat, per household
+            "dislikes": taste_service.export_rows(self.db, uid),
             "security_log": security_log.export_rows(self.db, user),
         }
 

@@ -14,7 +14,7 @@ import {
   type PantryAction,
   type QueuedBooking,
 } from '../lib/pantry-outbox';
-import type { Journal, Pantry, PantryProduct, RecipeSummary, StorageLocation } from '../lib/types';
+import type { Journal, Pantry, PantryProduct, Recipe, RecipeSummary, StorageLocation } from '../lib/types';
 import { groupKey, useGroupId, useGroupQuery } from './useGroupData';
 import { useOnline } from './useOnline';
 import { useSession } from './useSession';
@@ -37,6 +37,13 @@ export function usePantrySync(): () => Promise<void> {
         setLastBooking({ groupId: gid, kind: outcome.action.kind, batch: booked.batch, short: booked.short ?? [] });
       } else if (outcome.action.kind === 'undo') {
         setLastBooking(null);
+      }
+      // The stars leave the queue now; until the recipe is read again they must not fall back
+      if (outcome.action.kind === 'rate') {
+        const { recipe_id: recipeId, stars } = outcome.action;
+        queryClient.setQueryData<Recipe>([...groupKey(gid), `/recipes/${recipeId}`], (recipe) => (recipe ? { ...recipe, my_rating: stars } : recipe));
+        queryClient.setQueryData<RecipeSummary[]>([...groupKey(gid), '/recipes'], (recipes) =>
+          recipes?.map((recipe) => (recipe.id === recipeId ? { ...recipe, my_rating: stars } : recipe)));
       }
     };
     const { failed } = await syncBookings(me.id, onSent);

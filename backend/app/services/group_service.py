@@ -17,9 +17,10 @@ from app.models.product import Aisle, Location, Product, ProductCode, ProductUni
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeRating, RecipeTag, Step
 from app.models.shopping import ShoppingItem
 from app.models.stock import StockEntry, StockLog
+from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import User
 from app.schemas.group import GroupUpdate
-from app.services import catalog_service, photo_store
+from app.services import catalog_service, photo_store, taste_service
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.auth_service import AuthService, utcnow
@@ -45,6 +46,7 @@ def create_group(db: Session, user: User, name: str, language: str | None = None
     db.flush()
     catalog_service.seed(db, group)
     db.add(Membership(group_id=group.id, user_id=user.id, role=ROLE_ADMIN))
+    taste_service.add_member(db, group.id, user.id)
     db.commit()
     db.refresh(group)
     return group
@@ -161,6 +163,9 @@ def delete_group_data(db: Session, group_id: int) -> None:
         ApiToken,
         PlanEntry,
         MealSlot,
+        Dislike,
+        Eater,
+        ProductFoodGroup,
         AiUsage,
         StockLog,
         StockEntry,

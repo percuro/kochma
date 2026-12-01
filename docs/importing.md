@@ -28,8 +28,9 @@ What the app has no field for is left out: ratings, nutrition, comments, the oth
 To move a household (to your own server, or from a friend's instance to yours), download its export there under **Household → Export**: the data as `.json` and, if it has photos, `photos.zip`. On the new instance, under **New household** (on the start page, or **Create another household** in the profile), choose **Take over a household from an export** and pick the `.json` file. The app shows what it holds; add `photos.zip` if you have it, then **Create household**.
 
 - The household is new, with you as its admin. Bring the others in with a link afterwards; their old accounts are not part of the file.
-- Recipes, products and units, barcodes, the pantry with its journal, the shopping list, the meals and the plan come along. What someone did (cooked, booked, put on the list) is kept under your name.
-- Ratings stay behind: they belong to the people who gave them, not to the household.
+- Recipes, products and units (with the food groups said for them), barcodes, the pantry with its journal, the shopping list, the meals and the plan (with what is cooked ahead for which meal) come along. What someone did (cooked, booked, put on the list) is kept under your name.
+- People without a login come along with what they avoid.
+- Ratings and what members avoid stay behind: they belong to the people, not to the household.
 - The photos are read on your device and uploaded one by one, so a big archive is no problem; a broken connection does not add a photo twice. Photos cannot be added later through the import; add them to the recipes by hand if you skipped them.
 - Files of 0.5 and later can be imported. A file that refers to something it does not contain is refused, and nothing is created.
 

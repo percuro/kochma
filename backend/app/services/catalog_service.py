@@ -6,11 +6,11 @@ from sqlalchemy.orm import Session
 
 from app.errors import AppError
 from app.models.group import Group
-from app.models.plan import MealSlot
-from app.models.product import Aisle, Location, Product, Unit
+from app.models.plan import MealSlot, PlanEntry
+from app.models.product import KIND_COUNT, Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.recipe import Ingredient
 from app.models.shopping import ShoppingItem
-from app.services import unit_catalog
+from app.services import taste_service, unit_catalog
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.ingredient_parser import ParsedLine, clean, name_key, parse_line, unit_key
@@ -130,7 +130,161 @@ def unit_read(unit: Unit | None) -> dict | None:
 
 def list_units(ctx: GroupContext) -> list[dict]:
     units = ctx.db.scalars(select(Unit).where(Unit.group_id == ctx.group.id).order_by(Unit.kind, Unit.name_key))
-    return [unit_read(unit) for unit in units]
+    recipes, uses = _unit_uses(ctx)
+    return [_unit_admin(unit, recipes, uses) for unit in units]
+
+
+def _unit_admin(unit: Unit, recipes: dict[int, int], uses: dict[int, int]) -> dict:
+    return unit_read(unit) | {
+        "catalog": unit.key is not None,
+        "recipes": recipes.get(unit.id, 0),
+        "uses": uses.get(unit.id, 0),
+    }
+
+
+def _unit_uses(ctx: GroupContext, unit_id: int | None = None) -> tuple[dict[int, int], dict[int, int]]:
+    """Unit id -> recipes that use it, and -> everything that uses it (lines, list, products, codes)."""
+    group = ctx.group.id
+
+    def counted(column, model, distinct=None) -> dict[int, int]:
+        query = select(column, func.count(func.distinct(distinct)) if distinct is not None else func.count())
+        query = query.where(model.group_id == group, column.is_not(None))
+        if unit_id is not None:
+            query = query.where(column == unit_id)
+        return dict(ctx.db.execute(query.group_by(column)).all())
+
+    recipes = counted(Ingredient.unit_id, Ingredient, Ingredient.recipe_id)
+    uses: dict[int, int] = {}
+    for found in (
+        counted(Ingredient.unit_id, Ingredient),
+        counted(ShoppingItem.unit_id, ShoppingItem),
+        counted(Product.stock_unit_id, Product),
+        counted(ProductUnit.unit_id, ProductUnit),
+        counted(ProductCode.unit_id, ProductCode),
+    ):
+        for key, count in found.items():
+            uses[key] = uses.get(key, 0) + count
+    return recipes, uses
+
+
+def get_unit(ctx: GroupContext, unit_id: int) -> Unit:
+    unit = ctx.db.scalar(select(Unit).where(Unit.id == unit_id, Unit.group_id == ctx.group.id))
+    if unit is None:
+        raise AppError(status.HTTP_404_NOT_FOUND, "unit_not_found", "Unit not found")
+    return unit
+
+
+def _unit_name_free(ctx: GroupContext, unit: Unit | None, name: str, plural: str | None) -> None:
+    """A line is read by the name and the plural of every unit: neither may be another unit's."""
+    taken: dict[str, Unit] = {}
+    for other in ctx.db.scalars(select(Unit).where(Unit.group_id == ctx.group.id)):
+        if unit is not None and other.id == unit.id:
+            continue
+        taken[other.name_key] = other
+        if other.plural:
+            taken.setdefault(unit_key(other.plural), other)
+    for written in (name, plural):
+        if written and (other := taken.get(unit_key(written))) is not None:
+            raise AppError(
+                status.HTTP_409_CONFLICT,
+                "unit_exists",
+                "Another unit is written that way",
+                other_id=other.id,
+                name=other.name,
+            )
+
+
+def create_unit(ctx: GroupContext, fields: dict) -> dict:
+    """An own unit: a counting one (glass, tray) or one with a fixed size in grams or millilitres."""
+    name, plural = clean(fields["name"]), fields.get("plural")
+    plural = clean(plural) or None if plural else None
+    _unit_name_free(ctx, None, name, plural)
+    kind, factor = fields["kind"], fields.get("factor")
+    if (kind == KIND_COUNT) != (factor is None):
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "unit_factor",
+            "A unit of mass or volume needs its size; a counting unit has none",
+        )
+    unit = Unit(
+        group_id=ctx.group.id, name=name, plural=plural, name_key=unit_key(name), key=None, kind=kind, factor=factor
+    )
+    ctx.db.add(unit)
+    ctx.db.flush()
+    record(ctx, "unit", unit.id, "create", {"name": unit.name})
+    ctx.db.commit()
+    return _unit_admin(unit, {}, {})
+
+
+def update_unit(ctx: GroupContext, unit_id: int, fields: dict) -> dict:
+    """Name and plural; what the unit is (its kind and size) stays, because amounts are written in it."""
+    unit = get_unit(ctx, unit_id)
+    name = clean(fields["name"]) if fields.get("name") else unit.name
+    plural = fields["plural"] if "plural" in fields else unit.plural
+    plural = clean(plural) or None if plural else None
+    _unit_name_free(ctx, unit, name, plural)
+    before = unit.name
+    unit.name, unit.name_key, unit.plural = name, unit_key(name), plural
+    if before != unit.name:
+        record(ctx, "unit", unit.id, "update", {"from": before, "into": unit.name})
+    ctx.db.commit()
+    recipes, uses = _unit_uses(ctx, unit.id)
+    return _unit_admin(unit, recipes, uses)
+
+
+def delete_unit(ctx: GroupContext, unit_id: int) -> None:
+    unit = get_unit(ctx, unit_id)
+    recipes, uses = _unit_uses(ctx, unit.id)
+    if uses.get(unit.id):
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            "unit_in_use",
+            "Recipes, the shopping list or products still use the unit; merge it into another instead",
+            recipes=recipes.get(unit.id, 0),
+            uses=uses[unit.id],
+        )
+    record(ctx, "unit", unit.id, "delete", {"name": unit.name})
+    ctx.db.delete(unit)
+    ctx.db.commit()
+
+
+def merge_unit(ctx: GroupContext, unit_id: int, into_id: int) -> dict:
+    """ "Stk" and "Stück" are the same: everything written in ``unit`` is written in ``into`` afterwards.
+
+    Only counting units: units of mass or volume convert into each other anyway, and merging
+    "kg" into "g" would change every amount written in it."""
+    unit, into = get_unit(ctx, unit_id), get_unit(ctx, into_id)
+    if unit.id == into.id:
+        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "merge_same", "A unit cannot be merged into itself")
+    if unit.kind != KIND_COUNT or into.kind != KIND_COUNT:
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "unit_merge_kind",
+            "Only counting units can be merged; units of mass and volume convert by themselves",
+        )
+    for model in (Ingredient, ShoppingItem, ProductCode):
+        ctx.db.execute(update(model).where(model.unit_id == unit.id).values(unit_id=into.id))
+    ctx.db.execute(update(Product).where(Product.stock_unit_id == unit.id).values(stock_unit_id=into.id))
+    from app.services import units as conversions
+
+    for own in list(ctx.db.scalars(select(ProductUnit).where(ProductUnit.unit_id == unit.id))):
+        product = ctx.db.get(Product, own.product_id)
+        known = any(other.unit_id == into.id for other in product.units if other is not own)
+        if known or conversions.same(into, product.stock_unit):
+            # The product says already what ``into`` is, or counts in it: that one stays
+            product.units.remove(own)
+        else:
+            own.unit = into
+        product.stock_version += 1
+    # The catalogue's unit lives on in the one it was merged into: lines that write it find that one
+    if into.key is None and unit.key is not None:
+        into.key = unit.key
+    record(ctx, "unit", into.id, "merge", {"from": unit.name, "into": into.name})
+    ctx.db.flush()
+    ctx.db.delete(unit)
+    ctx.db.commit()
+    recipes, uses = _unit_uses(ctx, into.id)
+    return _unit_admin(into, recipes, uses)
 
 
 # ---------- Aisles ----------
@@ -193,6 +347,18 @@ def get_product(ctx: GroupContext, product_id: int) -> Product:
     return product
 
 
+def _typed_product(ctx: GroupContext, product_id: int) -> Product:
+    """A product someone named; leftovers belong to their recipe and are not renamed, merged or deleted."""
+    product = get_product(ctx, product_id)
+    if product.leftover_recipe_id is not None:
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "product_leftovers",
+            "Leftovers belong to their recipe; they are named and removed with it",
+        )
+    return product
+
+
 def _uses(ctx: GroupContext) -> dict[int, int]:
     """Product id -> number of recipes that use it."""
     rows = ctx.db.execute(
@@ -215,22 +381,34 @@ def product_read(product: Product, recipes: int = 0) -> dict:
         "min_amount": product.min_amount,
         "location_id": product.location_id,
         "shelf_days": product.shelf_days,
+        "food_groups_set": product.food_groups_set,
     }
+
+
+def _product_full(ctx: GroupContext, product: Product) -> dict:
+    groups = taste_service.groups_of(ctx, [product])[product.id]
+    return product_read(product, _uses(ctx).get(product.id, 0)) | {"food_groups": groups}
 
 
 def list_products(ctx: GroupContext) -> list[dict]:
     uses = _uses(ctx)
-    products = ctx.db.scalars(
-        select(Product)
-        .where(Product.group_id == ctx.group.id, Product.leftover_recipe_id.is_(None))
-        .order_by(Product.name_key)
+    products = list(
+        ctx.db.scalars(
+            select(Product)
+            .where(Product.group_id == ctx.group.id, Product.leftover_recipe_id.is_(None))
+            .order_by(Product.name_key)
+        )
     )
-    return [product_read(product, uses.get(product.id, 0)) for product in products]
+    groups = taste_service.groups_of(ctx, products)
+    return [
+        product_read(product, uses.get(product.id, 0)) | {"food_groups": groups[product.id]} for product in products
+    ]
 
 
 def update_product(ctx: GroupContext, product_id: int, fields: dict) -> dict:
     product = get_product(ctx, product_id)
     if "name" in fields:
+        _typed_product(ctx, product_id)
         key = name_key(fields["name"])
         other = ctx.db.scalar(
             select(Product).where(Product.group_id == ctx.group.id, Product.name_key == key, Product.id != product.id)
@@ -248,7 +426,7 @@ def update_product(ctx: GroupContext, product_id: int, fields: dict) -> dict:
         product.aisle_id = None if fields["aisle_id"] is None else get_aisle(ctx, fields["aisle_id"]).id
     _pantry_settings(ctx, product, fields)
     ctx.db.commit()
-    return product_read(product, _uses(ctx).get(product.id, 0))
+    return _product_full(ctx, product)
 
 
 def _pantry_settings(ctx: GroupContext, product: Product, fields: dict) -> None:
@@ -282,25 +460,26 @@ def _pantry_settings(ctx: GroupContext, product: Product, fields: dict) -> None:
 
 def merge_product(ctx: GroupContext, product_id: int, into_id: int) -> dict:
     """ "Zwiebel" and "Zwiebeln" are the same thing: recipes and the list use ``into`` afterwards."""
-    product, into = get_product(ctx, product_id), get_product(ctx, into_id)
+    product, into = _typed_product(ctx, product_id), _typed_product(ctx, into_id)
     if product.id == into.id:
         raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "merge_same", "A product cannot be merged into itself")
     from app.services import barcode_service, stock_service
 
     stock_service.merge_into(ctx, product, into)
     barcode_service.move_codes(ctx, product, into)
-    for model in (Ingredient, ShoppingItem):
+    taste_service.merge_groups(ctx, product, into)
+    for model in (Ingredient, ShoppingItem, PlanEntry):
         ctx.db.execute(update(model).where(model.product_id == product.id).values(product_id=into.id))
     if into.aisle_id is None:
         into.aisle_id = product.aisle_id
     record(ctx, "product", into.id, "merge", {"from": product.name, "into": into.name})
     ctx.db.delete(product)
     ctx.db.commit()
-    return product_read(into, _uses(ctx).get(into.id, 0))
+    return _product_full(ctx, into)
 
 
 def delete_product(ctx: GroupContext, product_id: int) -> None:
-    product = get_product(ctx, product_id)
+    product = _typed_product(ctx, product_id)
     used = ctx.db.scalar(select(func.count()).select_from(Ingredient).where(Ingredient.product_id == product.id))
     listed = ctx.db.scalar(select(func.count()).select_from(ShoppingItem).where(ShoppingItem.product_id == product.id))
     from app.services import barcode_service, stock_service

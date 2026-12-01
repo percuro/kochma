@@ -14,6 +14,8 @@ VOLATILE = {"exported_at", "app_version"}
 def comparable(export: dict) -> dict:
     """The export without IDs, times and what belongs to people, to compare two households."""
     data = {key: value for key, value in export.items() if key not in VOLATILE | {"ratings"}}
+    # Members join by link and say for themselves what they avoid
+    data["eaters"] = [eater for eater in data.get("eaters", []) if not eater["member"]]
 
     def strip(value):
         if isinstance(value, dict):
@@ -65,6 +67,27 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
             f"{base}/plan/entries",
             json={"day": "2026-11-24", "slot_id": slot["id"], "kind": "recipe", "recipe_id": rid},
         )
+        # Cooked ahead on Friday for Saturday and Sunday, two more into the freezer
+        ahead = a.post(
+            f"{base}/plan/entries",
+            json={"day": "2026-11-27", "slot_id": slot["id"], "kind": "recipe", "recipe_id": rid},
+        ).json()
+        a.put(
+            f"{base}/plan/entries/{ahead['id']}/prep",
+            json={
+                "meals": [
+                    {"day": "2026-11-28", "slot_id": slot["id"], "servings": 2},
+                    {"day": "2026-11-29", "servings": 2},
+                ],
+                "freeze": 2,
+            },
+        )
+        # A child who avoids eggs; Alex does not like flour; flour is said to be gluten only
+        child = a.post(f"{base}/eaters", json={"name": "Emma"}).json()
+        a.put(f"{base}/eaters/{child['id']}/dislikes", json={"items": [{"food_group": "eggs", "level": "allergy"}]})
+        me = next(e for e in a.get(f"{base}/eaters").json() if e["me"])
+        a.put(f"{base}/eaters/{me['id']}/dislikes", json={"items": [{"product_id": flour["product_id"]}]})
+        a.put(f"{base}/products/{flour['product_id']}/food-groups", json={"food_groups": ["gluten"]})
         # Cooked with leftovers: a product of its own, counted in portions
         a.post(f"{base}/recipes/{rid}/cooked", json={"servings": 4, "leftovers": {"servings": 2}})
         a.put(f"{base}/barcodes/4000000000105", json={"name": "Butter", "pack": "250 g"})
@@ -85,6 +108,7 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(preview["counts"]["recipes"], 1)
         self.assertEqual(preview["counts"]["photos"], 1)
         self.assertEqual(preview["ratings_left_out"], 1)
+        self.assertEqual(preview["dislikes_left_out"], 1)
         self.assertEqual(len(self.sam.get("/v1/auth/me").json()["groups"]), before)
 
     def test_the_import_exports_the_same_household(self):
@@ -97,6 +121,25 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
         self.assertEqual([(m["display_name"], m["role"]) for m in group["members"]], [("Sam", "admin")])
         again = self.sam.get(f"/v1/groups/{gid}/export.json").json()
         self.assertEqual(comparable(again), comparable(self.export))
+        # The meals cooked ahead still point to the cooking
+        plan = {entry["id"]: entry for entry in again["meal_plan"]}
+        linked = [entry for entry in plan.values() if entry["prep_entry_id"] is not None]
+        self.assertEqual(
+            [(e["day"], plan[e["prep_entry_id"]]["day"]) for e in linked],
+            [
+                ("2026-11-28", "2026-11-27"),
+                ("2026-11-29", "2026-11-27"),
+            ],
+        )
+        self.assertEqual([e["freeze"] for e in plan.values() if e["day"] == "2026-11-27"], [2])
+        # The child came along with her allergy; Sam is the only member
+        eaters = self.sam.get(f"/v1/groups/{gid}/eaters").json()
+        self.assertEqual(
+            [(e["name"], e["member"], [(d["food_group"], d["level"]) for d in e["dislikes"]]) for e in eaters],
+            [("Sam", True, []), ("Emma", False, [("eggs", "allergy")])],
+        )
+        flour = next(p for p in again["products"] if p["name"] == "Mehl")
+        self.assertEqual((flour["food_groups"], flour["food_groups_set"]), (["gluten"], True))
         # Photos come afterwards, to the new recipe
         self.assertEqual(list(done["recipes"]), [str(self.recipe["id"])])
         new_recipe = done["recipes"][str(self.recipe["id"])]
@@ -122,7 +165,10 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
         known = self.sam.get(f"{base}/barcodes/4000000000105").json()
         self.assertEqual(known["product"]["name"], "Butter")
         week = self.sam.get(f"{base}/plan?week=2026-11-24").json()
-        self.assertEqual([e["title"] for e in week["entries"]], ["Shakshuka"])
+        self.assertEqual(
+            [e["title"] for e in week["entries"]], ["Shakshuka", "Shakshuka", "Reste: Shakshuka", "Reste: Shakshuka"]
+        )
+        self.assertEqual(week["entries"][1]["prep"]["leftovers"], 6)
 
     def test_a_file_of_0_5_without_the_newer_fields(self):
         old = json.loads(self.raw)

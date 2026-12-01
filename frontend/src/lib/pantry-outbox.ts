@@ -54,7 +54,7 @@ export type PantryAction =
   | { kind: 'entry'; entry_id: number; product_id: number; location_id?: number | null; best_before?: string | null; opened?: boolean }
   | { kind: 'count'; product_id: number; version: number; amount?: Amount; unit_id?: number | null; present?: boolean; location_id?: number | null; per_unit?: Amount }
   | { kind: 'putAway'; lines: PutAwayLine[] }
-  | { kind: 'cooked'; recipe_id: number; servings: number; used: UsedLine[]; leftovers?: { servings: number } | null; plan_entry_id?: number | null }
+  | { kind: 'cooked'; recipe_id: number; servings: number; used: UsedLine[]; leftovers?: { servings: number; freeze?: number } | null; plan_entry_id?: number | null }
   | { kind: 'undo'; batch: number }
   /** The own rating of a recipe; null takes it back */
   | { kind: 'rate'; recipe_id: number; stars: number | null };

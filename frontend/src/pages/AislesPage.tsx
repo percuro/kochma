@@ -1,20 +1,20 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useFeedback } from '../components/feedback-context';
-import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, PencilIcon, SearchIcon } from '../components/Icons';
+import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, PencilIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { useGroupMutation } from '../hooks/useGroupData';
-import { useAisles, useProducts } from '../hooks/useKitchen';
+import { useAisles } from '../hooks/useKitchen';
 import { useT } from '../i18n';
 import { errorText } from '../lib/api';
-import type { Aisle, Product } from '../lib/types';
+import type { Aisle } from '../lib/types';
 
 /** The departments of the shop in the order they are walked through, and which product is found where. */
 export function AislesPage() {
-  const s = useT().shopping;
+  const t = useT();
+  const s = t.shopping;
   const aisles = useAisles();
-  const products = useProducts();
-  const state = queryState([aisles, products], !!aisles.data && !!products.data);
+  const state = queryState([aisles], !!aisles.data);
   return (
     <>
       <p className="m-0"><Link className="back" to=".." relative="path"><ChevronLeftIcon />{s.title}</Link></p>
@@ -22,7 +22,11 @@ export function AislesPage() {
       {state ?? (
         <>
           <Aisles aisles={aisles.data!} />
-          <Products products={products.data!} aisles={aisles.data!} />
+          <section className="card">
+            <h2 className="mt-0">{s.products}</h2>
+            <p className="subtle small">{s.productsHint}</p>
+            <Link className="button small" to="../../household/kitchen" relative="path">{t.group.kitchenLink}</Link>
+          </section>
         </>
       )}
     </>
@@ -93,114 +97,5 @@ function Aisles({ aisles }: { aisles: Aisle[] }) {
       </form>
       {failed && <p className="error" role="alert">{errorText(failed.error)}</p>}
     </section>
-  );
-}
-
-const SHOWN = 60;
-
-function Products({ products, aisles }: { products: Product[]; aisles: Aisle[] }) {
-  const s = useT().shopping;
-  const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState<number | null>(null);
-  const shown = useMemo(() => {
-    const word = search.trim().toLocaleLowerCase();
-    return word ? products.filter((product) => product.name.toLocaleLowerCase().includes(word)) : products;
-  }, [products, search]);
-  return (
-    <section className="card">
-      <h2 className="mt-0">{s.products}</h2>
-      <p className="subtle small">{s.productsHint}</p>
-      {products.length === 0 ? <p className="empty">{s.noProducts}</p> : (
-        <>
-          <label className="search">
-            <SearchIcon />
-            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={s.searchProducts} aria-label={s.searchProducts} />
-          </label>
-          <ul className="list">
-            {shown.slice(0, SHOWN).map((product) =>
-              editing === product.id ? (
-                <ProductEditor key={product.id} product={product} products={products} onClose={() => setEditing(null)} />
-              ) : (
-                <ProductRow key={product.id} product={product} aisles={aisles} onEdit={() => setEditing(product.id)} />
-              ),
-            )}
-          </ul>
-          {shown.length > SHOWN && <p className="subtle small">{s.moreProducts(shown.length - SHOWN)}</p>}
-        </>
-      )}
-    </section>
-  );
-}
-
-function ProductRow({ product, aisles, onEdit }: { product: Product; aisles: Aisle[]; onEdit: () => void }) {
-  const s = useT().shopping;
-  const move = useGroupMutation<number | null>('PATCH', () => `/products/${product.id}`, (aisleId) => ({ aisle_id: aisleId }));
-  return (
-    <li className="row wrap">
-      <span className="main">
-        <span className="title">{product.name}</span>
-        {product.recipes > 0 && <span className="meta">{s.inRecipes(product.recipes)}</span>}
-      </span>
-      <select className="aisle-select" value={product.aisle_id ?? ''} disabled={move.isPending} aria-label={s.aisleOf(product.name)}
-        onChange={(e) => move.mutate(e.target.value === '' ? null : Number(e.target.value))}>
-        <option value="">{s.noAisle}</option>
-        {aisles.map((aisle) => <option key={aisle.id} value={aisle.id}>{aisle.name}</option>)}
-      </select>
-      <button type="button" className="icon-button" onClick={onEdit} aria-label={s.editProduct(product.name)}><PencilIcon /></button>
-      {move.isError && <p className="error" role="alert">{errorText(move.error)}</p>}
-    </li>
-  );
-}
-
-/** Rename a product, merge it into another name for the same thing, or delete it if nothing uses it. */
-function ProductEditor({ product, products, onClose }: { product: Product; products: Product[]; onClose: () => void }) {
-  const t = useT();
-  const s = t.shopping;
-  const { toast } = useFeedback();
-  const [name, setName] = useState(product.name);
-  const [into, setInto] = useState('');
-  const rename = useGroupMutation<string>('PATCH', () => `/products/${product.id}`, (value) => ({ name: value }));
-  const merge = useGroupMutation<number>('POST', () => `/products/${product.id}/merge`, (id) => ({ into: id }));
-  const remove = useGroupMutation<void>('DELETE', () => `/products/${product.id}`);
-  const failed = [rename, merge, remove].find((mutation) => mutation.isError);
-  const done = (message: string) => () => {
-    toast(message);
-    onClose();
-  };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (name.trim() && name.trim() !== product.name) rename.mutate(name.trim(), { onSuccess: done(t.common.saved) });
-    else onClose();
-  };
-  return (
-    <li className="row edit-row">
-      <form className="form" onSubmit={submit}>
-        <label className="field">
-          <span>{t.common.name}</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus />
-        </label>
-        <div className="button-row mt-0">
-          <button type="submit" className="button primary" disabled={rename.isPending}>{t.common.save}</button>
-          <button type="button" className="button" onClick={onClose}>{t.common.cancel}</button>
-          <span className="spacer" />
-          <button type="button" className="button danger" disabled={remove.isPending} onClick={() => remove.mutate(undefined, { onSuccess: done(t.common.deleted) })}>
-            {t.common.delete}
-          </button>
-        </div>
-        <label className="field">
-          <span>{s.mergeInto} <span className="hint">{s.mergeHint}</span></span>
-          <select value={into} onChange={(e) => setInto(e.target.value)}>
-            <option value="">–</option>
-            {products.filter((other) => other.id !== product.id).map((other) => <option key={other.id} value={other.id}>{other.name}</option>)}
-          </select>
-        </label>
-        <div className="button-row mt-0">
-          <button type="button" className="button" disabled={!into || merge.isPending} onClick={() => merge.mutate(Number(into), { onSuccess: done(s.merged) })}>
-            {s.merge}
-          </button>
-        </div>
-        {failed && <p className="error" role="alert">{errorText(failed.error)}</p>}
-      </form>
-    </li>
   );
 }

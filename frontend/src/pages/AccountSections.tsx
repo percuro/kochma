@@ -105,10 +105,16 @@ export function SignInSection({ returned = false }: { returned?: boolean }) {
   const { toast, confirm } = useFeedback();
   const queryClient = useQueryClient();
   const [password, setPassword] = useState('');
-  // Open when linked, decided once: removing the link must not fold the section away. Also open when
-  // the person just came back from the provider: the account this device kept may still say "not
-  // linked" at that moment, and what they came back for (linked, confirmed, an error) is in here
-  const [initiallyOpen] = useState(!!me.oidc || returned);
+  // Open when linked: removing the link must not fold the section away. Also open when the person
+  // just came back from the provider: the account this device kept may still say "not linked" at
+  // that moment, and what they came back for (linked, confirmed, an error) is in here. The account
+  // may come from the cache first and learn of the link a moment later: then it opens.
+  const [opened, setOpened] = useState(!!me.oidc || returned);
+  const [knewLink, setKnewLink] = useState(!!me.oidc);
+  if (me.oidc && !knewLink) {
+    setKnewLink(true);
+    setOpened(true);
+  }
   const hasPassword = me.has_password !== false;
   const passwords = meta.data?.password_login !== false;
   const link = useMutation({
@@ -148,7 +154,7 @@ export function SignInSection({ returned = false }: { returned?: boolean }) {
   const error = link.error ?? unlink.error ?? (needsReauth(removePassword.error) ? null : removePassword.error);
   const busy = link.isPending || link.isSuccess || unlink.isPending;
   return (
-    <details className="card" open={initiallyOpen || undefined}>
+    <details className="card" open={opened || undefined} onToggle={(event) => setOpened(event.currentTarget.open)}>
       <summary><h2 className="inline">{a.signIn}</h2></summary>
       <form className="form mt-1" onSubmit={submit}>
         <p className="m-0">{me.oidc ? a.linkedAs(provider, who) : a.notLinked(provider)}</p>

@@ -229,6 +229,15 @@ export interface Unit {
   factor: Amount | null;
 }
 
+/** A unit in the household's list of units */
+export interface UnitListed extends Unit {
+  /** Made from the built-in catalogue: lines find it by all its usual spellings */
+  catalog: boolean;
+  /** Recipes that use it, and everything that does */
+  recipes: number;
+  uses: number;
+}
+
 export interface Aisle {
   id: number;
   name: string;
@@ -250,6 +259,44 @@ export interface Product {
   min_amount: Amount | null;
   location_id: number | null;
   shelf_days: number | null;
+  /** Food groups for dislikes and allergies; set: said by the household, else from the name */
+  food_groups: string[];
+  food_groups_set: boolean;
+}
+
+export interface FoodGroup {
+  key: string;
+  name: string;
+  /** One of the 14 allergens declared in the EU */
+  allergen: boolean;
+  /** Avoiding it avoids these too ("meat": pork, beef …) */
+  parts: string[];
+}
+
+export type DislikeLevel = 'dislike' | 'allergy';
+
+export interface Dislike {
+  product_id: number | null;
+  food_group: string | null;
+  name: string;
+  level: DislikeLevel;
+}
+
+/** Someone the household cooks for: a member, or a person without a login */
+export interface Eater {
+  id: number;
+  name: string;
+  member: boolean;
+  me: boolean;
+  dislikes: Dislike[];
+}
+
+/** Someone a recipe does not suit, and what in it */
+export interface TasteConflict {
+  eater_id: number;
+  name: string;
+  level: DislikeLevel;
+  items: string[];
 }
 
 export interface Ingredient {
@@ -295,6 +342,8 @@ export interface RecipeSummary {
   rating: number | null;
   rating_count: number;
   my_rating: number | null;
+  /** Whom it does not suit, allergies first (left out where the server does not say) */
+  tastes?: TasteConflict[];
 }
 
 export interface ApiKey {
@@ -539,7 +588,20 @@ export interface PlanEntry {
   shopped: boolean;
   cover: Cover | null;
   leftovers: { available: Amount; best_before: string | null } | null;
+  /** A recipe cooked ahead for later meals */
+  prep?: PlanPrep | null;
+  /** Leftovers of a recipe cooked ahead: the day it is cooked */
+  prep_entry?: { id: number; day: string; slot_id: number | null; done: boolean } | null;
   version: number;
+}
+
+export interface PlanPrep {
+  meals: { id: number; day: string; slot_id: number | null; servings: number | null; done: boolean }[];
+  /** Portions frozen beyond the meals */
+  freeze: number;
+  /** When cooked: portions to keep, and how many of them into the freezer */
+  leftovers: number;
+  to_freezer: number;
 }
 
 export interface Expiring {
@@ -576,13 +638,16 @@ export interface PlanWeek {
 
 export interface TomorrowNote {
   entry_id: number;
-  recipe_id: number;
+  /** null: leftovers of a recipe that has been deleted */
+  recipe_id: number | null;
   title: string;
   /** Only in the freezer: take out today */
   thaw: string[];
   prep_ahead: string | null;
   /** Missing and not on the shopping list */
   missing: string[];
+  /** Cooked ahead for later meals: portions to cook */
+  cook_ahead?: number | null;
 }
 
 export interface CookSuggestion {

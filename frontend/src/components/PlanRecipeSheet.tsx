@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from './feedback-context';
 import { Sheet } from './Sheet';
+import { TasteNotice } from './Tastes';
 import { groupKey, useGroup, useGroupId } from '../hooks/useGroupData';
 import { useMealSlots } from '../hooks/usePlan';
 import { useT } from '../i18n';
@@ -24,6 +25,8 @@ export function PlanRecipeSheet({ recipe, servings, onClose }: { recipe: RecipeS
   const [busy, setBusy] = useState(false);
   const [key] = useState(newKey);
   const list = slots.data ?? [];
+  // Planned all the same, but not without having seen it
+  const allergy = recipe.tastes?.some((taste) => taste.level === 'allergy');
   const chosenSlot = slot ?? (list[list.length - 1] ? String(list[list.length - 1].id) : '');
 
   const submit = async (event: FormEvent) => {
@@ -62,9 +65,10 @@ export function PlanRecipeSheet({ recipe, servings, onClose }: { recipe: RecipeS
             </label>
           )}
         </div>
+        <TasteNotice tastes={recipe.tastes} />
         {error && <p className="error" role="alert">{error}</p>}
         <div className="button-row">
-          <button type="submit" className="button primary" disabled={busy}>{p.addTitle}</button>
+          <button type="submit" className="button primary" disabled={busy}>{allergy ? p.planAnyway : p.addTitle}</button>
           <button type="button" className="button" onClick={onClose}>{t.common.cancel}</button>
         </div>
       </form>

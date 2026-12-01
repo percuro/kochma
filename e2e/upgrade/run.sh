@@ -186,6 +186,8 @@ rm -f "$JAR" "$sam_jar"
 api POST /v1/auth/login "{\"username\": \"upgrade\", \"password\": \"$PASSWORD\"}" >/dev/null
 api POST /v1/auth/login "{\"username\": \"sam\", \"password\": \"$SAM_PASSWORD\"}" "$sam_jar" >/dev/null
 api GET "/v1/groups/$gid" | check 'sorted(m["username"] for m in data["members"])' "['sam', 'upgrade']"
+# Both members eat with the household (0.7)
+api GET "/v1/groups/$gid/eaters" | check '[(e["member"], e["dislikes"]) for e in data]' "[(True, []), (True, [])]"
 
 # The recipe with its sections, steps, tag and photo; the photo file is still served
 api GET "/v1/groups/$gid/recipes/$recipe" > "$WORK/recipe"

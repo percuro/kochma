@@ -1,3 +1,4 @@
+import { TasteNotice } from '../components/Tastes';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -48,6 +49,11 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const [planning, setPlanning] = useState(false);
   const online = useOnline();
   const minutes = totalMinutes(recipe);
+  // Product name -> who avoids it, for the ingredient lines
+  const avoided = (name: string): string | null => {
+    const names = (recipe.tastes ?? []).filter((taste) => taste.items.includes(name)).map((taste) => taste.name);
+    return names.length ? names.join(', ') : null;
+  };
   const facts = [
     minutes !== null && r.minutes(minutes),
     recipe.last_cooked_on && r.lastCooked(format.date(recipe.last_cooked_on)),
@@ -72,6 +78,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
       {facts.length > 0 && <p className="facts">{minutes !== null && <ClockIcon />}{facts.join(' · ')}</p>}
       {recipe.description && <p className="lead">{recipe.description}</p>}
       {recipe.prep_ahead && <p className="notice">{r.prepAhead(recipe.prep_ahead)}</p>}
+      <TasteNotice tastes={recipe.tastes} />
       <Ratings recipe={recipe} locale={locale} />
 
       <div className="button-row">
@@ -111,6 +118,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
                       <span className="main">
                         <span className="title">{item.product.name}</span>
                         {item.note && <span className="meta">, {item.note}</span>}
+                        {avoided(item.product.name) && <span className="meta taste">{r.avoidedBy(avoided(item.product.name)!)}</span>}
                       </span>
                       <Cover item={item} servings={servings} base={recipe.servings} />
                     </li>

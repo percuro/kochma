@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.0-rc.1 (2026-12-01)
+
+Who eats with you, cooking ahead, products and units in order.
+
+- **Who eats with us:** members and people without a login (children), each with what they do not like or must not eat: food groups (the 14 EU allergens, and meat with its parts, mushrooms, onions, garlic, coriander, olives, chili, alcohol; "vegetarian" in one tap) or single products. A recipe says whom it does not suit and which lines, the list marks it and filters for "suits everyone", "what can I cook?" puts allergies last and dislikes further back, and planning a recipe someone is allergic to asks first. Products belong to food groups by their name until the household says otherwise. Allergies go with the account when it is deleted and are part of the own data download. See [docs/tastes.md](docs/tastes.md).
+- **Cooking ahead:** a planned recipe is cooked on one day for later meals of the next week and for the freezer. Shopping counts the cooking day, the later meals are its leftovers; cooking mode keeps their portions, those for meals further away than leftovers keep go into the freezer (90 days). The evening before says how much to cook ahead and which frozen leftovers to take out. Cooking mode can send leftovers into the freezer in general. See [docs/meal-plan.md](docs/meal-plan.md#cooking-ahead-meal-prep).
+- **Products and units** under Household: products with search, filters ("without aisle", "in no recipe"), food groups, merging and deleting (moved from the aisles page); units of the household's own (counting or with a size in g/ml), renamed with plurals, deleted when unused, two counting units merged into one. A renamed unit of the app is still found by its usual spellings.
+- Merging two products now also moves leftovers planned for them, and leftovers can no longer be renamed, merged or deleted by hand (they belong to their recipe).
+- Own stars no longer flicker back for a moment after they were sent: the sent rating stays until the recipe is read again.
+- The profile's sign-in section opens when the link to the provider has just been made; the account could come from the device's cache without it and the section stayed closed.
+- The household export holds the people without a login and what they avoid, the food groups said for products, and what is cooked ahead for which meal; files of 0.5 and 0.6 still import.
+- Measured with 400 recipes and two people who avoid several groups (`backend/tests/bench.py`, median against 0.6 on the same machine): the recipe list 23 → 40 ms, "what can I cook?" 175 → 212 ms; a single recipe and the other pages as before. A household without dislikes pays nothing.
+- New tables `eaters`, `dislikes`, `product_food_groups`, new columns `products.food_groups_set`, `plan_entries.prep_entry_id` and `plan_entries.freeze` (migration `0008`; every member becomes an eater of their household).
+
 ## 0.6.0-rc.1 (2026-12-01)
 
 Beta: tested updates, faster lists, keys for other apps, ratings, dragging in the plan, moving a household.

@@ -43,6 +43,19 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Einplanen' }).click();
     await sheet('recipe: plan it', 'Einplanen');
 
+    // Cooking ahead, and what someone avoids
+    const planned = (await (await request.post(`/api/v1/groups/${group.id}/plan/entries`, {
+      data: { day: today, kind: 'recipe', recipe_id: recipe.id },
+    })).json()) as { id: number };
+    await visit(`${g}/plan`);
+    await page.getByRole('button', { name: /^Shakshuka/ }).first().click();
+    await page.getByRole('dialog', { name: 'Shakshuka' }).getByRole('button', { name: 'Vorkochen …' }).click();
+    await sheet('plan: cook ahead', 'Vorkochen: Shakshuka');
+    await request.delete(`/api/v1/groups/${group.id}/plan/entries/${planned.id}`);
+    await visit(`${g}/household/eaters`);
+    await page.getByRole('button', { name: /^Was .* meidet$/ }).first().click();
+    await sheet('household: what someone avoids', /meidet$/);
+
     await visit(`${g}/pantry`);
     await page.getByRole('button', { name: 'Barcode scannen' }).click();
     const scan = page.getByRole('dialog', { name: 'Barcode scannen' });

@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiFetch, apiUrl, errorText } from '../lib/api';
 import type { Group, GroupInviteCreated, Member } from '../lib/types';
 import { useAudit, useGroup, useGroupMutation, useMemberNames } from '../hooks/useGroupData';
@@ -23,12 +23,28 @@ export function GroupPage() {
     <>
       <h1>{data.name}</h1>
       <Members />
+      <Kitchen />
       {isAdmin && <Invite />}
       {isAdmin && <GroupSettings group={data} />}
       <Data groupId={data.id} />
       <AuditLog />
       {isAdmin && <DeleteGroup group={data} />}
     </>
+  );
+}
+
+/** Who eats with the household, and its products and units. */
+function Kitchen() {
+  const g = useT().group;
+  return (
+    <section className="card">
+      <h2 className="mt-0">{g.kitchen}</h2>
+      <p className="subtle small">{g.kitchenHint}</p>
+      <div className="button-row mt-0">
+        <Link className="button" to="eaters">{g.eatersLink}</Link>
+        <Link className="button" to="kitchen">{g.kitchenLink}</Link>
+      </div>
+    </section>
   );
 }
 

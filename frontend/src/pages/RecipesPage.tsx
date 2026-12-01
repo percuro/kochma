@@ -1,3 +1,4 @@
+import { TasteMark } from '../components/Tastes';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClockIcon, PlusIcon, PotIcon, SearchIcon } from '../components/Icons';
@@ -56,6 +57,7 @@ export function RecipesPage() {
         if (filter === 'longAgo') return !recipe.last_cooked_on || !today || daysBetween(recipe.last_cooked_on, today) > LONG_AGO_DAYS;
         if (filter === 'cookable') return !!covers.get(recipe.id)?.all_there;
         if (filter === 'liked') return (recipe.rating ?? 0) >= LIKED_STARS;
+        if (filter === 'suitsAll') return !recipe.tastes?.length;
         return recipe.tags.includes(filter.slice(4));
       });
     });
@@ -97,6 +99,7 @@ export function RecipesPage() {
             {chip('quick', r.quick)}
             {chip('longAgo', r.longAgo)}
             {all!.some((recipe) => recipe.rating !== null) && chip('liked', r.liked)}
+            {all!.some((recipe) => recipe.tastes?.length) && chip('suitsAll', r.suitsAll)}
             {tags.map((tag) => chip(`tag:${tag}`, tag))}
           </div>
           {shown.length === 0 ? <p className="empty">{r.noMatch}</p> : (
@@ -131,6 +134,7 @@ function RecipeRow({ recipe, gid, lacking }: { recipe: RecipeSummary; gid: numbe
             {recipe.tags.slice(0, 3).join(', ')}
             {recipe.rating !== null && <>{(minutes !== null || recipe.tags.length > 0) && ' · '}<RatingBadge rating={recipe.rating} locale={locale} /></>}
           </span>
+          {recipe.tastes?.length ? <span className="meta"><TasteMark tastes={recipe.tastes} /></span> : null}
         </span>
         {lacking > 0 && <span className="badge warn">{r.lacking(lacking)}</span>}
       </Link>

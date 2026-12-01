@@ -259,3 +259,11 @@ article > .card { margin-top: var(--space-5); }
 /* ---------- Keys for other apps: the new key, shown once ---------- */
 .key-box { background: var(--ok-bg); color: var(--ok-text); flex-direction: column; align-items: stretch; gap: var(--space-2); }
 .key-box input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-sm); }
+
+/* Whom a recipe does not suit: an allergy is set apart by its sign and weight, not by colour alone */
+.taste-notice { flex-direction: column; gap: var(--space-1); }
+.taste-notice > p { flex: none; }
+.taste { display: inline-flex; align-items: baseline; gap: 0.25rem; }
+.taste.allergy { color: var(--danger-text); font-weight: 600; }
+.taste svg { width: 0.875rem; height: 0.875rem; flex: none; align-self: center; }
+.notice .taste.allergy { color: inherit; }

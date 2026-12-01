@@ -1,9 +1,11 @@
 """Units, aisles, products, recipes and the shopping list as the API sends and takes them."""
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.schemas.tastes import TasteConflict
 from app.services.ingredient_parser import clean
 from app.services.quantity import Amount
 
@@ -34,6 +36,48 @@ class UnitRead(BaseModel):
     plural: str | None
     kind: str
     factor: Amount | None
+
+
+class UnitListed(UnitRead):
+    """A unit as the household's list of units shows it."""
+
+    # Made from the built-in catalogue (lines find it by all its usual spellings)
+    catalog: bool
+    # Recipes that use it, and everything that does (lines, the list, products, barcodes)
+    recipes: int
+    uses: int
+
+
+class UnitWrite(BaseModel):
+    """Only the fields that are sent change; kind and size are set once."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=24)
+    plural: str | None = Field(default=None, max_length=24)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str | None) -> str | None:
+        if value is not None and not clean(value):
+            raise ValueError("empty")
+        return value
+
+
+class UnitCreate(UnitWrite):
+    name: str = Field(min_length=1, max_length=24)
+    kind: Literal["mass", "volume", "count"]
+    # Grams or millilitres one of it is; only for mass and volume
+    factor: Amount | None = None
+
+    @field_validator("factor")
+    @classmethod
+    def _factor(cls, value):
+        if value is not None and value <= 0:
+            raise ValueError("not positive")
+        return value
+
+
+class UnitMerge(BaseModel):
+    into: int
 
 
 class AisleRead(BaseModel):
@@ -70,6 +114,9 @@ class ProductRead(BaseModel):
     min_amount: Amount | None = None
     location_id: int | None = None
     shelf_days: int | None = None
+    # Food groups (app.services.food_groups) for dislikes and allergies; set: by the household, else from the name
+    food_groups: list[str] = []
+    food_groups_set: bool = False
 
 
 class ProductUpdate(BaseModel):
@@ -208,6 +255,8 @@ class RecipeSummary(BaseModel):
     rating: float | None = None
     rating_count: int = 0
     my_rating: int | None = None
+    # Whom it does not suit (allergies first); empty when it suits everyone
+    tastes: list[TasteConflict] = []
 
 
 class RatingRead(BaseModel):
@@ -337,6 +386,8 @@ class LeftoversWrite(BaseModel):
     best_before: date | None = None
     # Left out: where the recipe's leftovers were kept before, else the first place that is not a freezer
     location_id: int | None = None
+    # Of these portions, how many go into the freezer (kept 90 days); without a freezer, none
+    freeze: int = Field(default=0, ge=0, le=999)
 
 
 class Cooked(BaseModel):

@@ -29,6 +29,9 @@ ROUTES = {
     ("GET", "/v1/groups/{group_id}/audit"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/aisles/{aisle_id}"): (404, {"name": "taken over"}),
     ("DELETE", "/v1/groups/{group_id}/aisles/{aisle_id}"): (404, None),
+    ("PATCH", "/v1/groups/{group_id}/units/{unit_id}"): (404, {"name": "taken over"}),
+    ("DELETE", "/v1/groups/{group_id}/units/{unit_id}"): (404, None),
+    ("POST", "/v1/groups/{group_id}/units/{unit_id}/merge"): (404, {"into": 1}),
     ("PATCH", "/v1/groups/{group_id}/products/{product_id}"): (404, {"name": "taken over"}),
     ("POST", "/v1/groups/{group_id}/products/{product_id}/merge"): (404, {"into": 1}),
     ("DELETE", "/v1/groups/{group_id}/products/{product_id}"): (404, None),
@@ -48,6 +51,10 @@ ROUTES = {
     ("PATCH", "/v1/groups/{group_id}/pantry/entries/{entry_id}"): (404, {"opened": True}),
     ("POST", "/v1/groups/{group_id}/pantry/log/{batch}/undo"): (404, None),
     ("PUT", "/v1/groups/{group_id}/products/{product_id}/units"): (404, {"units": []}),
+    ("PUT", "/v1/groups/{group_id}/products/{product_id}/food-groups"): (404, {"food_groups": ["fish"]}),
+    ("PATCH", "/v1/groups/{group_id}/eaters/{eater_id}"): (404, {"name": "taken over"}),
+    ("DELETE", "/v1/groups/{group_id}/eaters/{eater_id}"): (404, None),
+    ("PUT", "/v1/groups/{group_id}/eaters/{eater_id}/dislikes"): (404, {"items": [{"food_group": "fish"}]}),
     ("PATCH", "/v1/groups/{group_id}/locations/{location_id}"): (404, {"name": "taken over"}),
     ("DELETE", "/v1/groups/{group_id}/locations/{location_id}"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/shopping/{item_id}"): (404, {"checked": True}),
@@ -55,6 +62,7 @@ ROUTES = {
     ("PATCH", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, {"servings": 9}),
     ("DELETE", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, None),
     ("POST", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}/done"): (404, None),
+    ("PUT", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}/prep"): (404, {"meals": [], "freeze": 1}),
     ("PATCH", "/v1/groups/{group_id}/meal-slots/{slot_id}"): (404, {"name": "taken over"}),
     ("GET", "/v1/groups/{group_id}/barcodes/{code}"): (404, None),
     ("PUT", "/v1/groups/{group_id}/barcodes/{code}"): (404, {"name": "taken over"}),
@@ -88,6 +96,7 @@ OBJECT_ROUTES = {
 GROUP_ROUTES = [
     ("GET", "/today", None),
     ("GET", "/units", None),
+    ("POST", "/units", {"name": "x", "kind": "count"}),
     ("GET", "/aisles", None),
     ("POST", "/aisles", {"name": "x"}),
     ("PUT", "/aisles/order", {"ids": []}),
@@ -122,6 +131,9 @@ GROUP_ROUTES = [
     ("POST", "/meal-slots", {"name": "x"}),
     ("PUT", "/meal-slots/order", {"ids": []}),
     ("GET", "/barcodes", None),
+    ("GET", "/food-groups", None),
+    ("GET", "/eaters", None),
+    ("POST", "/eaters", {"name": "x"}),
 ]
 
 
@@ -175,10 +187,18 @@ class IsolationTest(unittest.TestCase):
         ).json()
         # A barcode: butter, 250 g a pack
         self.bert.put(f"{self.base}/barcodes/4000000000105", json={"name": "Butter", "pack": "250 g"})
+        # A child who eats no mushrooms and must not eat flour; flour is said to be gluten
+        child = self.bert.post(f"{self.base}/eaters", json={"name": "Emma"}).json()
+        self.bert.put(
+            f"{self.base}/eaters/{child['id']}/dislikes",
+            json={"items": [{"food_group": "mushrooms"}, {"product_id": flour["product_id"], "level": "allergy"}]},
+        )
+        self.bert.put(f"{self.base}/products/{flour['product_id']}/food-groups", json={"food_groups": ["gluten"]})
         self.bert_ids = {
             "group_id": gid,
             "user_id": carl_id,
             "aisle_id": self.bert.get(f"{self.base}/aisles").json()[0]["id"],
+            "unit_id": pack["id"],
             "product_id": item["product"]["id"],
             "recipe_id": recipe["id"],
             "photo_id": added["id"],
@@ -189,6 +209,7 @@ class IsolationTest(unittest.TestCase):
             "location_id": self.bert.get(f"{self.base}/locations").json()[0]["id"],
             "plan_entry_id": planned["id"],
             "slot_id": slot["id"],
+            "eater_id": child["id"],
             "code": "4000000000105",
             "session_id": self.bert.get("/v1/account/sessions").json()[0]["id"],
             "token_id": self.bert.post(
@@ -216,6 +237,7 @@ class IsolationTest(unittest.TestCase):
             "/pantry",
             "/plan",
             "/barcodes",
+            "/eaters",
         )
         state = {path: self.bert.get(f"{self.base}{path}").json() for path in paths}
         state["/export.json"].pop("exported_at")

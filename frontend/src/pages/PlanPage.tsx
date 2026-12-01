@@ -5,6 +5,7 @@ import { useFeedback } from '../components/feedback-context';
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon, PotIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { Sheet } from '../components/Sheet';
+import { TasteMark, TasteNotice } from '../components/Tastes';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useOnline } from '../hooks/useOnline';
@@ -38,6 +39,19 @@ function usePlanWrite() {
       void queryClient.invalidateQueries({ queryKey: groupKey(gid) });
     }
   };
+}
+
+/** Into cooking mode for a planned recipe; cooked ahead, with the portions to keep and to freeze. */
+function cookLink(entry: PlanEntry): string {
+  const recipe = entry.recipe!;
+  const ahead = entry.prep ? `&left=${entry.prep.leftovers}&freeze=${entry.prep.to_freezer}` : '';
+  return `../recipes/${recipe.id}/cook?servings=${entry.servings ?? recipe.servings}&plan=${entry.id}${ahead}`;
+}
+
+/** "Wed, Thu" for the meals a recipe is cooked ahead for. */
+function prepDays(entry: PlanEntry, locale: string): string {
+  const days = [...new Set((entry.prep?.meals ?? []).filter((meal) => !meal.done).map((meal) => meal.day))];
+  return days.map((day) => weekdayShort(day, locale)).join(', ');
 }
 
 interface Adding {
@@ -229,6 +243,11 @@ function EntryRow({ entry, slots, locale, onOpen, drag = {} }: {
     slotName(entry, slots),
     entry.kind !== 'note' && entry.servings ? t.recipes.servingsCount(entry.servings) : null,
     entry.kind === 'leftovers' && entry.leftovers?.best_before ? p.keeps(format.date(entry.leftovers.best_before)) : null,
+    entry.prep && prepDays(entry, locale) ? p.prepFor(prepDays(entry, locale)) : null,
+    entry.prep?.freeze ? p.prepFrozen(entry.prep.freeze) : null,
+    entry.prep_entry && !entry.done
+      ? (entry.prep_entry.done ? p.cookedOn : p.cooksOn)(weekdayShort(entry.prep_entry.day, locale))
+      : null,
     entry.done ? p.eaten : null,
   ].filter(Boolean);
   return (
@@ -278,6 +297,7 @@ function TodayCard({ today, entry, locale, online, onAdd, onEntry }: {
     entry.servings ? t.recipes.servingsCount(entry.servings) : null,
     minutes !== null ? t.recipes.minutes(minutes) : null,
     missing ? p.lackingLong(missing) : null,
+    entry.prep && prepDays(entry, locale) ? p.prepFor(prepDays(entry, locale)) : null,
   ].filter(Boolean).join(' · ');
   return (
     <section className="card feature" aria-label={eyebrow}>
@@ -287,7 +307,7 @@ function TodayCard({ today, entry, locale, online, onAdd, onEntry }: {
       <div className="button-row">
         {entry.kind === 'recipe' && entry.recipe ? (
           <>
-            <Link className="button primary" to={`../recipes/${entry.recipe.id}/cook?servings=${entry.servings ?? entry.recipe.servings}&plan=${entry.id}`}>
+            <Link className="button primary" to={cookLink(entry)}>
               <PotIcon />{p.cook}
             </Link>
             <Link className="button" to={`../recipes/${entry.recipe.id}`}>{p.recipe}</Link>
@@ -311,7 +331,10 @@ function TomorrowCard({ notes, tomorrow }: { notes: TomorrowNote[]; tomorrow: st
         {notes.map((note) => (
           <li key={note.entry_id} className="row">
             <span className="main">
-              <Link className="title" to={`../recipes/${note.recipe_id}`}>{note.title}</Link>
+              {note.recipe_id !== null
+                ? <Link className="title" to={`../recipes/${note.recipe_id}`}>{note.title}</Link>
+                : <span className="title">{note.title}</span>}
+              {note.cook_ahead ? <span className="meta">{p.cookAhead(note.cook_ahead)}</span> : null}
               {note.thaw.length > 0 && <span className="meta">{p.thaw(note.thaw.join(', '))}</span>}
               {note.prep_ahead && <span className="meta">{note.prep_ahead}</span>}
               {note.missing.length > 0 && <span className="meta">{p.stillMissing(note.missing.join(', '))}</span>}
@@ -399,6 +422,8 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
     });
   }, [suggestions.data, search]);
   const chosen = suggestions.data?.find((item) => item.recipe.id === recipeId)?.recipe;
+  // Someone cannot eat something in it: said before it is planned, and planned only on purpose
+  const allergy = chosen?.tastes?.some((taste) => taste.level === 'allergy');
   const ready = kind === 'recipe' ? recipeId !== null : kind === 'leftovers' ? leftovers !== null : note.trim().length > 0;
 
   const submit = async (event: FormEvent) => {
@@ -463,6 +488,7 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
                           <span className="main">
                             <span className="title">{recipe.title}</span>
                             {cover.uses_soon.length > 0 && <span className="meta">{p.usesSoon(cover.uses_soon.join(', '))}</span>}
+                            {recipe.tastes?.length ? <span className="meta"><TasteMark tastes={recipe.tastes} /></span> : null}
                           </span>
                           {missing > 0 ? <span className="badge warn">{p.lacking(missing)}</span>
                             : cover.all_there ? <span className="badge ok"><CheckIcon />{p.allThere}</span> : null}
@@ -509,9 +535,10 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
         {kind !== 'note' && servings !== null && (
           <Portions value={servings} onChange={setServings} label={chosen ? `${p.servings}: ${chosen.title}` : p.servings} />
         )}
+        {kind === 'recipe' && allergy && <TasteNotice tastes={chosen?.tastes} />}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="button-row">
-          <button type="submit" className="button primary" disabled={!ready || busy}>{p.addTitle}</button>
+          <button type="submit" className="button primary" disabled={!ready || busy}>{kind === 'recipe' && allergy ? p.planAnyway : p.addTitle}</button>
           <button type="button" className="button" onClick={onClose}>{t.common.cancel}</button>
         </div>
       </form>
@@ -519,14 +546,22 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
   );
 }
 
-function Portions({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
-  const r = useT().recipes;
+function Portions({ value, onChange, label, title, min = 1 }: {
+  value: number;
+  onChange: (value: number) => void;
+  label: string;
+  /** Shown before the stepper; "Portions" when left out */
+  title?: string;
+  min?: number;
+}) {
+  const t = useT();
+  const r = t.recipes;
   return (
     <div className="portions">
-      <span>{useT().plan.servings}</span>
+      <span>{title ?? t.plan.servings}</span>
       <span className="spacer" />
       <span className="stepper" role="group" aria-label={label}>
-        <button type="button" className="button small" onClick={() => onChange(Math.max(1, value - 1))} disabled={value <= 1} aria-label={r.fewer}><MinusIcon /></button>
+        <button type="button" className="button small" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={r.fewer}><MinusIcon /></button>
         <output aria-live="polite">{r.servingsCount(value)}</output>
         <button type="button" className="button small" onClick={() => onChange(Math.min(999, value + 1))} aria-label={r.more}><PlusIcon /></button>
       </span>
@@ -575,10 +610,14 @@ function EntrySheet({ week, entry, online, onClose }: { week: PlanWeek; entry: P
     void run(() => write(`/plan/entries/${entry.id}`, 'PATCH', body), p.moved);
   };
   const remove = async () => {
-    if (await confirm(p.confirmRemove(title), { confirmLabel: p.remove, danger: true })) {
+    const meals = entry.prep?.meals.filter((meal) => !meal.done).length ?? 0;
+    const question = meals ? p.confirmRemovePrep(title, meals) : p.confirmRemove(title);
+    if (await confirm(question, { confirmLabel: p.remove, danger: true })) {
       void run(() => write(`/plan/entries/${entry.id}`, 'DELETE'), p.removed);
     }
   };
+  const [prepping, setPrepping] = useState(false);
+  if (prepping) return <PrepSheet week={week} entry={entry} onClose={onClose} />;
   const eaten = (done: boolean) => void run(() => write(`/plan/entries/${entry.id}/done`, 'POST', { done }), p.eatenDone);
 
   return (
@@ -586,11 +625,12 @@ function EntrySheet({ week, entry, online, onClose }: { week: PlanWeek; entry: P
       {entry.kind === 'recipe' && entry.recipe && (
         <div className="button-row mt-0">
           {!entry.done && (
-            <Link className="button primary" to={`../recipes/${entry.recipe.id}/cook?servings=${entry.servings ?? entry.recipe.servings}&plan=${entry.id}`}>
+            <Link className="button primary" to={cookLink(entry)}>
               <PotIcon />{p.cook}
             </Link>
           )}
           <Link className="button" to={`../recipes/${entry.recipe.id}`}>{p.recipe}</Link>
+          {!entry.done && online && <button type="button" className="button" onClick={() => setPrepping(true)}>{p.prepButton}</button>}
         </div>
       )}
       {online ? (
@@ -629,6 +669,120 @@ function EntrySheet({ week, entry, online, onClose }: { week: PlanWeek; entry: P
       <div className="button-row">
         <button type="button" className="button" onClick={onClose}>{t.common.close}</button>
       </div>
+    </Sheet>
+  );
+}
+
+// ---------- Meal prep: cooked on one day for later meals ----------
+
+interface PrepMeal {
+  day: string;
+  slotId: number | null;
+  servings: number;
+}
+
+/** How many days after cooking meals can be chosen */
+const PREP_DAYS = 7;
+
+function PrepSheet({ week, entry, onClose }: { week: PlanWeek; entry: PlanEntry; onClose: () => void }) {
+  const t = useT();
+  const p = t.plan;
+  const format = useFormat();
+  const locale = intlLocale(format.lang);
+  const { toast } = useFeedback();
+  const gid = useGroupId();
+  const queryClient = useQueryClient();
+  const open = (entry.prep?.meals ?? []).filter((meal) => !meal.done);
+  const ahead = open.reduce((sum, meal) => sum + (meal.servings ?? 0), 0) + (entry.prep?.freeze ?? 0);
+  // The portions for the meal it is cooked for stay as they are
+  const own = Math.max(0, (entry.servings ?? 0) - ahead);
+  const each = Math.max(1, own || entry.recipe?.servings || 2);
+  const [meals, setMeals] = useState<PrepMeal[]>(() =>
+    open.map((meal) => ({ day: meal.day, slotId: meal.slot_id, servings: meal.servings ?? each })),
+  );
+  const [freeze, setFreeze] = useState(entry.prep?.freeze ?? 0);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const slots = week.slots;
+  const cookSlot = slots.findIndex((slot) => slot.id === entry.slot_id);
+  // The meals after the cooking: later meals of the same day, then the days after it
+  const choices: { day: string; slotId: number | null; label: string }[] = [];
+  for (let offset = 0; offset <= PREP_DAYS; offset += 1) {
+    const day = addDays(entry.day, offset);
+    const dayLabel = `${weekdayShort(day, locale)} ${dayOfMonth(day)}.`;
+    if (!slots.length) {
+      if (offset > 0) choices.push({ day, slotId: null, label: dayLabel });
+      continue;
+    }
+    slots.forEach((slot, index) => {
+      if (offset === 0 && (cookSlot < 0 || index <= cookSlot)) return;
+      choices.push({ day, slotId: slot.id, label: `${dayLabel} ${slot.name}` });
+    });
+  }
+  const isChosen = (day: string, slotId: number | null) => meals.some((meal) => meal.day === day && meal.slotId === slotId);
+  const toggle = (day: string, slotId: number | null) =>
+    setMeals((current) =>
+      isChosen(day, slotId)
+        ? current.filter((meal) => !(meal.day === day && meal.slotId === slotId))
+        : [...current, { day, slotId, servings: each }].sort((a, b) => a.day.localeCompare(b.day)),
+    );
+  const setServings = (index: number, servings: number) =>
+    setMeals((current) => current.map((meal, i) => (i === index ? { ...meal, servings } : meal)));
+  const total = own + meals.reduce((sum, meal) => sum + meal.servings, 0) + freeze;
+  const labelOf = (meal: PrepMeal) => choices.find((choice) => choice.day === meal.day && choice.slotId === meal.slotId)?.label
+    ?? weekdayShort(meal.day, locale);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await apiFetch<PlanEntry>(`/v1/groups/${gid}/plan/entries/${entry.id}/prep`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          meals: meals.map((meal) => ({ day: meal.day, slot_id: meal.slotId, servings: meal.servings })),
+          freeze,
+          version: entry.version,
+        }),
+      });
+      toast(p.prepSaved);
+      onClose();
+    } catch (failure) {
+      setError(errorText(failure));
+      setBusy(false);
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: groupKey(gid) });
+    }
+  };
+
+  return (
+    <Sheet title={`${p.prepTitle}: ${entry.title ?? ''}`} onClose={onClose}>
+      <form className="form" onSubmit={(event) => void submit(event)}>
+        <p className="subtle small m-0">{p.prepHint}</p>
+        <fieldset>
+          <legend>{p.prepMeals}</legend>
+          <div className="chips">
+            {choices.map((choice) => (
+              <button key={`${choice.day}-${choice.slotId}`} type="button" className="chip" aria-pressed={isChosen(choice.day, choice.slotId)}
+                onClick={() => toggle(choice.day, choice.slotId)}>{choice.label}</button>
+            ))}
+          </div>
+        </fieldset>
+        {meals.map((meal, index) => (
+          <Portions key={`${meal.day}-${meal.slotId}`} value={meal.servings} onChange={(value) => setServings(index, value)}
+            label={p.portionsFor(labelOf(meal))} title={labelOf(meal)} />
+        ))}
+        <Portions value={freeze} min={0} onChange={setFreeze} label={p.prepFreeze} title={p.prepFreeze} />
+        <p className="m-0" aria-live="polite">{p.prepTotal(total)}</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="button-row">
+          <button type="submit" className="button primary" disabled={busy}>{t.common.save}</button>
+          {open.length > 0 && (
+            <button type="button" className="button" disabled={busy} onClick={() => { setMeals([]); setFreeze(0); }}>{p.prepNone}</button>
+          )}
+          <button type="button" className="button" onClick={onClose}>{t.common.cancel}</button>
+        </div>
+      </form>
     </Sheet>
   );
 }

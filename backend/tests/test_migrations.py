@@ -117,6 +117,12 @@ class MigrationTest(unittest.TestCase):
             [(None, None, None, None), (None, None, None, None)],
         )
         self.assertEqual(self.query("SELECT prep_ahead FROM recipes"), [(None,)])
+        # Every member eats with their household, in the order they joined
+        self.assertEqual(
+            self.query("SELECT group_id, user_id, name, position FROM eaters ORDER BY group_id, position"),
+            [(1, 1, None, 0), (1, 2, None, 1), (2, 2, None, 0)],
+        )
+        self.assertEqual(self.query("SELECT food_groups_set FROM products"), [(0,), (0,)])
 
 
 if __name__ == "__main__":

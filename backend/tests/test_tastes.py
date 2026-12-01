@@ -1,0 +1,200 @@
+"""Who eats with a household, what they avoid, and which recipes that touches."""
+
+import unittest
+
+from app.services.food_groups import CATALOG, covers, suggest
+from tests.support import PASSWORD, GroupSetupMixin, accept
+
+
+class FoodGroupTests(unittest.TestCase):
+    def test_names_suggest_their_groups(self):
+        cases = {
+            "Champignons": ["mushrooms"],
+            "Räucherlachs": ["fish"],
+            "Weizenmehl": ["gluten"],
+            "Mandelmehl": ["nuts"],
+            "Butter": ["milk"],
+            "Erdnussbutter": ["peanuts"],
+            "Hühnereier": ["eggs"],
+            "Reis": [],
+            "Muskatnuss": [],
+            "Kokosmilch": [],
+            "Schweinefleisch": ["meat", "pork"],
+            "Hähnchenbrustfilet": ["meat", "poultry"],
+            "Knoblauch": ["garlic"],
+            "Olivenöl": [],
+            "Mandeln, gehackt": ["nuts"],
+            "Rotwein": ["sulphites", "alcohol"],
+            "Weintrauben": [],
+            "chicken breast": ["meat", "poultry"],
+            "eggs": ["eggs"],
+        }
+        for name, groups in cases.items():
+            with self.subTest(name=name):
+                self.assertEqual(suggest(name), groups)
+
+    def test_meat_covers_its_parts(self):
+        self.assertTrue(covers("meat", {"pork"}))
+        self.assertTrue(covers("meat", {"meat"}))
+        self.assertFalse(covers("pork", {"meat", "beef"}))
+        self.assertFalse(covers("meat", {"fish"}))
+
+    def test_the_fourteen_allergens_are_there(self):
+        self.assertEqual(sum(1 for group in CATALOG if group.allergen), 14)
+
+
+class TasteTests(GroupSetupMixin, unittest.TestCase):
+    def recipe(self, title: str, lines: list[str]) -> dict:
+        response = self.alex.post(
+            f"{self.base}/recipes", json={"title": title, "ingredients": [{"text": line} for line in lines]}
+        )
+        self.assertEqual(response.status_code, 201, response.text)
+        return response.json()
+
+    def eaters(self, client=None) -> list[dict]:
+        return (client or self.alex).get(f"{self.base}/eaters").json()
+
+    def eater(self, name: str) -> dict:
+        return next(eater for eater in self.eaters() if eater["name"] == name)
+
+    def avoid(self, name: str, *items: dict) -> dict:
+        response = self.alex.put(f"{self.base}/eaters/{self.eater(name)['id']}/dislikes", json={"items": list(items)})
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def test_members_eat_with_the_household_and_others_can_be_added(self):
+        self.assertEqual(
+            [(e["name"], e["member"], e["me"]) for e in self.eaters()], [("Alex", True, True), ("Sam", True, False)]
+        )
+        child = self.sam.post(f"{self.base}/eaters", json={"name": "  Emma "})
+        self.assertEqual((child.status_code, child.json()["name"], child.json()["member"]), (201, "Emma", False))
+        renamed = self.alex.patch(f"{self.base}/eaters/{child.json()['id']}", json={"name": "Emmi"})
+        self.assertEqual(renamed.json()["name"], "Emmi")
+        # A member is named after their account and leaves with it
+        sam = self.eater("Sam")
+        for method, body in (("PATCH", {"name": "Samuel"}), ("DELETE", None)):
+            refused = self.alex.request(method, f"{self.base}/eaters/{sam['id']}", json=body)
+            self.assertEqual((refused.status_code, refused.json()["detail"]["code"]), (422, "eater_member"))
+        self.assertEqual(self.alex.delete(f"{self.base}/eaters/{child.json()['id']}").status_code, 204)
+        self.assertEqual([e["name"] for e in self.eaters()], ["Alex", "Sam"])
+
+    def test_a_member_who_leaves_no_longer_counts_and_comes_back_with_their_dislikes(self):
+        self.avoid("Sam", {"food_group": "mushrooms"})
+        self.recipe("Pilzrisotto", ["300 g Champignons", "200 g Reis"])
+        self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"active": False})
+        self.assertEqual([e["name"] for e in self.eaters()], ["Alex"])
+        self.assertEqual(self.alex.get(f"{self.base}/recipes").json()[0]["tastes"], [])
+        self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"active": True})
+        self.assertEqual(self.eater("Sam")["dislikes"][0]["food_group"], "mushrooms")
+        self.assertEqual(len(self.alex.get(f"{self.base}/recipes").json()[0]["tastes"]), 1)
+
+    def test_recipes_say_whom_they_do_not_suit(self):
+        child = self.alex.post(f"{self.base}/eaters", json={"name": "Emma"}).json()
+        self.avoid("Emma", {"food_group": "mushrooms"}, {"food_group": "nuts", "level": "allergy"})
+        self.avoid("Sam", {"food_group": "meat"})
+        risotto = self.recipe("Pilzrisotto", ["300 g Champignons", "200 g Reis", "1 Steinpilz"])
+        pesto = self.recipe("Pesto", ["50 g Pinienkerne", "30 g Walnüsse", "1 Bund Basilikum"])
+        gulasch = self.recipe("Gulasch", ["1 kg Rindfleisch", "500 g Zwiebeln"])
+        bread = self.recipe("Brot", ["500 g Mehl"])
+        # The list says whom a recipe does not suit; the recipe's page also which lines
+        listed = {r["title"]: r["tastes"] for r in self.alex.get(f"{self.base}/recipes").json()}
+        self.assertEqual(
+            listed["Pilzrisotto"], [{"eater_id": child["id"], "name": "Emma", "level": "dislike", "items": []}]
+        )
+        self.assertEqual([(e["name"], e["level"]) for e in listed["Pesto"]], [("Emma", "allergy")])
+        self.assertEqual([e["name"] for e in listed["Gulasch"]], ["Sam"])
+        self.assertEqual(listed["Brot"], [])
+
+        def page(recipe: dict) -> list[tuple]:
+            tastes = self.sam.get(f"{self.base}/recipes/{recipe['id']}").json()["tastes"]
+            return [(e["name"], e["level"], e["items"]) for e in tastes]
+
+        self.assertEqual(page(risotto), [("Emma", "dislike", ["Champignons", "Steinpilz"])])
+        self.assertEqual(page(pesto), [("Emma", "allergy", ["Walnüsse"])])
+        self.assertEqual(page(gulasch), [("Sam", "dislike", ["Rindfleisch"])])
+        self.assertEqual(page(bread), [])
+        # "What can I cook?" puts what suits everyone first, an allergy last
+        order = [s["recipe"]["title"] for s in self.alex.get(f"{self.base}/plan/suggestions").json()]
+        self.assertEqual(order[0], "Brot")
+        self.assertEqual(order[-1], "Pesto")
+        self.assertEqual(set(order[1:3]), {"Gulasch", "Pilzrisotto"})
+
+    def test_a_product_can_be_told_its_groups(self):
+        self.avoid("Sam", {"food_group": "milk", "level": "allergy"})
+        self.recipe("Kokoscurry", ["400 ml Kokosmilch", "1 Sojajoghurt"])
+        products = {p["name"]: p for p in self.alex.get(f"{self.base}/products").json()}
+        oat = products["Sojajoghurt"]
+        self.assertEqual((oat["food_groups"], oat["food_groups_set"]), (["soy", "milk"], False))
+        self.assertEqual(len(self.alex.get(f"{self.base}/recipes").json()[0]["tastes"]), 1)
+        # Said otherwise: it is not milk
+        told = self.alex.put(f"{self.base}/products/{oat['id']}/food-groups", json={"food_groups": ["soy", "soy"]})
+        self.assertEqual(told.json(), ["soy"])
+        self.assertEqual(self.alex.get(f"{self.base}/recipes").json()[0]["tastes"], [])
+        products = {p["name"]: p for p in self.alex.get(f"{self.base}/products").json()}
+        self.assertEqual(
+            (products["Sojajoghurt"]["food_groups"], products["Sojajoghurt"]["food_groups_set"]), (["soy"], True)
+        )
+        # Nothing at all is something to say too
+        self.alex.put(f"{self.base}/products/{oat['id']}/food-groups", json={"food_groups": []})
+        self.assertEqual(self.alex.get(f"{self.base}/products").json()[0]["food_groups"], [])
+        # And back to what the name says
+        back = self.alex.put(f"{self.base}/products/{oat['id']}/food-groups", json={"food_groups": None})
+        self.assertEqual(back.json(), ["soy", "milk"])
+        unknown = self.alex.put(f"{self.base}/products/{oat['id']}/food-groups", json={"food_groups": ["kryptonite"]})
+        self.assertEqual((unknown.status_code, unknown.json()["detail"]["code"]), (422, "food_group_unknown"))
+
+    def test_a_single_product_can_be_avoided(self):
+        self.recipe("Salat", ["1 Gurke", "1 Tomate"])
+        cucumber = next(p for p in self.alex.get(f"{self.base}/products").json() if p["name"] == "Gurke")
+        sam = self.avoid("Sam", {"product_id": cucumber["id"]}, {"product_id": cucumber["id"], "level": "allergy"})
+        self.assertEqual(
+            sam["dislikes"], [{"product_id": cucumber["id"], "food_group": None, "name": "Gurke", "level": "allergy"}]
+        )
+        salad = self.alex.get(f"{self.base}/recipes").json()[0]
+        tastes = self.alex.get(f"{self.base}/recipes/{salad['id']}").json()["tastes"]
+        self.assertEqual([(t["name"], t["items"]) for t in tastes], [("Sam", ["Gurke"])])
+        # Merged into another name, the dislike goes along
+        self.alex.post(f"{self.base}/shopping", json={"text": "Gurken"})
+        cucumbers = next(p for p in self.alex.get(f"{self.base}/products").json() if p["name"] == "Gurken")
+        self.alex.post(f"{self.base}/products/{cucumber['id']}/merge", json={"into": cucumbers["id"]})
+        self.assertEqual(self.eater("Sam")["dislikes"][0]["name"], "Gurken")
+        # Wrong ways to say it
+        sam_id = self.eater("Sam")["id"]
+        for items, code in (
+            ([{"product_id": cucumbers["id"], "food_group": "fish"}], "dislike_target"),
+            ([{}], "dislike_target"),
+            ([{"food_group": "kryptonite"}], "food_group_unknown"),
+        ):
+            with self.subTest(items=items):
+                wrong = self.alex.put(f"{self.base}/eaters/{sam_id}/dislikes", json={"items": items})
+                self.assertEqual((wrong.status_code, wrong.json()["detail"]["code"]), (422, code))
+        level = self.alex.put(
+            f"{self.base}/eaters/{sam_id}/dislikes", json={"items": [{"food_group": "fish", "level": "hate"}]}
+        )
+        self.assertEqual(level.status_code, 422)
+
+    def test_a_new_member_eats_with_the_household(self):
+        invite = self.alex.post(f"{self.base}/invites").json()
+        accept(self.env.client(None), invite["url"], username="kim", display_name="Kim", password=PASSWORD)
+        self.assertEqual([e["name"] for e in self.eaters()], ["Alex", "Sam", "Kim"])
+
+    def test_a_deleted_account_takes_its_dislikes_along(self):
+        self.avoid("Sam", {"food_group": "nuts", "level": "allergy"})
+        data = self.sam.get("/v1/account/export.json").json()
+        self.assertEqual(
+            data["dislikes"], [{"group_id": self.gid, "product": None, "food_group": "nuts", "level": "allergy"}]
+        )
+        deleted = self.sam.request("DELETE", "/v1/account", json={"password": PASSWORD})
+        self.assertEqual(deleted.status_code, 204, deleted.text)
+        self.assertEqual([e["name"] for e in self.eaters()], ["Alex"])
+        from sqlalchemy import func, select
+
+        from app.models.taste import Dislike, Eater
+
+        with self.env.SessionLocal() as db:
+            self.assertEqual(db.scalar(select(func.count()).select_from(Dislike)), 0)
+            self.assertEqual(db.scalar(select(func.count()).select_from(Eater).where(Eater.user_id == self.sam_id)), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

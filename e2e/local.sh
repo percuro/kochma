@@ -6,6 +6,7 @@
 #   e2e/local.sh all tests/api.spec.ts   only these tests (further arguments go to Playwright)
 #   ENGINE=docker e2e/local.sh   with Docker instead of Podman
 #   PORT=8010 e2e/local.sh       when port 8000 is taken (Dex knows 8000 and 8010)
+#   E2E_SERVER_LOG=server.log e2e/local.sh   keep what the instance logged
 #
 # The instance and Dex run on the host network (ports 8000 and 5556 must be free). Chromium
 # runs from e2e/node_modules; WebKit runs inside the Playwright container, so it also works
@@ -25,6 +26,8 @@ dex="dex-e2e-$$"
 label=":Z"
 
 cleanup() {
+  # E2E_SERVER_LOG=<file> keeps what the instance wrote, to see why a test failed
+  if [ -n "${E2E_SERVER_LOG:-}" ]; then "$engine" logs "$name" > "$E2E_SERVER_LOG" 2>&1 || true; fi
   "$engine" rm -f "$name" "$dex" > /dev/null 2>&1 || true
   rm -rf "$work"
 }

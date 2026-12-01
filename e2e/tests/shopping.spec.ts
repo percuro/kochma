@@ -143,12 +143,14 @@ test('aisles in the order of the shop, and two names for one product', async ({ 
   await confirmDialog(page, 'Entfernen');
   await expect(aisles).toHaveCount(10);
 
-  // "Zwiebel" and "Zwiebeln" are one thing
+  // "Zwiebel" and "Zwiebeln" are one thing: the products are kept in order under the household
+  await page.getByRole('link', { name: 'Produkte und Einheiten' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Produkte und Einheiten' })).toBeVisible();
   await page.getByLabel('Abteilung von Zwiebeln').selectOption({ label: 'Obst und Gemüse' });
   await page.getByRole('button', { name: 'Zwiebel bearbeiten', exact: true }).click();
   await page.getByLabel('Zusammenführen mit').selectOption({ label: 'Zwiebeln' });
   await page.getByRole('button', { name: 'Zusammenführen', exact: true }).click();
-  const products = page.locator('section', { has: page.getByRole('heading', { name: 'Produkte' }) }).getByRole('listitem');
+  const products = page.getByRole('tabpanel').getByRole('listitem');
   await expect(products).toHaveCount(1);
   await expect(products).toContainText('Zwiebeln');
   const [item] = await shoppingList(request, group.id);

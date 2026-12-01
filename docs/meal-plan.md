@@ -12,7 +12,7 @@ What the household eats when, planned from its recipes and from what is in the p
 
 ## What can I cook?
 
-Every recipe ranked by the pantry: nothing missing comes first, then little missing. Among equals, the recipe that uses up something running out soon comes first, then the one not cooked for longest. The plan's "plan a recipe" list is in this order, and the recipe list has the filter "cookable from the pantry".
+Every recipe ranked by the pantry: what suits everyone who eats with the household comes first (a recipe someone is allergic to comes last, one someone does not like a little further back; see [Who eats with us](tastes.md)), then nothing missing, then little missing. Among equals, the recipe that uses up something running out soon comes first, then the one not cooked for longest. The plan's "plan a recipe" list is in this order, and the recipe list has the filter "cookable from the pantry".
 
 ## Shopping for the plan
 
@@ -26,9 +26,21 @@ Cooking from the plan marks the entry eaten. At "done" in cooking mode, besides 
 
 Leftovers can be planned like a recipe ("Leftovers: pumpkin risotto", tomorrow's lunch). Marking them eaten takes the planned portions out of the pantry. Leftovers are not a product to type or to buy: a typed line never means them, and they never go on the shopping list.
 
+## Cooking ahead (meal prep)
+
+A planned recipe can be cooked on one day for later meals: tap it and choose "cook ahead …", then the meals after it (later meals of the same day and the seven days after), with the portions for each, and how many more portions go into the freezer. The entry keeps the portions for its own meal and grows by everything cooked ahead ("cooked ahead for Wed, Thu"); the later meals are leftovers of the recipe ("cooked on Sun", "cooked ahead on Sun" once it is done).
+
+- **Shopping** counts the day it is cooked, for all its portions; the later meals buy nothing.
+- **Cooking mode** proposes to keep the portions of the later meals and the frozen ones as leftovers. Portions for a meal further away than leftovers keep in the fridge (three days unless the leftovers' settings say otherwise) go into the freezer, with those frozen on purpose. Frozen leftovers keep 90 days. Without a place marked as freezer, everything stays in the fridge.
+- **Eating** a later meal takes its portions out of the pantry, as with any leftovers.
+- **The order holds:** the cooking cannot move behind one of its meals, nor a meal before the cooking; the cooking cannot have fewer portions than it is cooked ahead for. Taking the cooking off the plan takes its meals along.
+- **Reminders:** the evening before, "for tomorrow" says how many portions to cook ahead, and for a meal of tomorrow whose leftovers are only in the freezer, to take them out.
+
+Choosing again replaces the meals (those eaten already stay); "do not cook ahead" makes it a plain entry again.
+
 ## For tomorrow
 
-Under today's card the plan says what to do today for tomorrow's recipes: what to take out of the freezer (an ingredient that is only there in a place marked as freezer, or not enough of it elsewhere), the recipe's own note for the day before (a field of the recipe, "soak the beans overnight"), and what is missing and not on the shopping list yet, with a way to shop for tomorrow. The same comes as an evening reminder to whoever switched it on in the profile; see [Web Push](configuration.md#web-push).
+Under today's card the plan says what to do today for tomorrow's recipes: how many portions to cook ahead, what to take out of the freezer (also leftovers planned for tomorrow that are only in the freezer) (an ingredient that is only there in a place marked as freezer, or not enough of it elsewhere), the recipe's own note for the day before (a field of the recipe, "soak the beans overnight"), and what is missing and not on the shopping list yet, with a way to shop for tomorrow. The same comes as an evening reminder to whoever switched it on in the profile; see [Web Push](configuration.md#web-push).
 
 ## Without a connection
 
@@ -36,4 +48,4 @@ The weeks that were opened can be read without a connection. Changing the plan n
 
 ## What it keeps
 
-The household export holds the meals and every entry of the plan.
+The household export holds the meals and every entry of the plan, with what is cooked ahead for which meal.

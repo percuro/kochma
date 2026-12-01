@@ -17,6 +17,11 @@ async function pagesOf(page: Page) {
     expect((await page.request.post(`/api/v1/groups/${group.id}/plan/entries`, { data: { day: today, ...data } })).status()).toBe(201);
   }
   await stockUp(page.request, group.id, '200 g Spinat', { best_before: today });
+  // Someone who must not eat eggs: the recipe and the list say so
+  const child = (await (await page.request.post(`/api/v1/groups/${group.id}/eaters`, { data: { name: 'Emma' } })).json()) as { id: number };
+  await page.request.put(`/api/v1/groups/${group.id}/eaters/${child.id}/dislikes`, {
+    data: { items: [{ food_group: 'eggs', level: 'allergy' }, { food_group: 'onions' }] },
+  });
   return [
     `${g}/recipes`,
     `${g}/recipes/${recipe.id}`,
@@ -36,6 +41,9 @@ async function pagesOf(page: Page) {
     `${g}/pantry/places`,
     `${g}/shopping/put-away`,
     `${g}/household`,
+    `${g}/household/kitchen`,
+    `${g}/household/kitchen?tab=units`,
+    `${g}/household/eaters`,
     '/profile',
   ];
 }

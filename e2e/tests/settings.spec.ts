@@ -17,6 +17,8 @@ test('switch the interface to English and back', async ({ page, request }) => {
   await page.getByLabel('Language').selectOption('');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible();
+  // Saved on the server, not only shown: the tests after this one read German
+  await expect.poll(async () => ((await (await request.get('/api/v1/auth/me')).json()) as { locale: string | null }).locale).toBeNull();
 });
 
 test('household settings: name and time zone', async ({ page, request }) => {

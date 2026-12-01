@@ -124,7 +124,13 @@ function Cooking({ recipe }: { recipe: Recipe }) {
   // Cooked for an entry of the meal plan: that entry is done
   const planned = Number(params.get('plan'));
   const planEntry = Number.isInteger(planned) && planned > 0 ? planned : null;
-  const [leftovers, setLeftovers] = useState(0);
+  // Cooked ahead for later meals: the plan says how many portions to keep, and how many of them to freeze
+  const portions = (name: string) => {
+    const value = Number(params.get(name));
+    return Number.isInteger(value) && value > 0 && value <= 99 ? value : 0;
+  };
+  const [leftovers, setLeftovers] = useState(() => portions('left'));
+  const [freeze, setFreeze] = useState(() => Math.min(portions('freeze'), portions('left')));
   const [index, setIndex] = useState(0);
   const [used, setUsed] = useState<Set<number>>(() => new Set());
   const [confirming, setConfirming] = useState(false);
@@ -169,7 +175,7 @@ function Cooking({ recipe }: { recipe: Recipe }) {
       recipe_id: recipe.id,
       servings,
       used,
-      leftovers: leftovers > 0 ? { servings: leftovers } : null,
+      leftovers: leftovers > 0 ? { servings: leftovers, ...(freeze > 0 ? { freeze: Math.min(freeze, leftovers) } : {}) } : null,
       plan_entry_id: planEntry,
     });
     if (stars !== null) book({ kind: 'rate', recipe_id: recipe.id, stars });
@@ -232,13 +238,13 @@ function Cooking({ recipe }: { recipe: Recipe }) {
 
       {confirming && (kept.length ? (
         <FromPantry recipe={recipe} servings={servings} locale={locale} onFinish={finish}>
-          <Leftovers value={leftovers} onChange={setLeftovers} />
+          <Leftovers value={leftovers} onChange={setLeftovers} freeze={freeze} onFreeze={setFreeze} />
           <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
         </FromPantry>
       ) : (
         <section className="card" aria-labelledby="finish">
           <h2 id="finish" className="mt-0">{c.done}</h2>
-          <Leftovers value={leftovers} onChange={setLeftovers} />
+          <Leftovers value={leftovers} onChange={setLeftovers} freeze={freeze} onFreeze={setFreeze} />
           <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
           <div className="button-row">
             <button type="button" className="button primary" onClick={() => finish([])}>{c.finish}</button>
@@ -281,20 +287,41 @@ interface Taken {
 
 /** What cooking took from the pantry: ticked lines are booked out, with the amount as changed. */
 /** How many portions are left over: they go into the pantry as the recipe's leftovers. */
-function Leftovers({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+function Leftovers({ value, onChange, freeze, onFreeze }: {
+  value: number;
+  onChange: (value: number) => void;
+  /** Of these, how many go into the freezer */
+  freeze: number;
+  onFreeze: (value: number) => void;
+}) {
   const t = useT();
   const c = t.cook;
+  const change = (next: number) => {
+    onChange(next);
+    if (freeze > next) onFreeze(next);
+  };
   return (
     <div className="leftovers">
       <div className="portions">
         <span>{c.leftovers}</span>
         <span className="spacer" />
         <span className="stepper" role="group" aria-label={c.leftovers}>
-          <button type="button" className="button small" onClick={() => onChange(Math.max(0, value - 1))} disabled={value <= 0} aria-label={c.fewerLeft}><MinusIcon /></button>
+          <button type="button" className="button small" onClick={() => change(Math.max(0, value - 1))} disabled={value <= 0} aria-label={c.fewerLeft}><MinusIcon /></button>
           <output aria-live="polite">{t.recipes.servingsCount(value)}</output>
-          <button type="button" className="button small" onClick={() => onChange(Math.min(99, value + 1))} aria-label={c.moreLeft}><PlusIcon /></button>
+          <button type="button" className="button small" onClick={() => change(Math.min(99, value + 1))} aria-label={c.moreLeft}><PlusIcon /></button>
         </span>
       </div>
+      {value > 0 && (
+        <div className="portions">
+          <span>{c.freeze}</span>
+          <span className="spacer" />
+          <span className="stepper" role="group" aria-label={c.freeze}>
+            <button type="button" className="button small" onClick={() => onFreeze(Math.max(0, freeze - 1))} disabled={freeze <= 0} aria-label={c.fewerFrozen}><MinusIcon /></button>
+            <output aria-live="polite">{t.recipes.servingsCount(freeze)}</output>
+            <button type="button" className="button small" onClick={() => onFreeze(Math.min(value, freeze + 1))} disabled={freeze >= value} aria-label={c.moreFrozen}><PlusIcon /></button>
+          </span>
+        </div>
+      )}
       <p className="subtle small m-0">{c.leftoversHint}</p>
     </div>
   );
