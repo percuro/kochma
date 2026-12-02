@@ -488,7 +488,7 @@ def get_ai_settings() -> AiSettings | None:
     per_day = os.getenv("AI_IMPORTS_PER_DAY", "").strip()
     return AiSettings(
         api_key=key,
-        model=os.getenv("AI_MODEL", "").strip() or "claude-opus-5-5",
+        model=os.getenv("AI_MODEL", "").strip() or "claude-sonnet-5-5",
         effort=effort,
         per_day=get_limit("AI_IMPORTS_PER_DAY") if per_day else 30,
     )

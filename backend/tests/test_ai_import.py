@@ -66,9 +66,16 @@ class FakeMessages:
         )
 
 
-def status_error(kind, code: int):
+def status_error(kind, code: int, message: str = "refused", body: object = None):
     response = httpx2.Response(code, request=httpx2.Request("POST", "https://api.example/v1/messages"))
-    return kind("refused", response=response, body=None)
+    return kind(message, response=response, body=body)
+
+
+# What the API answered on 02.12.2026 for a key whose account had no credit yet
+NO_CREDIT = (
+    "Your credit balance is too low to access the Anthropic API. "
+    "Please go to Plans & Billing to upgrade or purchase credits."
+)
 
 
 class AiImportTests(GroupSetupMixin, unittest.TestCase):
@@ -116,7 +123,7 @@ class AiImportTests(GroupSetupMixin, unittest.TestCase):
 
         # What went to the model: the picture made smaller and re-encoded, the model and effort of the instance
         [request] = messages.requests
-        self.assertEqual((request["model"], request["output_config"]), ("claude-opus-5-5", {"effort": "medium"}))
+        self.assertEqual((request["model"], request["output_config"]), ("claude-sonnet-5-5", {"effort": "medium"}))
         self.assertIs(request["output_format"], AiExtraction)
         picture, note = request["messages"][0]["content"]
         self.assertEqual(picture["source"]["media_type"], "image/jpeg")
@@ -213,6 +220,13 @@ class AiImportTests(GroupSetupMixin, unittest.TestCase):
             ({"error": status_error(anthropic.NotFoundError, 404)}, 502, "ai_model"),
             ({"error": status_error(anthropic.RateLimitError, 429)}, 503, "ai_busy"),
             ({"error": status_error(anthropic.BadRequestError, 400)}, 502, "ai_failed"),
+            ({"error": status_error(anthropic.BadRequestError, 400, NO_CREDIT)}, 502, "ai_credit"),
+            ({"error": status_error(anthropic.APIStatusError, 402)}, 502, "ai_credit"),
+            (
+                {"error": status_error(anthropic.BadRequestError, 400, body={"error": {"type": "billing_error"}})},
+                502,
+                "ai_credit",
+            ),
             ({"error": status_error(anthropic.InternalServerError, 529)}, 503, "ai_busy"),
         ]
         for options, http, code in cases:

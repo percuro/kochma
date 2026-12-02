@@ -132,6 +132,14 @@ def _failed(code: str, message: str, http: int = status.HTTP_502_BAD_GATEWAY) ->
     return AppError(http, code, message)
 
 
+def _out_of_credit(error: anthropic.APIStatusError) -> bool:
+    """The account behind the key has no credit left: answered as a bad request (400) with this
+    message, or as a billing error (402)."""
+    body = error.body if isinstance(error.body, dict) else {}
+    kind = (body.get("error") or {}).get("type") if isinstance(body.get("error"), dict) else None
+    return error.status_code == 402 or kind == "billing_error" or "credit balance" in str(error.message).casefold()
+
+
 def _ask(settings: AiSettings, content: list[dict]):
     """One request to the model; every way it can fail becomes an error the interface can name."""
     try:
@@ -157,10 +165,13 @@ def _ask(settings: AiSettings, content: list[dict]):
         raise _failed(
             "ai_busy", "The model is busy; try again in a moment", status.HTTP_503_SERVICE_UNAVAILABLE
         ) from None
-    except anthropic.BadRequestError as error:
-        logger.error("The Anthropic API rejected the request: %s", error.message)
-        raise _failed("ai_failed", "The model could not work with this") from None
     except anthropic.APIStatusError as error:
+        if _out_of_credit(error):
+            logger.error("The Anthropic account of the instance's key has no credit left: %s", error.message)
+            raise _failed("ai_credit", "The instance's credit for the model is used up") from None
+        if isinstance(error, anthropic.BadRequestError):
+            logger.error("The Anthropic API rejected the request: %s", error.message)
+            raise _failed("ai_failed", "The model could not work with this") from None
         logger.warning("The Anthropic API answered %s", error.status_code)
         raise _failed(
             "ai_busy", "The model is busy; try again in a moment", status.HTTP_503_SERVICE_UNAVAILABLE

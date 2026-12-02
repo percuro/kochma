@@ -91,7 +91,7 @@ test.describe('recipes from photos and texts', () => {
     await expect(page.getByRole('note')).toContainText('Menge Zucker schwer lesbar: 150 g oder 180 g');
     expect(await axeViolations(page, 'form with a draft from a photo')).toEqual([]);
     // The picture went out as a JPEG the server made, to the model of the instance
-    expect(requests.slice(before)).toEqual([{ model: 'claude-opus-5-5', images: ['image/jpeg:/9j/'], text: 'The photos above are the material.', effort: 'medium' }]);
+    expect(requests.slice(before)).toEqual([{ model: 'claude-sonnet-5-5', images: ['image/jpeg:/9j/'], text: 'The photos above are the material.', effort: 'medium' }]);
     // Nothing is saved until the form is
     expect(await (await request.get(`/api/v1/groups/${group.id}/recipes`)).json()).toEqual([]);
 

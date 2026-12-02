@@ -589,6 +589,7 @@ export const en: Messages = {
     ai_unreachable: () => 'The model cannot be reached right now.',
     ai_busy: () => 'The model is busy right now. Try again in a moment.',
     ai_key: () => 'This instance\'s key for the model is refused. Whoever runs the instance has to fix that.',
+    ai_credit: () => 'This instance\'s credit for the model is used up. Whoever runs the instance has to fix that.',
     ai_model: () => 'The model set for this instance does not exist. Whoever runs the instance has to fix that.',
     ai_failed: () => 'The model could not work with this.',
     ai_refused: () => 'The model declined to read this.',

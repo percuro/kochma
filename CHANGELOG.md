@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **The model that reads photos and texts is Sonnet 5.5 by default** (`AI_MODEL`, until now Opus 5.5). In the first test against the real API (14 recipes, 10 of them from photos) it read as well as Opus 5.5 at about 40 % of the cost and in about half the time: around 1.5 US cents a recipe. An instance that set `AI_MODEL` keeps its model. Measured costs are in [docs/configuration.md](docs/configuration.md#recipes-from-photos-and-texts).
+- An import with the model whose key has no credit left says so ("the instance's credit for the model is used up") instead of "the model could not work with this", which sounded like the recipe's fault. Found with the first request against the real API.
+
 ## 0.8.0-rc.1 (2026-12-02)
 
 Discover recipes: a catalogue ships with the app.

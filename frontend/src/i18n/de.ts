@@ -595,6 +595,7 @@ export const de = {
     ai_unreachable: () => 'Das Modell ist gerade nicht erreichbar.',
     ai_busy: () => 'Das Modell ist gerade ausgelastet. Versuch es gleich noch einmal.',
     ai_key: () => 'Der Schlüssel dieser Instanz für das Modell wird abgelehnt. Das muss beheben, wer die Instanz betreibt.',
+    ai_credit: () => 'Das Guthaben dieser Instanz für das Modell ist aufgebraucht. Das muss beheben, wer die Instanz betreibt.',
     ai_model: () => 'Das für diese Instanz eingestellte Modell gibt es nicht. Das muss beheben, wer die Instanz betreibt.',
     ai_failed: () => 'Das Modell konnte damit nichts anfangen.',
     ai_refused: () => 'Das Modell hat es abgelehnt, das zu lesen.',
