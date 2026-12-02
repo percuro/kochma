@@ -20,7 +20,7 @@ from app.models.user import User
 from app.services import food_groups
 from app.services.access import GroupContext
 from app.services.audit_service import record
-from app.services.ingredient_parser import clean
+from app.services.ingredient_parser import clean, name_key
 
 # ---------- Eaters ----------
 
@@ -259,20 +259,7 @@ def conflicts(ctx: GroupContext, recipe_ids: list[int] | None = None, items: boo
     groups = groups_of(ctx, products)
     names = {product.id: product.name for product in products}
 
-    # Per person, once: the products and the groups (with their parts) they avoid, and how strongly
-    avoiding = []
-    for eater, name in eaters:
-        by_product: dict[int, str] = {}
-        by_group: dict[str, str] = {}
-        for row in eater.dislikes:
-            if row.product_id is not None:
-                targets, into = [row.product_id], by_product
-            else:
-                targets, into = [row.food_group, *food_groups.PARTS.get(row.food_group, ())], by_group
-            for target in targets:
-                if into.get(target) != LEVEL_ALLERGY:
-                    into[target] = row.level
-        avoiding.append((eater.id, name, by_product, by_group))
+    avoiding = _avoiding(eaters)
 
     # Product id -> [(eater id, name, level)] of everyone who avoids it
     avoided: dict[int, list[tuple[int, str, str]]] = {}
@@ -299,6 +286,80 @@ def conflicts(ctx: GroupContext, recipe_ids: list[int] | None = None, items: boo
         recipe_id: sorted(by_eater.values(), key=lambda e: (e["level"] != LEVEL_ALLERGY, e["name"].casefold()))
         for recipe_id, by_eater in found.items()
     }
+
+
+def _avoiding(eaters: list[tuple[Eater, str]]) -> list[tuple[int, str, dict[int, str], dict[str, str]]]:
+    """Per person, once: the products and the groups (with their parts) they avoid, and how strongly."""
+    avoiding = []
+    for eater, name in eaters:
+        by_product: dict[int, str] = {}
+        by_group: dict[str, str] = {}
+        for row in eater.dislikes:
+            if row.product_id is not None:
+                targets, into = [row.product_id], by_product
+            else:
+                targets, into = [row.food_group, *food_groups.PARTS.get(row.food_group, ())], by_group
+            for target in targets:
+                if into.get(target) != LEVEL_ALLERGY:
+                    into[target] = row.level
+        avoiding.append((eater.id, name, by_product, by_group))
+    return avoiding
+
+
+def name_conflicts(ctx: GroupContext, recipes: dict[str, list[tuple[str, tuple[str, ...]]]]) -> dict[str, list[dict]]:
+    """Like ``conflicts`` for recipes the household has not saved (the catalogue): key -> whom it
+    does not suit, from the names of its lines and their food groups.
+
+    ``recipes`` maps a key to [(the product a line names, its food groups)]; the names are what
+    ``items`` lists. A disliked product counts
+    where a line names it: the same name, or its name as whole words of the line ("Champignons"
+    in "braune Champignons")."""
+    eaters = [(eater, name) for eater, name in _active(ctx) if eater.dislikes]
+    if not eaters or not recipes:
+        return {}
+    avoiding = _avoiding(eaters)
+    product_ids = {product_id for _, _, by_product, _ in avoiding for product_id in by_product}
+    keys = (
+        dict(ctx.db.execute(select(Product.id, Product.name_key).where(Product.id.in_(product_ids))).all())
+        if product_ids
+        else {}
+    )
+    by_line_cache: dict[tuple[str, tuple[str, ...]], list[tuple[int, str, str]]] = {}
+
+    def avoided(line: tuple[str, tuple[str, ...]]) -> list[tuple[int, str, str]]:
+        if line in by_line_cache:
+            return by_line_cache[line]
+        name, groups = line
+        name = name_key(name)
+        padded = f" {name} "
+        found = []
+        for eater_id, eater_name, by_product, by_group in avoiding:
+            levels = [
+                level
+                for product_id, level in by_product.items()
+                if (key := keys.get(product_id)) and (key == name or f" {key} " in padded)
+            ]
+            levels += [by_group[group] for group in groups if group in by_group]
+            if levels:
+                found.append((eater_id, eater_name, LEVEL_ALLERGY if LEVEL_ALLERGY in levels else LEVEL_DISLIKE))
+        by_line_cache[line] = found
+        return found
+
+    result: dict[str, list[dict]] = {}
+    for key, lines in recipes.items():
+        by_eater: dict[int, dict] = {}
+        for line in lines:
+            for eater_id, eater_name, level in avoided(line):
+                entry = by_eater.setdefault(
+                    eater_id, {"eater_id": eater_id, "name": eater_name, "level": level, "items": []}
+                )
+                if level == LEVEL_ALLERGY:
+                    entry["level"] = LEVEL_ALLERGY
+                if line[0] not in entry["items"]:
+                    entry["items"].append(line[0])
+        if by_eater:
+            result[key] = sorted(by_eater.values(), key=lambda e: (e["level"] != LEVEL_ALLERGY, e["name"].casefold()))
+    return result
 
 
 def weight(found: list[dict] | None) -> tuple[int, int]:

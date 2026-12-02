@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.tastes import TasteConflict
+from app.services.catalog_ids import CATALOG_ID
 from app.services.ingredient_parser import clean
 from app.services.quantity import Amount
 
@@ -191,6 +192,10 @@ class PhotoRead(BaseModel):
     file: str
     width: int
     height: int
+    # Whose picture it is, when it is not the household's own (from the catalogue)
+    credit: str | None = None
+    license: str | None = None
+    source_url: str | None = None
 
 
 class RecipeWrite(BaseModel):
@@ -209,6 +214,9 @@ class RecipeWrite(BaseModel):
     steps: list[str] = Field(default_factory=list, max_length=100)
     # The version the form was opened with; a change by someone else in between is not overwritten
     version: int | None = None
+    # Saving a catalogue recipe: its id. The server keeps the source and the licence the catalogue
+    # gives it (only when the recipe is created; ignored on changes)
+    catalog_id: str | None = Field(default=None, max_length=40, pattern=CATALOG_ID)
 
     _one_line = field_validator("source_name", "prep_ahead")(_cleaned)
     _long = field_validator("description", "notes")(_text)
@@ -269,6 +277,12 @@ class RecipeRead(RecipeSummary):
     description: str | None
     source_url: str | None
     source_name: str | None
+    # Under which licence it may be passed on, whom to name, and what was changed (catalogue recipes)
+    source_license: str | None = None
+    source_license_url: str | None = None
+    source_credit: str | None = None
+    source_note: str | None = None
+    catalog_id: str | None = None
     notes: str | None
     prep_ahead: str | None
     ingredients: list[IngredientRead]

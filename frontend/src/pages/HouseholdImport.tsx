@@ -57,7 +57,7 @@ export function HouseholdImport() {
         setProgress({ ...state });
         for (const [index, item] of photos.entries()) {
           try {
-            await uploadPhoto(done.group_id, item.recipeId, item.photo, `${run.current.slice(0, 36)}-${index}`);
+            await uploadPhoto(done.group_id, item.recipeId, item.photo, `${run.current.slice(0, 36)}-${index}`, done.photo_credits?.[item.key]);
           } catch {
             state.failed += 1;
           }

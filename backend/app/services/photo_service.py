@@ -25,11 +25,23 @@ def get_photo(ctx: GroupContext, photo_id: int) -> RecipePhoto:
 
 
 def photo_read(photo: RecipePhoto) -> dict:
-    return {"id": photo.id, "file": photo.file, "width": photo.width, "height": photo.height}
+    return {
+        "id": photo.id,
+        "file": photo.file,
+        "width": photo.width,
+        "height": photo.height,
+        "credit": photo.credit,
+        "license": photo.license,
+        "source_url": photo.source_url,
+    }
 
 
-def add(ctx: GroupContext, recipe_id: int, data: bytes, key: str | None = None) -> tuple[dict, bool]:
-    """Attach a photo; returns it and whether an earlier request with ``key`` had attached it already."""
+def add(
+    ctx: GroupContext, recipe_id: int, data: bytes, key: str | None = None, credit: dict | None = None
+) -> tuple[dict, bool]:
+    """Attach a photo; returns it and whether an earlier request with ``key`` had attached it already.
+
+    ``credit``: whose picture it is ({credit, license, source_url}), for one that is not the household's own."""
     if (earlier := idempotency.previous(ctx, key, "photo")) is not None:
         return photo_read(idempotency.load(ctx, earlier, get_photo)), True
     recipe = recipe_service.get_recipe(ctx, recipe_id)
@@ -55,6 +67,9 @@ def add(ctx: GroupContext, recipe_id: int, data: bytes, key: str | None = None) 
             width=width,
             height=height,
             created_by=ctx.user.id,
+            credit=((credit or {}).get("credit") or None) and credit["credit"][:200],
+            license=((credit or {}).get("license") or None) and credit["license"][:40],
+            source_url=((credit or {}).get("source_url") or None) and credit["source_url"][:500],
         )
         ctx.db.add(photo)
         recipe.updated_at = utcnow()
@@ -78,6 +93,16 @@ def add_from_url(ctx: GroupContext, recipe_id: int, url: str) -> dict:
     recipe_service.get_recipe(ctx, recipe_id)
     fetched = safe_fetch.fetch(url.strip(), max_bytes=get_max_photo_bytes(), accept="image/*")
     return add(ctx, recipe_id, fetched.body)[0]
+
+
+def add_from_catalog(ctx: GroupContext, recipe_id: int, catalog_id: str) -> dict:
+    """Take over the picture of the catalogue recipe the recipe was saved from, with its credit."""
+    from app.services import recipe_catalog
+
+    recipe_service.get_recipe(ctx, recipe_id)
+    data, picture = recipe_catalog.image_bytes(ctx, catalog_id)
+    credit = {"credit": picture.get("credit"), "license": picture.get("license"), "source_url": picture.get("page")}
+    return add(ctx, recipe_id, data, credit=credit)[0]
 
 
 def delete(ctx: GroupContext, recipe_id: int, photo_id: int) -> None:

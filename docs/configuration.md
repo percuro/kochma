@@ -45,6 +45,9 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `IMPORT_ALLOWED_HOSTS` | – | Hosts the import may fetch although they are in a private network, comma-separated. |
 | `BARCODE_LOOKUP` | on | An unknown barcode is looked up at Open Food Facts; `off` turns that off. See [Barcodes](#barcodes). |
 | `BARCODE_LOOKUP_URL` | `https://world.openfoodfacts.org` | Where barcodes are looked up: Open Food Facts or a mirror with the same API. |
+| `CATALOG` | on | The recipe catalogue that ships with the app (Wikibooks and the own collection): suggestions and search; `off` hides it. See [Discovering recipes](discover.md). |
+| `CATALOG_IMAGES` | on | Pictures of catalogue recipes, fetched from Wikimedia Commons by the server and kept; `off` shows the catalogue without pictures and the instance never contacts Wikimedia. |
+| `CATALOG_DRAFTS` | off | Own recipes not yet reviewed are shown too. For the instance that reviews them. |
 | `ANTHROPIC_API_KEY` | – (off) | Your key for the Anthropic API. With it, recipes can be read from photos and pasted texts; without it that part of the app is hidden and nothing leaves the instance. `ANTHROPIC_API_KEY_FILE` reads it from a file (e.g. a Docker secret). See [Recipes from photos and texts](#recipes-from-photos-and-texts). |
 | `AI_MODEL` | `claude-opus-5-5` | The model that reads. A smaller one (`claude-sonnet-5-5`, `claude-haiku-5-5`) costs less per recipe and may read small print or handwriting less reliably. |
 | `AI_EFFORT` | `medium` | How much the model thinks before it answers: `low`, `medium`, `high`, `xhigh` or `max`. More costs more and takes longer. |

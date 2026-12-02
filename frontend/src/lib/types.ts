@@ -81,6 +81,9 @@ export interface Meta {
   url_import: boolean;
   /** Recipes can be read from photos and texts by a model (the operator brought a key) */
   ai_import: boolean;
+  /** The recipe catalogue that ships with the app, and whether it shows pictures */
+  catalog?: boolean;
+  catalog_images?: boolean;
   /** Login through an OIDC provider; null = not set up. label: name on the button */
   oidc: { label: string | null } | null;
 }
@@ -323,6 +326,10 @@ export interface Photo {
   file: string;
   width: number;
   height: number;
+  /** Whose picture it is, when it is not the household's own (a catalogue picture) */
+  credit?: string | null;
+  license?: string | null;
+  source_url?: string | null;
 }
 
 export interface RecipeSummary {
@@ -373,6 +380,12 @@ export interface Recipe extends RecipeSummary {
   description: string | null;
   source_url: string | null;
   source_name: string | null;
+  /** What the licence of a catalogue recipe asks to keep: licence, whom to name, what was changed */
+  source_license?: string | null;
+  source_license_url?: string | null;
+  source_credit?: string | null;
+  source_note?: string | null;
+  catalog_id?: string | null;
   notes: string | null;
   prep_ahead: string | null;
   ingredients: Ingredient[];
@@ -404,6 +417,8 @@ export interface RecipeWrite {
   ingredients: IngredientLine[];
   steps: string[];
   version?: number | null;
+  /** Saving a catalogue recipe: the server keeps its source and licence */
+  catalog_id?: string | null;
 }
 
 /** What a web page says about a recipe; fills the form */
@@ -421,6 +436,52 @@ export interface RecipeDraft {
   image_url: string | null;
   /** What a model could not read with certainty; shown above the form */
   warnings: string[];
+  /** From the catalogue: notes and what to do the day before, its id, whether it has a picture, its licence */
+  notes?: string | null;
+  prep_ahead?: string | null;
+  catalog_id?: string | null;
+  catalog_image?: boolean;
+  license?: string | null;
+}
+
+/** A recipe of the catalogue in a list; nothing of it is the household's until it is saved */
+export interface CatalogCard {
+  id: string;
+  title: string;
+  lang: 'de' | 'en';
+  /** "wikibooks" or "own" (the app's own collection) */
+  source: string;
+  servings: number | null;
+  minutes: number | null;
+  tags: string[];
+  image: boolean;
+  reviewed: boolean;
+  /** Lines (salt, pepper and water left out) that are in the pantry now, of how many */
+  have: number | null;
+  of: number | null;
+  tastes: TasteConflict[];
+  saved_recipe_id: number | null;
+}
+
+export interface CatalogPage {
+  recipes: CatalogCard[];
+  more: boolean;
+}
+
+export interface CatalogRecipe extends CatalogCard {
+  description: string | null;
+  ingredients: IngredientLine[];
+  steps: string[];
+  notes: string | null;
+  prep_ahead: string | null;
+  prep_minutes: number | null;
+  cook_minutes: number | null;
+  url: string | null;
+  license: string;
+  license_url: string | null;
+  credit: string | null;
+  image_credit: { credit: string | null; license: string | null; license_url: string | null; page: string | null } | null;
+  dismissed: boolean;
 }
 
 /** How the server will understand a line */

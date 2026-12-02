@@ -2,6 +2,7 @@
 
 import tempfile
 from datetime import date
+from pathlib import Path
 from unittest import mock
 
 from fastapi.testclient import TestClient
@@ -38,6 +39,12 @@ TEST_ENV = {
     "MAIL_DIR": "",
     # Barcodes are never looked up on the internet; tests that look at it replace the fetch
     "BARCODE_LOOKUP": "off",
+    # A small catalogue of its own (tests/catalog_fixture.jsonl), whatever the app ships with
+    "CATALOG_DATA": str(Path(__file__).resolve().parent / "catalog_fixture.jsonl"),
+    "CATALOG_INDEX": "",
+    "CATALOG": "",
+    "CATALOG_IMAGES": "",
+    "CATALOG_DRAFTS": "",
     "BARCODE_LOOKUP_URL": "",
     # Web Push on (its default), sending replaced in tests that look at it (PushOutbox)
     "PUSH": "",

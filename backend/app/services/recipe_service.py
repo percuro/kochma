@@ -17,6 +17,7 @@ from app.services import idempotency, photo_store, shopping_service, stock_servi
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.auth_service import utcnow
+from app.services.catalog_ids import license_url
 from app.services.catalog_service import Kitchen, unit_read
 from app.services.ingredient_parser import name_key
 from app.services.quantity import limited
@@ -117,6 +118,11 @@ def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None, ta
         "description": recipe.description,
         "source_url": recipe.source_url,
         "source_name": recipe.source_name,
+        "source_license": recipe.source_license,
+        "source_license_url": license_url(recipe.source_license),
+        "source_credit": recipe.source_credit,
+        "source_note": recipe.source_note,
+        "catalog_id": recipe.catalog_id,
         "notes": recipe.notes,
         "prep_ahead": recipe.prep_ahead,
         "ingredients": [
@@ -133,7 +139,15 @@ def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None, ta
         ],
         "steps": [step.text for step in recipe.steps],
         "photos": [
-            {"id": photo.id, "file": photo.file, "width": photo.width, "height": photo.height}
+            {
+                "id": photo.id,
+                "file": photo.file,
+                "width": photo.width,
+                "height": photo.height,
+                "credit": photo.credit,
+                "license": photo.license,
+                "source_url": photo.source_url,
+            }
             for photo in recipe.photos
         ],
         "version": recipe.version,
@@ -275,12 +289,32 @@ def _fill(ctx: GroupContext, recipe: Recipe, data: RecipeWrite) -> None:
     recipe.tags = list(tags.values())
 
 
+def _from_catalog(recipe: Recipe, catalog_id: str) -> None:
+    """What the catalogue's licence asks to keep: where it is from, whom to name, the licence.
+    Taken from the catalogue itself, not from what the form sent."""
+    from app.services import recipe_catalog
+
+    source = recipe_catalog.get(catalog_id)
+    recipe.catalog_id = catalog_id
+    recipe.source_license = source["license"]
+    recipe.source_credit = source.get("credit")
+    if source.get("url"):
+        recipe.source_url = source["url"]
+        recipe.source_name = "Wikibooks" if source["source"] == "wikibooks" else recipe.source_name
+    elif source["source"] == "own":
+        # The app shows its own collection under its current name (catalog_id "own-…")
+        recipe.source_url = None
+        recipe.source_name = None
+
+
 def create_recipe(ctx: GroupContext, data: RecipeWrite, key: str | None = None) -> tuple[dict, bool]:
     """Returns the recipe and whether an earlier request with ``key`` had saved it already."""
     if (earlier := idempotency.previous(ctx, key, "recipe")) is not None:
         return recipe_read(ctx, idempotency.load(ctx, earlier, get_recipe)), True
     recipe = Recipe(group_id=ctx.group.id, created_by=ctx.user.id)
     _fill(ctx, recipe, data)
+    if data.catalog_id:
+        _from_catalog(recipe, data.catalog_id)
     ctx.db.add(recipe)
     ctx.db.flush()
     record(ctx, "recipe", recipe.id, "create", {"title": recipe.title})

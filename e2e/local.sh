@@ -43,7 +43,8 @@ mkdir -m 777 "$work/mail" "$work/push"
   -e REGISTRATION=open -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
   -e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v "$work/mail:/mail$label" \
   -e PUSH_DIR=/push -v "$work/push:/push$label" -e IMPORT_ALLOWED_HOSTS=localhost \
-  -e ANTHROPIC_API_KEY=test -e ANTHROPIC_BASE_URL=http://localhost:8766 -e BARCODE_LOOKUP_URL=http://localhost:8767 app:e2e \
+  -e ANTHROPIC_API_KEY=test -e ANTHROPIC_BASE_URL=http://localhost:8766 -e BARCODE_LOOKUP_URL=http://localhost:8767 \
+  -e CATALOG_IMAGES=off app:e2e \
   sh -c "alembic upgrade head && exec uvicorn app.web:application --host 0.0.0.0 --port $port --proxy-headers --forwarded-allow-ips='*'" > /dev/null
 
 for _ in $(seq 1 60); do

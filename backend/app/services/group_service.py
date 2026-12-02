@@ -14,7 +14,16 @@ from app.models.group import ROLE_ADMIN, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
 from app.models.plan import MealSlot, PlanEntry
 from app.models.product import Aisle, Location, Product, ProductCode, ProductUnit, Unit
-from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeRating, RecipeTag, Step
+from app.models.recipe import (
+    CatalogDismissal,
+    CookLog,
+    Ingredient,
+    Recipe,
+    RecipePhoto,
+    RecipeRating,
+    RecipeTag,
+    Step,
+)
 from app.models.shopping import ShoppingItem
 from app.models.stock import StockEntry, StockLog
 from app.models.taste import Dislike, Eater, ProductFoodGroup
@@ -161,6 +170,7 @@ def delete_group_data(db: Session, group_id: int) -> None:
     kitchen = (
         # Keys for other apps reach only this household
         ApiToken,
+        CatalogDismissal,
         PlanEntry,
         MealSlot,
         Dislike,

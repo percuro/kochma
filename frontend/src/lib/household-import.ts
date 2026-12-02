@@ -5,6 +5,7 @@
  * broken connection does not add a photo twice (each has its own Idempotency-Key).
  */
 import { unzipSync } from 'fflate';
+import type { PhotoCredit } from './recipes';
 
 export interface ImportCounts {
   recipes: number;
@@ -28,12 +29,16 @@ export interface ImportDone {
   counts: ImportCounts;
   /** Recipe id in the file -> id in the new household */
   recipes: Record<string, number>;
+  /** "<recipe id in the file>-<number>" as in photos.zip -> whose picture it is */
+  photo_credits?: Record<string, PhotoCredit>;
 }
 
 export interface PhotoToUpload {
   recipeId: number;
   name: string;
   photo: Blob;
+  /** "<recipe id in the file>-<number>": finds its credit in ImportDone.photo_credits */
+  key: string;
 }
 
 const NAME = /(?:^|\/)recipe-(\d+)-(\d+)\.(jpe?g|png|webp|avif)$/i;
@@ -42,7 +47,7 @@ const TYPES: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', p
 /** The photos of photos.zip for the recipes of the new household, in the order of each recipe. */
 export function photosFromZip(data: Uint8Array, recipes: Record<string, number>): { photos: PhotoToUpload[]; unknown: number } {
   const files = unzipSync(data);
-  const found: { recipeId: number; number: number; name: string; photo: Blob }[] = [];
+  const found: { recipeId: number; number: number; name: string; photo: Blob; key: string }[] = [];
   let unknown = 0;
   for (const [name, bytes] of Object.entries(files)) {
     const match = NAME.exec(name);
@@ -53,8 +58,8 @@ export function photosFromZip(data: Uint8Array, recipes: Record<string, number>)
       continue;
     }
     const type = TYPES[match[3].toLowerCase()] ?? 'image/jpeg';
-    found.push({ recipeId, number: Number(match[2]), name, photo: new Blob([bytes.slice()], { type }) });
+    found.push({ recipeId, number: Number(match[2]), name, photo: new Blob([bytes.slice()], { type }), key: `${match[1]}-${match[2]}` });
   }
   found.sort((a, b) => a.recipeId - b.recipeId || a.number - b.number);
-  return { photos: found.map(({ recipeId, name, photo }) => ({ recipeId, name, photo })), unknown };
+  return { photos: found.map(({ recipeId, name, photo, key }) => ({ recipeId, name, photo, key })), unknown };
 }

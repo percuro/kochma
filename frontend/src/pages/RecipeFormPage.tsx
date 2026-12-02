@@ -61,8 +61,8 @@ function fieldsOfDraft(draft: RecipeDraft): Fields {
     tags: draft.tags.join(', '),
     ingredients: textFromLines(draft.ingredients),
     steps: textFromSteps(draft.steps),
-    notes: '',
-    prepAhead: '',
+    notes: text(draft.notes),
+    prepAhead: text(draft.prep_ahead),
     sourceUrl: text(draft.source_url),
     sourceName: text(draft.source_name),
   };
@@ -100,7 +100,7 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
   const [fields, setFields] = useState(initial);
   const [removed, setRemoved] = useState<number[]>([]);
   const [picked, setPicked] = useState<Picked[]>([]);
-  const [takeImage, setTakeImage] = useState(!!draft?.image_url);
+  const [takeImage, setTakeImage] = useState(!!draft?.image_url || !!draft?.catalog_image);
   // Photos the recipe was read from: a page of a book is rarely the picture of the dish, so none is taken unasked
   const [taken, setTaken] = useState<string[]>([]);
   const [key] = useState(newKey);
@@ -142,6 +142,7 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
         ingredients: linesFromText(fields.ingredients),
         steps: stepsFromText(fields.steps),
         version: recipe?.version ?? null,
+        ...(recipe ? {} : { catalog_id: draft?.catalog_id ?? null }),
       };
       const saved = recipe
         ? await apiFetch<Recipe>(`${base}/${recipe.id}`, { method: 'PUT', body: JSON.stringify(body) })
@@ -163,6 +164,10 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
       if (takeImage && draft?.image_url) {
         const url = draft.image_url;
         await attempt(() => apiFetch<Photo>(`${base}/${saved.id}/photos/from-url`, { method: 'POST', body: JSON.stringify({ url }) }));
+      }
+      if (takeImage && draft?.catalog_image && draft.catalog_id) {
+        const body = JSON.stringify({ catalog_id: draft.catalog_id });
+        await attempt(() => apiFetch<Photo>(`${base}/${saved.id}/photos/from-catalog`, { method: 'POST', body }));
       }
       return { saved, photoError };
     },
@@ -197,6 +202,7 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
       </p>
       <h1>{recipe ? f.editTitle : draft ? f.importedTitle : f.newTitle}</h1>
       {draft && <p className="notice info">{f.importedHint}</p>}
+      {draft?.catalog_id && draft.license && <p className="notice">{f.catalogHint(draft.license)}</p>}
       {draft && draft.warnings.length > 0 && (
         <div className="notice warn-box" role="note">
           <div>
@@ -287,10 +293,10 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
               </ul>
             </fieldset>
           )}
-          {draft?.image_url && (
+          {(draft?.image_url || draft?.catalog_image) && (
             <label className="check">
               <input type="checkbox" checked={takeImage} onChange={(e) => setTakeImage(e.target.checked)} />
-              <span>{f.takeImage}</span>
+              <span>{draft.catalog_image ? f.takeCatalogImage : f.takeImage}</span>
             </label>
           )}
           {room > 0 ? (

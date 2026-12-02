@@ -8,6 +8,7 @@ import { useFormat } from '../hooks/useFormat';
 import { intlLocale } from '../lib/format';
 import { useGroup, useGroupId } from '../hooks/useGroupData';
 import { useRecipes } from '../hooks/useKitchen';
+import { useMeta } from '../hooks/useMeta';
 import { useCookSuggestions } from '../hooks/usePlan';
 import { useT } from '../i18n';
 import { photoUrl, totalMinutes } from '../lib/recipes';
@@ -44,6 +45,7 @@ export function RecipesPage() {
   const all = recipes.data;
   const tags = useMemo(() => commonTags(all ?? []), [all]);
   const today = group.data?.today;
+  const catalog = useMeta().data?.catalog !== false;
 
   // Recipe id -> what the pantry covers; in the order "what can I cook?" ranks them
   const covers = useMemo(() => new Map((suggestions.data ?? []).map((item, rank) => [item.recipe.id, { ...item.cover, rank }])), [suggestions.data]);
@@ -80,6 +82,7 @@ export function RecipesPage() {
     <>
       <div className="head-row">
         <h1>{r.title}</h1>
+        {catalog && <Link className="button" to="discover"><SearchIcon />{r.discover}</Link>}
         <Link className="button" to="import">{r.import}</Link>
         <Link className="button primary" to="new"><PlusIcon />{r.add}</Link>
       </div>
@@ -87,6 +90,7 @@ export function RecipesPage() {
         <div className="card soon">
           <PotIcon />
           <p className="m-0">{r.none}</p>
+          {catalog && <p className="m-0"><Link to="discover">{r.discover}</Link></p>}
         </div>
       ) : (
         <>

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0-rc.1 (2026-12-02)
+
+Discover recipes: a catalogue ships with the app.
+
+- **Discover:** about 4,300 recipes from the cookbooks of Wikibooks (590 German, 3,700 English) ship in the image, prepared ahead and searched on the server without asking anyone. **For you** suggests recipes that suit the household: what is in the pantry now (one and many count alike), nothing someone is allergic to, what someone does not like further back and marked, the household's language first; different every day and for every household. **Search** finds words of the title, the ingredients and the tags, also as the start of a word, in one language or both. A recipe opens as a preview with what of it is in the pantry and whom it does not suit; **Take over** fills the ordinary form, **Not for us** takes it out of the suggestions. See [docs/discover.md](docs/discover.md).
+- **Licences kept with the recipe:** a recipe taken over keeps its source, licence (CC BY-SA 4.0 for Wikibooks, with a link to the page's history for its authors) and a note for changes; a picture keeps its author and licence from Wikimedia Commons. The recipe page shows both, the household export carries them, and moving a household keeps the credits of its pictures.
+- **Pictures** of catalogue recipes are fetched by the server from `upload.wikimedia.org` the first time they are looked at and kept next to the photos; the browser never asks Wikimedia. `CATALOG_IMAGES=off` shows the catalogue without them, `CATALOG=off` hides it.
+- **An own collection** (CC0, one TOML file per recipe in `catalog/own/`) goes into the same catalogue; recipes not yet reviewed show only with `CATALOG_DRAFTS=on`. It is still empty.
+- The catalogue is built by `python -m app.cli.catalog` from the MediaWiki API (fetch politely, then build deterministically); pages without a list of ingredients or without steps are left out rather than guessed at. The image builds a search index from it (SQLite FTS5, about 16 MB).
+- New table `catalog_dismissals`, new columns `recipes.source_license`, `source_credit`, `source_note`, `catalog_id` and `recipe_photos.credit`, `license`, `source_url` (migration `0009`).
+
 ## 0.7.0-rc.1 (2026-12-01)
 
 Who eats with you, cooking ahead, products and units in order.

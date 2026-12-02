@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from app import __version__
 from app.config import (
     barcode_lookup_enabled,
+    catalog_enabled,
+    catalog_images_enabled,
     get_inactive_delete_months,
     get_oidc_settings,
     get_operator_links,
@@ -39,4 +41,6 @@ def meta(db: Session = Depends(get_db)):
         url_import=url_import_enabled(),
         ai_import=recipe_ai.enabled(),
         barcode_lookup=barcode_lookup_enabled(),
+        catalog=catalog_enabled(),
+        catalog_images=catalog_images_enabled(),
     )

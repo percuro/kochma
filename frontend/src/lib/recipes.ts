@@ -143,8 +143,17 @@ export async function shrinkImage(file: Blob): Promise<Blob> {
   }
 }
 
-export async function uploadPhoto(groupId: number, recipeId: number, photo: Blob, key: string): Promise<Photo> {
-  const { data } = await apiRequest<Photo>(`/v1/groups/${groupId}/recipes/${recipeId}/photos`, {
+/** Whose picture it is, sent along with one that is not the household's own. */
+export interface PhotoCredit {
+  credit: string | null;
+  license: string | null;
+  source_url: string | null;
+}
+
+export async function uploadPhoto(groupId: number, recipeId: number, photo: Blob, key: string, credit?: PhotoCredit): Promise<Photo> {
+  const query = new URLSearchParams(Object.entries(credit ?? {}).filter((entry): entry is [string, string] => !!entry[1]));
+  const suffix = query.size ? `?${query.toString()}` : '';
+  const { data } = await apiRequest<Photo>(`/v1/groups/${groupId}/recipes/${recipeId}/photos${suffix}`, {
     method: 'POST',
     body: photo,
     headers: { 'Content-Type': photo.type || 'image/jpeg', 'Idempotency-Key': key },

@@ -1,6 +1,6 @@
 # Importing recipes
 
-Four ways lead into the recipe collection. Except for the other apps, the result opens in the recipe form to be read through; nothing is saved before that.
+Recipes from the catalogue that ships with the app (Wikibooks and the own collection) are found under **Discover**; see [docs/discover.md](discover.md). Four more ways lead into the recipe collection. Except for the other apps, the result opens in the recipe form to be read through; nothing is saved before that.
 
 ## From a web address
 

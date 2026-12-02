@@ -1,3 +1,4 @@
+import { PhotoCredit, SourceLine } from '../components/SourceLine';
 import { TasteNotice } from '../components/Tastes';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -70,6 +71,13 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
               alt={index === 0 ? r.photoOf(recipe.title) : ''} loading={index === 0 ? 'eager' : 'lazy'} />
           ))}
         </div>
+      )}
+      {recipe.photos.some((photo) => photo.credit || photo.license) && (
+        <p className="subtle small m-0">
+          {recipe.photos.filter((photo) => photo.credit || photo.license).map((photo, index) => (
+            <span key={photo.id}>{index > 0 && ' · '}<PhotoCredit credit={photo.credit} license={photo.license} url={photo.source_url} /></span>
+          ))}
+        </p>
       )}
       <div className="head-row">
         <h1>{recipe.title}</h1>
@@ -144,7 +152,14 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
           <p className="m-0 pre-line">{recipe.notes}</p>
         </section>
       )}
-      {recipe.source_url && (
+      {recipe.source_license ? (
+        <p className="subtle small">
+          <SourceLine
+            source={recipe.catalog_id?.startsWith('own-') ? 'own' : recipe.catalog_id?.startsWith('wb-') ? 'wikibooks' : null}
+            url={recipe.source_url} credit={recipe.source_credit ?? null} license={recipe.source_license}
+            licenseUrl={recipe.source_license_url ?? null} note={recipe.source_note} />
+        </p>
+      ) : recipe.source_url && (
         <p className="subtle small">
           {r.source}: <a href={recipe.source_url} target="_blank" rel="noopener noreferrer">{recipe.source_name || new URL(recipe.source_url).hostname}</a>
         </p>

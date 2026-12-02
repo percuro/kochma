@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
+from app.services.catalog_ids import CATALOG_ID
 from app.services.quantity import Amount, parse_amount
 
 
@@ -106,6 +107,10 @@ class IngredientFile(_Row):
 
 class PhotoFile(_Row):
     file: str = Field(max_length=64)
+    # Whose picture it is, when it is not the household's own (0.8)
+    credit: str | None = Field(default=None, max_length=200)
+    license: str | None = Field(default=None, max_length=40)
+    source_url: str | None = Field(default=None, max_length=500)
 
 
 class RecipeFile(_Row):
@@ -117,6 +122,11 @@ class RecipeFile(_Row):
     cook_minutes: int | None = Field(default=None, ge=0, le=100_000)
     source_url: str | None = Field(default=None, max_length=500)
     source_name: str | None = Field(default=None, max_length=120)
+    # What the licence of a catalogue recipe asks to keep (0.8)
+    source_license: str | None = Field(default=None, max_length=40)
+    source_credit: str | None = Field(default=None, max_length=300)
+    source_note: str | None = Field(default=None, max_length=120)
+    catalog_id: str | None = Field(default=None, max_length=40, pattern=CATALOG_ID)
     notes: str | None = Field(default=None, max_length=100_000)
     prep_ahead: str | None = Field(default=None, max_length=300)
     tags: list[str] = Field(default_factory=list, max_length=100)
@@ -254,8 +264,16 @@ class ImportPreview(BaseModel):
     dislikes_left_out: int = 0
 
 
+class PhotoCredit(BaseModel):
+    credit: str | None
+    license: str | None
+    source_url: str | None
+
+
 class ImportDone(BaseModel):
     group_id: int
     counts: ImportCounts
     # Recipe id in the file -> id in the new household, to upload the photos from photos.zip
     recipes: dict[int, int]
+    # "<recipe id in the file>-<number>" as in photos.zip -> whose picture it is (sent with the upload)
+    photo_credits: dict[str, PhotoCredit] = Field(default_factory=dict)

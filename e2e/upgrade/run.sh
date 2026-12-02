@@ -208,6 +208,10 @@ if [ "$has_pantry" = yes ]; then
 fi
 api POST "/v1/groups/$gid/pantry/purchase" '{"text": "6 Eier"}' >/dev/null
 api GET "/v1/groups/$gid/plan" >/dev/null
+# The recipe catalogue (0.8): suggestions for the old household, "not for us" is kept
+first=$(api GET "/v1/groups/$gid/discover/suggestions" | json 'data["recipes"][0]["id"]')
+api PUT "/v1/groups/$gid/discover/$first/dismissed" >/dev/null
+api GET "/v1/groups/$gid/discover/$first" | check 'data["dismissed"]' True
 
 # The export still has everything (lists only grow by what the new release adds)
 api GET "/v1/groups/$gid/export.json" | json 'json.dumps({k: len(v) for k, v in data.items() if isinstance(v, list)}, sort_keys=True)' \

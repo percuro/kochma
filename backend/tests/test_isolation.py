@@ -66,6 +66,11 @@ ROUTES = {
     ("PATCH", "/v1/groups/{group_id}/meal-slots/{slot_id}"): (404, {"name": "taken over"}),
     ("GET", "/v1/groups/{group_id}/barcodes/{code}"): (404, None),
     ("PUT", "/v1/groups/{group_id}/barcodes/{code}"): (404, {"name": "taken over"}),
+    ("GET", "/v1/groups/{group_id}/discover/{catalog_id}"): (404, None),
+    ("GET", "/v1/groups/{group_id}/discover/{catalog_id}/image"): (404, None),
+    ("PUT", "/v1/groups/{group_id}/discover/{catalog_id}/dismissed"): (404, None),
+    ("DELETE", "/v1/groups/{group_id}/discover/{catalog_id}/dismissed"): (404, None),
+    ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/photos/from-catalog"): (404, {"catalog_id": "wb-de-1"}),
     ("DELETE", "/v1/groups/{group_id}/barcodes/{code}"): (404, None),
     ("DELETE", "/v1/groups/{group_id}/meal-slots/{slot_id}"): (404, None),
     ("DELETE", "/v1/account/sessions/{session_id}"): (404, None),
@@ -83,6 +88,11 @@ ROUTES = {
 NOT_OBJECTS = {
     ("GET", "/v1/groups/{group_id}/barcodes/{code}"),
     ("PUT", "/v1/groups/{group_id}/barcodes/{code}"),
+    # The catalogue is the same for every household; what one household dismisses is its own
+    ("GET", "/v1/groups/{group_id}/discover/{catalog_id}"),
+    ("GET", "/v1/groups/{group_id}/discover/{catalog_id}/image"),
+    ("PUT", "/v1/groups/{group_id}/discover/{catalog_id}/dismissed"),
+    ("DELETE", "/v1/groups/{group_id}/discover/{catalog_id}/dismissed"),
 }
 
 # Routes inside a household that take the ID of an object of that household
@@ -134,6 +144,8 @@ GROUP_ROUTES = [
     ("GET", "/food-groups", None),
     ("GET", "/eaters", None),
     ("POST", "/eaters", {"name": "x"}),
+    ("GET", "/discover/suggestions", None),
+    ("GET", "/discover/search?q=apfel", None),
 ]
 
 
@@ -194,6 +206,8 @@ class IsolationTest(unittest.TestCase):
             json={"items": [{"food_group": "mushrooms"}, {"product_id": flour["product_id"], "level": "allergy"}]},
         )
         self.bert.put(f"{self.base}/products/{flour['product_id']}/food-groups", json={"food_groups": ["gluten"]})
+        # Not for us: a recipe of the catalogue
+        self.bert.put(f"{self.base}/discover/wb-de-2/dismissed")
         self.bert_ids = {
             "group_id": gid,
             "user_id": carl_id,
@@ -211,6 +225,7 @@ class IsolationTest(unittest.TestCase):
             "slot_id": slot["id"],
             "eater_id": child["id"],
             "code": "4000000000105",
+            "catalog_id": "wb-de-2",
             "session_id": self.bert.get("/v1/account/sessions").json()[0]["id"],
             "token_id": self.bert.post(
                 "/v1/account/tokens", json={"label": "HA", "group_id": gid, "scopes": ["read"]}
@@ -249,7 +264,7 @@ class IsolationTest(unittest.TestCase):
             return db.scalar(query)
 
     def test_every_route_with_an_id_is_covered(self):
-        without_object = {(method, f"/v1/groups/{{group_id}}{path}") for method, path, _ in GROUP_ROUTES}
+        without_object = {(method, f"/v1/groups/{{group_id}}{path.split('?')[0]}") for method, path, _ in GROUP_ROUTES}
         missing = routes_with_ids() - set(ROUTES) - without_object
         self.assertEqual(missing, set(), "add the new route to ROUTES or GROUP_ROUTES")
         self.assertEqual(set(OBJECT_ROUTES) - set(ROUTES), set())

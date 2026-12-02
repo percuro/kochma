@@ -195,7 +195,13 @@ def import_household(db: Session, user: User, data: HouseholdExportFile) -> dict
     except BaseException:
         db.rollback()
         raise
-    return {"group_id": group.id, "counts": counts(data), "recipes": recipes}
+    credits = {
+        f"{row.id}-{number}": {"credit": photo.credit, "license": photo.license, "source_url": photo.source_url}
+        for row in data.recipes
+        for number, photo in enumerate(row.photos, start=1)
+        if photo.credit or photo.license or photo.source_url
+    }
+    return {"group_id": group.id, "counts": counts(data), "recipes": recipes, "photo_credits": credits}
 
 
 def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, dict[int, int]]:
@@ -279,6 +285,10 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             cook_minutes=row.cook_minutes,
             source_url=row.source_url,
             source_name=row.source_name,
+            source_license=row.source_license,
+            source_credit=row.source_credit,
+            source_note=row.source_note,
+            catalog_id=row.catalog_id,
             notes=row.notes,
             prep_ahead=row.prep_ahead,
             created_by=user.id,

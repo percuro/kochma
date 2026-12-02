@@ -8,7 +8,16 @@ from app.models.oidc_state import OidcLoginState
 from app.models.plan import MealSlot, PlanEntry
 from app.models.product import Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.push import InstanceKey, PushSubscription, SentNotification
-from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeRating, RecipeTag, Step
+from app.models.recipe import (
+    CatalogDismissal,
+    CookLog,
+    Ingredient,
+    Recipe,
+    RecipePhoto,
+    RecipeRating,
+    RecipeTag,
+    Step,
+)
 from app.models.security_event import SecurityEvent
 from app.models.shopping import ShoppingItem
 from app.models.stock import StockEntry, StockLog
@@ -20,6 +29,7 @@ __all__ = [
     "ApiToken",
     "Aisle",
     "AuditEntry",
+    "CatalogDismissal",
     "CookLog",
     "Dislike",
     "Eater",
