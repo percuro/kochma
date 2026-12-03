@@ -14,6 +14,8 @@ class GroupUpdate(BaseModel):
 
     name: str | None = Field(default=None, min_length=1, max_length=80)
     timezone: str | None = Field(default=None, max_length=64)
+    # Renames what still has the app's name in the old language: units, aisles, places, meals, leftovers
+    language: str | None = Field(default=None, pattern=r"^(de|en)$")
 
 
 class MemberRead(BaseModel):

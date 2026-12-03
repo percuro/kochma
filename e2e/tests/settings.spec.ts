@@ -63,3 +63,15 @@ test('removing a member asks for confirmation', async ({ page, request, browser 
   await confirmDialog(page, 'Austragen');
   await expect(row).toContainText('ausgetreten');
 });
+
+test('household settings: the language renames the meals the app named', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  await request.patch(`/api/v1/groups/${group.id}`, { data: { language: 'en' } });
+  await page.goto(`/g/${group.id}/household`);
+  await expect(page.getByLabel('Sprache des Haushalts')).toHaveValue('en');
+  await page.getByLabel('Sprache des Haushalts').selectOption('de');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Gespeichert' })).toBeVisible();
+  const slots = (await (await request.get(`/api/v1/groups/${group.id}/meal-slots`)).json()) as { name: string }[];
+  expect(slots.map((slot) => slot.name)).toEqual(['Frühstück', 'Vormittagssnack', 'Mittagessen', 'Nachmittagssnack', 'Abendessen']);
+});

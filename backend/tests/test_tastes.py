@@ -173,6 +173,23 @@ class TasteTests(GroupSetupMixin, unittest.TestCase):
         )
         self.assertEqual(level.status_code, 422)
 
+    def test_a_product_can_be_avoided_by_its_name(self):
+        self.recipe("Salat", ["1 Gurke"])
+        cucumber = next(p for p in self.alex.get(f"{self.base}/products").json() if p["name"] == "Gurke")
+        # A name the household knows is that product; a new one becomes a product
+        sam = self.avoid("Sam", {"product_name": " gurke "}, {"product_name": "Rosinen", "level": "allergy"})
+        raisins = next(p for p in self.alex.get(f"{self.base}/products").json() if p["name"] == "Rosinen")
+        self.assertEqual(
+            [(d["product_id"], d["name"], d["level"]) for d in sam["dislikes"]],
+            [(cucumber["id"], "Gurke", "dislike"), (raisins["id"], "Rosinen", "allergy")],
+        )
+        self.assertEqual([d["name"] for d in self.eater("Sam")["dislikes"]], ["Gurke", "Rosinen"])
+        sam_id = self.eater("Sam")["id"]
+        for items in ([{"product_name": "  "}], [{"product_name": "Gurke", "food_group": "fish"}]):
+            with self.subTest(items=items):
+                wrong = self.alex.put(f"{self.base}/eaters/{sam_id}/dislikes", json={"items": items})
+                self.assertEqual((wrong.status_code, wrong.json()["detail"]["code"]), (422, "dislike_target"))
+
     def test_a_new_member_eats_with_the_household(self):
         invite = self.alex.post(f"{self.base}/invites").json()
         accept(self.env.client(None), invite["url"], username="kim", display_name="Kim", password=PASSWORD)

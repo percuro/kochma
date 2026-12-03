@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0-rc.3 (2026-12-03)
+
+- **The household's language can be changed** under Household → Settings (admins). It was set once, from the language the interface had when the household was made, and then decided the names of new meals, units, aisles and places, and whether translated catalogue recipes show. Changing it renames what still has the app's name (the meals of 0.8.0-rc.2 included, and "Leftovers: …"); what the household named itself stays. `PATCH /groups/{id}` takes `language`.
+- **A product someone avoids can be typed by hand:** a name the household has no product for yet is added as a new one ("Add “raisins”"), Enter in the search takes the name instead of saving the person without it, and what is still in the search when saving counts too. Until now only a product picked from the list was kept, and a typed name was lost without a word. The API takes `product_name` next to `product_id` and `food_group`.
+
 ## 0.8.0-rc.2 (2026-12-03)
 
 Breakfast and snacks in the plan.

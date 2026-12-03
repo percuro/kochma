@@ -44,3 +44,28 @@ test('a child who must not eat mushrooms: recipes say so, the filter leaves them
   const suggestions = (await (await request.get(`/api/v1/groups/${group.id}/plan/suggestions`)).json()) as { recipe: { title: string } }[];
   expect(suggestions.map((item) => item.recipe.title)).toEqual(['Tomatensuppe', 'Pilzrisotto']);
 });
+
+test('a product typed by hand is kept, also one the household does not know yet', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  await createRecipe(request, group.id, { title: 'Gurkensalat', servings: 2, ingredients: [{ text: '1 Gurke' }], steps: [] });
+
+  await page.goto(`/g/${group.id}/household/eaters`);
+  await page.getByLabel('Person ohne Zugang (z. B. ein Kind)').fill('Emma');
+  await page.getByRole('button', { name: 'Hinzufügen' }).click();
+  await page.getByRole('button', { name: 'Was Emma meidet' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Was Emma meidet' });
+  const search = sheet.getByRole('searchbox', { name: 'Produkt hinzufügen' });
+  // A new name is offered as it is
+  await search.fill('Rosinen');
+  await sheet.getByRole('button', { name: '„Rosinen“ hinzufügen' }).click();
+  // Enter takes a known name instead of saving without it
+  await search.fill('gurke');
+  await search.press('Enter');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('group', { name: 'Gurke: wie stark' })).toBeVisible();
+  // Typed and saved straight away counts too
+  await search.fill('Kapern');
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText('mag nicht: Rosinen, Gurke, Kapern')).toBeVisible();
+});

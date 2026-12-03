@@ -102,6 +102,10 @@ def update_group(ctx: GroupContext, data: GroupUpdate) -> None:
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "timezone_invalid", "Unknown time zone", timezone=data.timezone
             )
         ctx.group.timezone = changes["timezone"] = data.timezone
+    if data.language is not None and data.language != ctx.group.language:
+        renamed = catalog_service.relabel(ctx.db, ctx.group, ctx.group.language, data.language)
+        ctx.group.language = changes["language"] = data.language
+        changes["renamed"] = renamed
     if changes:
         record(ctx, "group", ctx.group.id, "update", changes)
     ctx.db.commit()

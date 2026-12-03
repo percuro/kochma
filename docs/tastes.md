@@ -12,7 +12,7 @@ Who a household cooks for, and what each of them does not like or must not eat. 
 For each person, on two levels: **does not like** and **allergy** (must not eat it).
 
 - **Food groups:** the 14 allergens that must be declared in the EU (gluten, crustaceans, eggs, fish, peanuts, soy, milk, tree nuts, celery, mustard, sesame, sulphites, lupin, molluscs), and what is often not liked or not eaten: meat (with pork, beef, lamb, poultry and offal), mushrooms, onions, garlic, coriander, olives, chili, alcohol. "Vegetarian" marks meat, fish, crustaceans and molluscs at once.
-- **Single products** of the household, for what no group covers ("cucumber").
+- **Single products**, for what no group covers ("cucumber"): picked from the household's products, or typed by hand; a name the household has no product for yet becomes one, as on the shopping list.
 
 ## Which products belong to which group
 

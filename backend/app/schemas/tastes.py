@@ -48,9 +48,10 @@ class PersonWrite(BaseModel):
 
 
 class DislikeWrite(BaseModel):
-    """A product or a food group, not both."""
+    """A product (by id, or by name: a new name becomes a product) or a food group, one of them."""
 
     product_id: int | None = None
+    product_name: str | None = Field(default=None, max_length=120)
     food_group: str | None = Field(default=None, max_length=24)
     level: Level = "dislike"
 

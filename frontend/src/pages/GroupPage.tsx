@@ -173,15 +173,17 @@ function GroupSettings({ group }: { group: Group }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(group.name);
   const [timezone, setTimezone] = useState(group.timezone ?? '');
+  const [language, setLanguage] = useState(group.language);
   const timezones = useTimezones(group.timezone);
   const save = useGroupMutation<Record<string, unknown>>('PATCH', () => '', (v) => v);
-  const changed = name.trim() !== group.name || (timezone || null) !== group.timezone;
+  const changed = name.trim() !== group.name || (timezone || null) !== group.timezone || language !== group.language;
   // The default label shows the server's zone only while the group uses it
   const serverZone = group.timezone ? null : group.effective_timezone;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const body: Record<string, unknown> = { timezone: timezone || null };
     if (name.trim() !== group.name) body.name = name.trim();
+    if (language !== group.language) body.language = language;
     save.mutate(body, {
       onSuccess: () => {
         toast(t.common.saved);
@@ -203,6 +205,14 @@ function GroupSettings({ group }: { group: Group }) {
           {timezones.map((zone) => <option key={zone} value={zone}>{zone.replace(/_/g, ' ')}</option>)}
         </select>
         <span id="timezone-hint" className="hint">{g.timezoneHint}</span>
+      </label>
+      <label className="field">
+        <span>{g.language}</span>
+        <select value={language} onChange={(e) => setLanguage(e.target.value as typeof language)} aria-describedby="language-hint">
+          <option value="de">Deutsch</option>
+          <option value="en">English</option>
+        </select>
+        <span id="language-hint" className="hint">{g.languageHint}</span>
       </label>
       {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
       <button type="submit" className="button" disabled={save.isPending || !changed}>{t.common.save}</button>

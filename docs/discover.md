@@ -8,7 +8,7 @@ The suggestions change every day and differ between households. They weigh:
 
 - **what is in the pantry now**: how many of a recipe's lines are there (salt, pepper, water and oil are not counted). One and many count alike, so "1 Karotte" finds the carrots in the pantry;
 - **who eats with you**: a recipe someone is allergic to is not suggested at all; one someone does not like comes further back and says so ([docs/tastes.md](tastes.md)). The catalogue's lines are sorted into food groups the way the household's products are, from the whole line ("Huhn, Lamm oder anderes Fleisch" counts as poultry and meat);
-- **the language**: recipes in the household's language come first, the others are marked (EN or DE). A recipe translated for the catalogue stands in for its original: a German household sees the translation, any other the original;
+- **the language**: recipes in the household's language come first, the others are marked (EN or DE). A recipe translated for the catalogue stands in for its original: a German household sees the translation, any other the original. The household's language is set when it is made (the language of the interface at the time) and changed by an admin under Household → Settings;
 - recipes with a picture and those of the own collection a little.
 
 Both views can be narrowed to **breakfast**, **snacks** or **main dishes**. English recipes say so through their Wikibooks categories; German ones through theirs (bread and rolls count as breakfast, cakes and biscuits as snacks) and a few words of the title (Müsli, Rührei, Omelett …). A recipe taken over keeps what it suits, so the plan offers it for that meal.

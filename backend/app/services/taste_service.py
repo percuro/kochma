@@ -136,18 +136,25 @@ def set_dislikes(ctx: GroupContext, eater_id: int, items: list[dict]) -> dict:
     eater = get_eater(ctx, eater_id)
     if eater.user_id is not None and not any(e.id == eater.id for e, _ in _active(ctx)):
         raise AppError(status.HTTP_404_NOT_FOUND, "eater_not_found", "This person does not eat with the household")
+    from app.services.catalog_service import Kitchen, get_product
+
+    kitchen = Kitchen(ctx)
     wanted: dict[tuple, str] = {}
     for item in items:
         product_id, group = item.get("product_id"), item.get("food_group")
-        if (product_id is None) == (group is None):
+        product_name = clean(item.get("product_name") or "") or None
+        if sum(target is not None for target in (product_id, product_name, group)) != 1:
             raise AppError(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, "dislike_target", "Name a product or a food group, not both"
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "dislike_target", "Name one product or one food group"
             )
         if group is not None and group not in food_groups.BY_KEY:
             raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "food_group_unknown", "No such food group")
+        if product_name is not None:
+            # Typed by hand: the household's product of that name, or a new one, as on the list
+            product = kitchen.product(product_name)
+            ctx.db.flush()
+            product_id = product.id
         if product_id is not None:
-            from app.services.catalog_service import get_product
-
             product = get_product(ctx, product_id)
             if product.leftover_recipe_id is not None:
                 raise AppError(

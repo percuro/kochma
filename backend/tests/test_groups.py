@@ -51,6 +51,38 @@ class HouseholdTests(GroupSetupMixin, unittest.TestCase):
         self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"active": True})
         self.assertEqual(self.sam.get(self.base).status_code, 200)
 
+    def test_the_language_renames_only_what_still_has_the_apps_name(self):
+        # The household starts in German; one aisle and one meal get names of its own
+        aisles = self.alex.get(f"{self.base}/aisles").json()
+        self.alex.patch(f"{self.base}/aisles/{aisles[0]['id']}", json={"name": "Markt"})
+        slots = self.alex.get(f"{self.base}/meal-slots").json()
+        self.alex.patch(f"{self.base}/meal-slots/{slots[2]['id']}", json={"name": "Jause im Büro"})
+        changed = self.alex.patch(self.base, json={"language": "en"})
+        self.assertEqual((changed.status_code, changed.json()["language"]), (200, "en"))
+        self.assertEqual(
+            [s["name"] for s in self.alex.get(f"{self.base}/meal-slots").json()],
+            ["Breakfast", "Morning snack", "Jause im Büro", "Afternoon snack", "Dinner"],
+        )
+        self.assertEqual(
+            [a["name"] for a in self.alex.get(f"{self.base}/aisles").json()][:2], ["Markt", "Bread and bakery"]
+        )
+        self.assertEqual(
+            [p["name"] for p in self.alex.get(f"{self.base}/locations").json()], ["Fridge", "Freezer", "Cupboard"]
+        )
+        units = {u["name"]: u["plural"] for u in self.alex.get(f"{self.base}/units").json()}
+        self.assertEqual((units.get("piece"), "g" in units, "Stück" in units), ("pieces", True, False))
+        # A line still finds the unit by its German spelling
+        self.alex.post(f"{self.base}/shopping", json={"text": "3 Stück Äpfel"})
+        line = self.alex.get(f"{self.base}/shopping").json()["items"][0]
+        self.assertEqual(line["unit"]["name"], "piece")
+        # And back
+        self.alex.patch(self.base, json={"language": "de"})
+        self.assertEqual(
+            [s["name"] for s in self.alex.get(f"{self.base}/meal-slots").json()][:2], ["Frühstück", "Vormittagssnack"]
+        )
+        self.assertEqual(self.alex.patch(self.base, json={"language": "fr"}).status_code, 422)
+        self.assertEqual(self.sam.patch(self.base, json={"language": "en"}).status_code, 403)
+
     def test_name_and_time_zone(self):
         changed = self.alex.patch(self.base, json={"name": " Kitchen ", "timezone": "Europe/Vienna"}).json()
         self.assertEqual((changed["name"], changed["timezone"]), ("Kitchen", "Europe/Vienna"))

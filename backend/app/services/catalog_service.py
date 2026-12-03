@@ -49,6 +49,52 @@ def seed(db: Session, group: Group) -> None:
     )
 
 
+def relabel(db: Session, group: Group, old: str, new: str) -> dict[str, int]:
+    """A household changes its language: what still carries the app's name in ``old`` gets the name
+    in ``new``; what the household named itself stays. Returns how many of each were renamed (the caller commits)."""
+    if old not in unit_catalog.LANGUAGES:
+        old = "en"
+    renamed = {"units": 0, "aisles": 0, "locations": 0, "meals": 0, "leftovers": 0}
+    if old == new:
+        return renamed
+    units = list(db.scalars(select(Unit).where(Unit.group_id == group.id)))
+    taken = {unit.name_key for unit in units}
+    for unit in units:
+        entry = unit_catalog.BY_KEY.get(unit.key or "")
+        if entry is None or (unit.name, unit.plural) != entry.name(old):
+            continue
+        name, plural = entry.name(new)
+        key = unit_key(name)
+        if (name, plural) == (unit.name, unit.plural) or (key != unit.name_key and key in taken):
+            continue  # Same in both languages, or the household has an own unit of that name
+        taken.discard(unit.name_key)
+        unit.name, unit.plural, unit.name_key = name, plural, key
+        taken.add(key)
+        renamed["units"] += 1
+
+    def names(table: dict, language: str) -> list[str]:
+        return [item if isinstance(item, str) else item[0] for item in table[language]]
+
+    pairs = (
+        (Aisle, "aisles", names(unit_catalog.AISLES, old), names(unit_catalog.AISLES, new)),
+        (Location, "locations", names(unit_catalog.LOCATIONS, old), names(unit_catalog.LOCATIONS, new)),
+        (MealSlot, "meals", names(unit_catalog.MEAL_SLOTS, old), names(unit_catalog.MEAL_SLOTS, new)),
+    )
+    for model, label, before, after in pairs:
+        names = dict(zip(before, after, strict=True))
+        for row in db.scalars(select(model).where(model.group_id == group.id)):
+            if row.name in names and names[row.name] != row.name:
+                row.name = names[row.name]
+                renamed[label] += 1
+    before, after = (unit_catalog.LEFTOVERS[language].split("{title}")[0] for language in (old, new))
+    leftovers = select(Product).where(Product.group_id == group.id, Product.leftover_recipe_id.is_not(None))
+    for product in db.scalars(leftovers):
+        if product.name.startswith(before):
+            product.name = (after + product.name[len(before) :])[:120]
+            renamed["leftovers"] += 1
+    return renamed
+
+
 class Kitchen:
     """Units and products of one household while lines are read: finds them by how they are
     written and adds what is new. One instance per request; the caller commits."""
