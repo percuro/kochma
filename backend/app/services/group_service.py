@@ -28,6 +28,7 @@ from app.models.shopping import ShoppingItem
 from app.models.stock import StockEntry, StockLog
 from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import User
+from app.models.web import WebSourceHidden
 from app.schemas.group import GroupUpdate
 from app.services import catalog_service, photo_store, taste_service
 from app.services.access import GroupContext
@@ -175,6 +176,7 @@ def delete_group_data(db: Session, group_id: int) -> None:
         # Keys for other apps reach only this household
         ApiToken,
         CatalogDismissal,
+        WebSourceHidden,
         PlanEntry,
         MealSlot,
         Dislike,

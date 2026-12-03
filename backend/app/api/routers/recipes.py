@@ -20,6 +20,7 @@ from app.schemas.kitchen import (
     AiImport,
     Cooked,
     CookedRecipe,
+    ImportPage,
     ImportUrl,
     ParsedLineRead,
     ParseRequest,
@@ -82,6 +83,13 @@ def parse_lines(data: ParseRequest, ctx: GroupContext = Depends(require_member))
 def import_url(data: ImportUrl, ctx: GroupContext = Depends(require_member)):
     """Read the recipe a web page describes; saves nothing, the result fills the form."""
     return recipe_import.import_url(data.url)
+
+
+@router.post("/recipes/import-page", response_model=RecipeDraft)
+def import_page(data: ImportPage, ctx: GroupContext = Depends(require_member)):
+    """Read the recipe from what a browser took from a page (a bookmarklet or a shortcut): the
+    server fetches nothing, so it works for sites that refuse requests from servers."""
+    return recipe_import.read_page(data.html, data.url)
 
 
 # Six photos as base64 and a text: the app shrinks photos before sending, this leaves room

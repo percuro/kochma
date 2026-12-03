@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, errorText } from '../lib/api';
-import type { AdminUser, InvitationCreated, InvitationRead } from '../lib/types';
+import type { AdminUser, InvitationCreated, InvitationRead, WebRefreshOutcome, WebSource } from '../lib/types';
 import { useSession } from '../hooks/useSession';
 import { useMeta } from '../hooks/useMeta';
 import { useFormat } from '../hooks/useFormat';
@@ -15,28 +15,33 @@ import { AdminSecurityLog } from './SecurityLog';
 
 const USERS_KEY = ['admin', 'users'] as const;
 const INVITATIONS_KEY = ['admin', 'invitations'] as const;
-const ADMIN_TABS = ['accounts', 'invitations', 'security'] as const;
+const ADMIN_TABS = ['accounts', 'invitations', 'security', 'web'] as const;
+const WEB_KEY = ['admin', 'web-sources'] as const;
 
 /** Instance administration: accounts and invitations; never what a household keeps. */
 export function AdminPage() {
   const t = useT();
   const me = useSession();
+  const web = useMeta().data?.web_sources === true;
   if (me.role !== 'admin') return <Navigate to="/profile" replace />;
   const labels = {
     accounts: t.admin.accounts,
     invitations: t.admin.tabInvitations,
     security: t.admin.tabSecurity,
+    web: t.admin.tabWeb,
   };
+  const tabs = web ? ADMIN_TABS : ADMIN_TABS.filter((tab) => tab !== 'web');
   return (
     <>
       <h1>{t.admin.title}</h1>
       <p className="subtle">{t.admin.intro}</p>
-      <Tabs id="admin" tabs={ADMIN_TABS} labels={labels} label={t.admin.tabs}>
+      <Tabs id="admin" tabs={tabs} labels={labels} label={t.admin.tabs}>
         {(tab) => (
           <>
             {tab === 'accounts' && <Accounts />}
             {tab === 'invitations' && <Invitations />}
             {tab === 'security' && <AdminSecurityLog />}
+            {tab === 'web' && <WebSources />}
           </>
         )}
       </Tabs>
@@ -282,6 +287,45 @@ function Invitations() {
         </ul>
       )}
       {(create.isError || revoke.isError) && <p className="error" role="alert">{errorText(create.error ?? revoke.error)}</p>}
+    </section>
+  );
+}
+
+/** The sites of WEB_SOURCES: how their last reading went, and reading them now. */
+function WebSources() {
+  const t = useT();
+  const a = t.admin;
+  const f = useFormat();
+  const { toast } = useFeedback();
+  const queryClient = useQueryClient();
+  const sources = useQuery({ queryKey: WEB_KEY, queryFn: () => apiFetch<WebSource[]>('/v1/admin/web-sources') });
+  const refresh = useMutation({
+    mutationFn: () => apiFetch<WebRefreshOutcome[]>('/v1/admin/web-sources/refresh', { method: 'POST' }),
+    onSuccess: () => toast(a.webRefreshed),
+    onError: (error) => toast(errorText(error)),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: WEB_KEY }),
+  });
+  const state = queryState([sources], !!sources.data);
+  return (
+    <section className="card">
+      <h2 className="mt-0">{a.tabWeb}</h2>
+      <p className="subtle small mt-0">{a.webHint}</p>
+      {state ?? (
+        <ul className="list">
+          {sources.data!.map((source) => (
+            <li key={source.key} className="row">
+              <span className="main">
+                <span className="title">{source.name}</span>
+                <span className="meta">
+                  {a.webLinks(source.links)} · {source.fetched_at ? a.webFetched(f.moment(source.fetched_at)) : a.webNever}
+                </span>
+                {source.ok === false && source.error && <span className="meta warn">{source.error}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" className="button" onClick={() => refresh.mutate()} disabled={refresh.isPending}>{a.webRefresh}</button>
     </section>
   );
 }

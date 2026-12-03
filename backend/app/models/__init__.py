@@ -23,6 +23,7 @@ from app.models.shopping import ShoppingItem
 from app.models.stock import StockEntry, StockLog
 from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import OidcIdentity, User, UserSession
+from app.models.web import WebFetch, WebLink, WebSourceHidden
 
 __all__ = [
     "AiUsage",
@@ -63,4 +64,7 @@ __all__ = [
     "Unit",
     "User",
     "UserSession",
+    "WebFetch",
+    "WebLink",
+    "WebSourceHidden",
 ]

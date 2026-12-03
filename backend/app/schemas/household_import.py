@@ -9,7 +9,7 @@ from datetime import date, datetime
 from fractions import Fraction
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 from app.services.catalog_ids import CATALOG_ID
 from app.services.quantity import Amount, parse_amount
@@ -249,6 +249,9 @@ class HouseholdExportFile(_Row):
     meal_slots: list[SlotFile] = Field(default_factory=list)
     meal_plan: list[PlanFile] = Field(default_factory=list)
     eaters: list[EaterFile] = Field(default_factory=list)
+    web_sources_hidden: list[Annotated[str, StringConstraints(max_length=40, pattern=r"^[a-z0-9-]+$")]] = Field(
+        default_factory=list, max_length=100
+    )
 
 
 class ImportCounts(BaseModel):

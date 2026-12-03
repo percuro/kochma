@@ -84,6 +84,8 @@ export interface Meta {
   /** The recipe catalogue that ships with the app, and whether it shows pictures */
   catalog?: boolean;
   catalog_images?: boolean;
+  /** Links to recipes on other sites (the operator named some in WEB_SOURCES) */
+  web_sources?: boolean;
   /** Login through an OIDC provider; null = not set up. label: name on the button */
   oidc: { label: string | null } | null;
 }
@@ -468,6 +470,41 @@ export interface CatalogCard {
   of: number | null;
   tastes: TasteConflict[];
   saved_recipe_id: number | null;
+}
+
+/** A recipe on another site: only its title and address; the recipe is fetched on taking it over */
+export interface WebLink {
+  id: number;
+  source: string;
+  site: string;
+  url: string;
+  title: string;
+  date: string;
+  saved_recipe_id: number | null;
+}
+
+export interface WebLinkPage {
+  links: WebLink[];
+  more: boolean;
+}
+
+export interface WebSource {
+  key: string;
+  name: string;
+  home: string;
+  language: string | null;
+  hidden: boolean;
+  links: number;
+  fetched_at: string | null;
+  ok: boolean | null;
+  error: string | null;
+}
+
+export interface WebRefreshOutcome {
+  source: string;
+  ok: boolean;
+  count: number;
+  error: string | null;
 }
 
 export interface CatalogPage {

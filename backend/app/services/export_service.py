@@ -7,6 +7,7 @@ from app.models.plan import PlanEntry
 from app.models.product import Product, Unit
 from app.models.recipe import CookLog
 from app.models.stock import StockEntry, StockLog
+from app.models.web import WebSourceHidden
 from app.services import barcode_service, plan_service, recipe_service, shopping_service, stock_service, taste_service
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
@@ -129,6 +130,10 @@ def household(ctx: GroupContext) -> dict:
                 }
                 for eater in taste_service.list_eaters(ctx)
             ],
+            # Sites of WEB_SOURCES the household does not want to see (the links are not the household's)
+            "web_sources_hidden": sorted(
+                ctx.db.scalars(select(WebSourceHidden.source).where(WebSourceHidden.group_id == gid))
+            ),
             "meal_plan": [
                 {
                     "id": entry.id,

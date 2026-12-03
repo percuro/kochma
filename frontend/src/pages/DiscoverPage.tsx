@@ -11,10 +11,11 @@ import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useMeta } from '../hooks/useMeta';
 import { useT } from '../i18n';
+import { WebLinks } from './DiscoverWeb';
 import { apiFetch, apiUrl, errorText } from '../lib/api';
 import type { CatalogCard, CatalogPage, CatalogRecipe, MealKind, RecipeDraft } from '../lib/types';
 
-type View = 'forYou' | 'search';
+type View = 'forYou' | 'search' | 'web';
 type Language = '' | 'de' | 'en';
 const MEALS: MealKind[] = ['breakfast', 'snack', 'main'];
 
@@ -31,7 +32,9 @@ export function DiscoverPage() {
   const t = useT();
   const d = t.discover;
   const [params, setParams] = useSearchParams();
-  const view: View = params.get('tab') === 'search' ? 'search' : 'forYou';
+  const web = useMeta().data?.web_sources === true;
+  const tab = params.get('tab');
+  const view: View = tab === 'search' ? 'search' : tab === 'web' && web ? 'web' : 'forYou';
   const query = params.get('q') ?? '';
   const lang = (params.get('lang') ?? '') as Language;
   const wantedMeal = params.get('meal') as MealKind | null;
@@ -67,8 +70,11 @@ export function DiscoverPage() {
       <div className="tabs-inline" role="group" aria-label={d.ways}>
         <button type="button" className="chip" aria-pressed={view === 'forYou'} onClick={() => select('forYou')}>{d.forYou}</button>
         <button type="button" className="chip" aria-pressed={view === 'search'} onClick={() => select('search')}>{d.search}</button>
+        {web && <button type="button" className="chip" aria-pressed={view === 'web'} onClick={() => select('web')}>{d.web}</button>}
       </div>
-      {view === 'forYou' ? (
+      {view === 'web' ? (
+        <WebLinks />
+      ) : view === 'forYou' ? (
         <>
           <p className="subtle small">{d.forYouHint}</p>
           {mealChips}

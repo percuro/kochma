@@ -337,6 +337,14 @@ class ImportUrl(BaseModel):
     url: str = Field(min_length=1, max_length=2000)
 
 
+class ImportPage(BaseModel):
+    """What a browser read from a page the person has open: its address and the parts of the page
+    that describe the recipe (JSON-LD blocks, Microdata). For sites that refuse the server."""
+
+    url: str = Field(min_length=1, max_length=2000, pattern=r"^https?://")
+    html: str = Field(min_length=1, max_length=1_000_000)
+
+
 class RecipeDraft(BaseModel):
     """What a web page says about a recipe: fills the form, nothing is saved yet."""
 

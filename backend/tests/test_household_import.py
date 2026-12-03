@@ -97,6 +97,9 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
             f"{base}/products/{flour['product_id']}/units", json={"units": [{"unit_id": pack["id"], "amount": "1000"}]}
         )
         a.post(f"{base}/shopping", json={"text": "3 Becher Joghurt"})  # a unit of the household's own
+        # A site of WEB_SOURCES the household does not want to see
+        with unittest.mock.patch.dict("os.environ", {"WEB_SOURCES": "chefkoch,allrecipes"}):
+            a.put(f"{base}/web/sources/allrecipes/hidden")
         # A snack from the pantry
         snack = a.get(f"{base}/meal-slots").json()[1]
         grams = next(u for u in a.get(f"{base}/units").json() if u["name"] == "g")
@@ -169,6 +172,7 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(uploaded.status_code, 201, uploaded.text)
         # Ratings belong to people: not taken over
         self.assertEqual(again["ratings"], [])
+        self.assertEqual(again["web_sources_hidden"], ["allrecipes"])
 
     def test_the_imported_household_works(self):
         gid = self.sam.post("/v1/groups/import", content=self.raw).json()["group_id"]

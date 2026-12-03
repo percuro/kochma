@@ -11,8 +11,10 @@ from app.repositories.auth_repository import AuthRepository
 from app.schemas.admin import AdminUserRead, AdminUserUpdate
 from app.schemas.invitation import InvitationCreate, InvitationCreated, InvitationRead, PasswordResetCreate
 from app.schemas.security_log import SecurityEventPage, SecurityEventRead
-from app.services import security_log
+from app.schemas.web import WebRefreshOutcome, WebSourceRead
+from app.services import security_log, web_sources
 from app.services.admin_service import AdminService
+from app.services.auth_service import utcnow
 from app.services.invitation_service import InvitationService
 from app.services.oidc_service import OidcService
 
@@ -118,3 +120,15 @@ def _columns(event) -> dict:
         "target_username": event.target_username,
         "ip_prefix": event.ip_prefix,
     }
+
+
+@router.get("/web-sources", response_model=list[WebSourceRead])
+def list_web_sources(db: Session = Depends(get_db)):
+    """The sites of WEB_SOURCES and how their last reading went."""
+    return web_sources.overview(db)
+
+
+@router.post("/web-sources/refresh", response_model=list[WebRefreshOutcome])
+def refresh_web_sources(db: Session = Depends(get_db)):
+    """Read every site now, whether it is due or not (and a few titles of each sitemap)."""
+    return [vars(outcome) for outcome in web_sources.run_round(db, utcnow(), force=True)]

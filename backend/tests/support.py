@@ -70,6 +70,8 @@ TEST_ENV = {
     # Recipes: no outgoing requests unless a test replaces safe_fetch
     "URL_IMPORT": "",
     "IMPORT_ALLOWED_HOSTS": "",
+    # No other sites unless a test names them (tests/test_web_sources.py)
+    "WEB_SOURCES": "",
     "MAX_PHOTO_KB": "",
     # The model: off unless a test brings a key and replaces the client (tests/test_ai_import.py)
     "ANTHROPIC_API_KEY": "",

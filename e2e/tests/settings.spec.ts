@@ -47,7 +47,9 @@ test('administration tabs work with the keyboard', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Einladungen' })).toBeFocused();
   await expect(page.getByRole('tab', { name: 'Einladungen' })).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('End');
-  await expect(page.getByRole('tab', { name: 'Sicherheit' })).toHaveAttribute('aria-selected', 'true');
+  // The last tab: the sites of WEB_SOURCES, when the instance has some (e2e/local.sh names one)
+  const last = process.env.E2E_WEB ? 'Andere Seiten' : 'Sicherheit';
+  await expect(page.getByRole('tab', { name: last })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('removing a member asks for confirmation', async ({ page, request, browser }) => {

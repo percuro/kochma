@@ -44,6 +44,7 @@ mkdir -m 777 "$work/mail" "$work/push"
   -e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v "$work/mail:/mail$label" \
   -e PUSH_DIR=/push -v "$work/push:/push$label" -e IMPORT_ALLOWED_HOSTS=localhost \
   -e ANTHROPIC_API_KEY=test -e ANTHROPIC_BASE_URL=http://localhost:8766 -e BARCODE_LOOKUP_URL=http://localhost:8767 \
+  -e WEB_SOURCES=Testseite=http://localhost:8768/feed.xml \
   -e CATALOG_IMAGES=off app:e2e \
   sh -c "alembic upgrade head && exec uvicorn app.web:application --host 0.0.0.0 --port $port --proxy-headers --forwarded-allow-ips='*'" > /dev/null
 
@@ -54,7 +55,7 @@ done
 token="$("$engine" logs "$name" 2>&1 | grep -E '^    [A-Za-z0-9_-]{20,}$' | tail -1 | tr -d ' ')"
 test -n "$token" || { echo "The instance did not start:"; "$engine" logs "$name"; exit 1; }
 
-export E2E_SETUP_TOKEN="$token" E2E_BASE_URL="$base" E2E_OIDC=1 E2E_IMPORT=1 E2E_AI=1 E2E_BARCODE=1
+export E2E_SETUP_TOKEN="$token" E2E_BASE_URL="$base" E2E_OIDC=1 E2E_IMPORT=1 E2E_AI=1 E2E_BARCODE=1 E2E_WEB=1
 export E2E_MAIL_DIR="$work/mail" E2E_PUSH_DIR="$work/push"
 cd "$root/e2e"
 test -d node_modules || npm ci
@@ -66,7 +67,7 @@ fi
 if [ "$only" = all ] || [ "$only" = webkit ]; then
   version="$(node -p "require('@playwright/test/package.json').version")"
   "$engine" run --rm --network host --ipc=host -v "$root:/work$label" -v "$work:$work$label" -w /work/e2e \
-    -e E2E_SETUP_TOKEN -e E2E_BASE_URL -e E2E_OIDC -e E2E_IMPORT -e E2E_AI -e E2E_BARCODE -e E2E_MAIL_DIR -e E2E_PUSH_DIR \
+    -e E2E_SETUP_TOKEN -e E2E_BASE_URL -e E2E_OIDC -e E2E_IMPORT -e E2E_AI -e E2E_BARCODE -e E2E_WEB -e E2E_MAIL_DIR -e E2E_PUSH_DIR \
     "mcr.microsoft.com/playwright:v$version-noble" npx playwright test --project=iphone-webkit "$@" || status=$?
 fi
 exit "$status"

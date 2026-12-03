@@ -20,6 +20,7 @@ from app.api.routers.recipes import router as recipes_router
 from app.api.routers.setup import router as setup_router
 from app.api.routers.shopping import router as shopping_router
 from app.api.routers.tastes import router as tastes_router
+from app.api.routers.web import router as web_router
 from app.config import APP_NAME, api_docs_enabled
 from app.middleware.body_limit import limit_body
 from app.middleware.csrf import enforce_csrf
@@ -58,3 +59,4 @@ app.include_router(plan_router, tags=["plan"], **in_group)
 app.include_router(barcodes_router, tags=["barcodes"], **in_group)
 app.include_router(tastes_router, tags=["tastes"], **in_group)
 app.include_router(discover_router, tags=["discover"], **in_group)
+app.include_router(web_router, tags=["discover"], **in_group)

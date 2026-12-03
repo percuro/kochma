@@ -17,7 +17,7 @@ from app.config import (
 from app.db.database import get_db
 from app.schemas.invitation import MetaRead
 from app.schemas.oidc import OidcMeta
-from app.services import push, recipe_ai, setup_service
+from app.services import push, recipe_ai, setup_service, web_sources
 from app.services.limits import limits
 
 router = APIRouter()
@@ -43,4 +43,5 @@ def meta(db: Session = Depends(get_db)):
         barcode_lookup=barcode_lookup_enabled(),
         catalog=catalog_enabled(),
         catalog_images=catalog_images_enabled(),
+        web_sources=web_sources.enabled(),
     )

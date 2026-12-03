@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0-rc.4 (2026-12-04)
+
+Recipes on other sites.
+
+- **Discover → Other sites** lists the newest recipes of well-known sites as links: the title, the site and the date, with a search in the titles and a chip for each site. **Take over** loads the recipe through the import from a web address and opens the form; **View on the site** opens the page. A recipe saved from such an address is marked and opens the saved one; **Choose sites** hides a site for the household. See [docs/discover.md](docs/discover.md#other-sites).
+- **The operator chooses the sites** with `WEB_SOURCES` (none by default): `chefkoch`, `eatsmarter`, `essen-und-trinken`, `zuckerjagdwurst` (its sitemap, about 1,050 German recipes), `allrecipes`, `seriouseats`, or a feed or sitemap of one's own (`Name=https://…`). Only titles, addresses and dates are kept, never texts or pictures of the sites. The server reads a feed every 3 hours and a sitemap once a day; links from feeds stay 60 days. Administration → Other sites shows how each was last read and reads them now. `python -m app.cli.web_sources fetch <key>` tries a site without saving anything. Some sites block requests from servers in data centres (from a rented server: chefkoch.de entirely, the recipe pages of allrecipes.com and seriouseats.com); taking over from such a site then says so and leads to the next point.
+- **Taking a recipe over from the browser,** for sites that refuse the server: a bookmarklet (computer) or a shortcut in Safari's share sheet (iPhone) hands the recipe of the open page to the app, which reads it without fetching the page again. Import → Web address → "The site refuses the server?" shows both with the instance's address and the steps. New `POST /groups/{id}/recipes/import-page`. See [docs/configuration.md](docs/configuration.md#sites-that-refuse-the-server).
+- The household export holds the sites a household hid (optional field `web_sources_hidden`).
+- New tables `web_links`, `web_fetches`, `web_source_hidden` (migration `0011`).
+
 ## 0.8.0-rc.3 (2026-12-03)
 
 - **The household's language can be changed** under Household → Settings (admins). It was set once, from the language the interface had when the household was made, and then decided the names of new meals, units, aisles and places, and whether translated catalogue recipes show. Changing it renames what still has the app's name (the meals of 0.8.0-rc.2 included, and "Leftovers: …"); what the household named itself stays. `PATCH /groups/{id}` takes `language`.

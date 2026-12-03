@@ -20,7 +20,7 @@ from app import config
 from app.db.database import SessionLocal
 from app.main import app as api
 from app.middleware.security_headers import add_security_headers
-from app.services import inactive_accounts, notification_service, photo_store, setup_service
+from app.services import inactive_accounts, notification_service, photo_store, setup_service, web_sources
 from app.services.background import ThreadRuns
 
 if not logging.getLogger().handlers:
@@ -76,14 +76,15 @@ async def lifespan(_app: FastAPI):
     reminders = asyncio.create_task(remind()) if config.push_enabled() else None
     cleanup = asyncio.create_task(delete_inactive()) if config.get_inactive_delete_months() else None
     sweep = asyncio.create_task(sweep_photos())
+    links = asyncio.create_task(read_web_sources()) if web_sources.enabled() else None
     try:
         yield
     finally:
-        for task in (reminders, cleanup, sweep):
+        for task in (reminders, cleanup, sweep, links):
             if task is not None:
                 task.cancel()
         # A round that is busy (e.g. deleting an account) finishes instead of stopping halfway
-        await asyncio.gather(*(runs.wait() for runs in (REMINDER_RUNS, INACTIVE_RUNS, SWEEP_RUNS)))
+        await asyncio.gather(*(runs.wait() for runs in (REMINDER_RUNS, INACTIVE_RUNS, SWEEP_RUNS, WEB_RUNS)))
 
 
 # Reminders by Web Push: one round a minute, in a thread so requests never wait for it.
@@ -120,6 +121,25 @@ async def delete_inactive() -> None:
         except Exception:
             logger.exception("Deleting inactive accounts failed")
         await asyncio.sleep(INACTIVE_INTERVAL_SECONDS)
+
+
+# Links to recipes on other sites (WEB_SOURCES): every half hour, the sources that are due
+# (feeds every few hours, sitemaps once a day) and a few titles of each sitemap
+WEB_FIRST_DELAY_SECONDS = 2 * 60
+WEB_INTERVAL_SECONDS = 30 * 60
+WEB_RUNS = ThreadRuns("web sources")
+
+
+async def read_web_sources() -> None:
+    await asyncio.sleep(WEB_FIRST_DELAY_SECONDS)
+    while True:
+        try:
+            await WEB_RUNS.run(lambda: web_sources.run_scheduled(SessionLocal))
+        except OperationalError:
+            logger.warning("Web sources skipped: database not ready")
+        except Exception:
+            logger.exception("Reading web sources failed")
+        await asyncio.sleep(WEB_INTERVAL_SECONDS)
 
 
 # Photo files without a database row (left by a crash between writing and committing), once an hour

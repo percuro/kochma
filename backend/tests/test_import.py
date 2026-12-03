@@ -315,6 +315,21 @@ class ImportApiTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(fetch.call_args.args[0], "https://kochseite.example/bilder/suppe.jpg")
         self.assertEqual((added.json()["width"], added.json()["height"]), (1000, 500))
 
+    def test_a_page_read_in_the_browser_fetches_nothing(self):
+        captured = {"url": "https://kochseite.example/linsensuppe", "html": page(RECIPE)}
+        with mock.patch.object(safe_fetch, "fetch") as fetch:
+            draft = self.sam.post(f"{self.base}/recipes/import-page", json=captured)
+        self.assertEqual(draft.status_code, 200, draft.text)
+        fetch.assert_not_called()
+        self.assertEqual(
+            (draft.json()["title"], draft.json()["source_url"]), ("Linsensuppe mit Zitrone", captured["url"])
+        )
+        self.assertEqual(draft.json()["image_url"], "https://kochseite.example/bilder/suppe.jpg")
+        nothing = self.sam.post(f"{self.base}/recipes/import-page", json={**captured, "html": "<p>x</p>"})
+        self.assertEqual((nothing.status_code, nothing.json()["detail"]["code"]), (422, "import_no_recipe"))
+        other = self.sam.post(f"{self.base}/recipes/import-page", json={**captured, "url": "javascript:alert(1)"})
+        self.assertEqual(other.status_code, 422)
+
     def test_errors_have_codes_the_interface_translates(self):
         with self.fetched(b"<html>nothing here</html>"):
             none = self.alex.post(f"{self.base}/recipes/import-url", json={"url": "https://example.org/"})

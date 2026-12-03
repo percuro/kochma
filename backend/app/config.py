@@ -494,10 +494,21 @@ def get_ai_settings() -> AiSettings | None:
     )
 
 
+def get_web_sources_value() -> str:
+    """WEB_SOURCES: the sites whose newest recipes Discover links to (see app/services/web_sources.py)."""
+    return os.getenv("WEB_SOURCES", "")
+
+
 def get_import_allowed_hosts() -> frozenset[str]:
     """Hosts the import may fetch although they are in a private network (an own recipe site at home)."""
     value = os.getenv("IMPORT_ALLOWED_HOSTS", "")
     return frozenset(host.strip().lower() for host in value.split(",") if host.strip())
+
+
+def _validate_web_sources() -> None:
+    from app.services.web_sources import parse_setting  # the registry lives with the service
+
+    parse_setting(get_web_sources_value())
 
 
 def validate() -> None:
@@ -526,5 +537,6 @@ def validate() -> None:
     get_photos_dir()
     get_max_photo_bytes()
     url_import_enabled()
+    _validate_web_sources()
     get_ai_settings()
     _validate_oidc()

@@ -7,6 +7,7 @@ import { useMeta } from '../hooks/useMeta';
 import { useT } from '../i18n';
 import { ApiError, apiFetch, errorText } from '../lib/api';
 import { isSocialUrl, keepImportPhotos, toBase64, type ImportPhoto } from '../lib/import-photos';
+import { bookmarklet, captureScript } from '../lib/page-capture';
 import { newKey, shrinkImage } from '../lib/recipes';
 import { AppImport } from './AppImport';
 import type { RecipeDraft } from '../lib/types';
@@ -27,7 +28,7 @@ export function RecipeImportPage() {
   const gid = useGroupId();
   const navigate = useNavigate();
   const meta = useMeta();
-  const shared = (useLocation().state as { shared?: { url: string; text: string } } | null)?.shared;
+  const shared = (useLocation().state as { shared?: { url: string; text: string; page?: { url: string; html: string } } } | null)?.shared;
   const [params, setParams] = useSearchParams();
   const ai = meta.data?.ai_import === true;
   const web = meta.data?.url_import !== false;
@@ -85,6 +86,13 @@ export function RecipeImportPage() {
     onSuccess: (draft) => open(draft, null),
   });
 
+  /** A page read in the browser (bookmarklet or shortcut): the server reads it without fetching anything */
+  const fromCapture = useMutation({
+    mutationFn: (page: { url: string; html: string }) =>
+      apiFetch<RecipeDraft>(`${base}/import-page`, { method: 'POST', body: JSON.stringify(page) }),
+    onSuccess: (draft) => open(draft, null),
+  });
+
   const read = useMutation({
     mutationFn: async (kind: 'photo' | 'text') => {
       const images = kind === 'photo' ? await Promise.all(photos.map((photo) => toBase64(photo.blob))) : [];
@@ -99,11 +107,13 @@ export function RecipeImportPage() {
   // text tab (see `wanted` above), the address of a page is filled in
   const handled = useRef(false);
   const { mutate: lookUp } = social;
+  const { mutate: readCaptured } = fromCapture;
   useEffect(() => {
     if (handled.current || !shared) return;
     handled.current = true;
-    if (shared.url && isSocialUrl(shared.url)) lookUp(shared.url);
-  }, [shared, lookUp]);
+    if (shared.page) readCaptured(shared.page);
+    else if (shared.url && isSocialUrl(shared.url)) lookUp(shared.url);
+  }, [shared, lookUp, readCaptured]);
 
   const submitUrl = (event: FormEvent) => {
     event.preventDefault();
@@ -130,8 +140,8 @@ export function RecipeImportPage() {
     });
 
   const labels: Record<Way, string> = { url: i.wayUrl, photo: i.wayPhoto, text: i.wayText, app: i.wayApp };
-  const busy = fromPage.isPending || social.isPending || read.isPending;
-  const failed = [fromPage, read].find((mutation) => mutation.isError)?.error
+  const busy = fromPage.isPending || fromCapture.isPending || social.isPending || read.isPending;
+  const failed = [fromPage, fromCapture, read].find((mutation) => mutation.isError)?.error
     ?? (social.error instanceof ApiError && social.error.code === 'social_needs_text' ? null : social.error);
 
   if (choice) {
@@ -186,6 +196,7 @@ export function RecipeImportPage() {
           <div className="button-row mt-0">
             <button type="submit" className="button primary" disabled={busy}>{busy ? r.importing : r.importLoad}</button>
           </div>
+          <FromBrowser open={params.get('help') === 'browser'} />
         </form>
       )}
 
@@ -238,5 +249,50 @@ export function RecipeImportPage() {
       {failed != null && !busy && <p className="error" role="alert">{errorText(failed)}</p>}
       <p className="subtle small">{way === 'url' ? r.importNote : way === 'app' ? t.appImport.privacy : i.privacy}</p>
     </>
+  );
+}
+
+/** For sites that refuse the server: a bookmarklet and an iPhone shortcut that hand over the open page. */
+function FromBrowser({ open }: { open: boolean }) {
+  const i = useT().importer;
+  const origin = window.location.origin;
+  return (
+    <details className="from-browser" open={open}>
+      <summary>{i.browserTitle}</summary>
+      <p className="subtle small">{i.browserIntro}</p>
+      <h3>{i.browserComputer}</h3>
+      <p className="small m-0">{i.browserComputerSteps}</p>
+      <CopyField label={i.browserBookmarklet} value={bookmarklet(origin)} />
+      <h3>{i.browserIphone}</h3>
+      <ol className="small">
+        {i.browserIphoneSteps.map((step) => <li key={step}>{step}</li>)}
+      </ol>
+      <CopyField label={i.browserScript} value={captureScript(origin, 'shortcut')} />
+      <p className="subtle small m-0">{i.browserPhoto}</p>
+    </details>
+  );
+}
+
+function CopyField({ label, value }: { label: string; value: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+    } catch {
+      // Not allowed: the field stays selectable
+    }
+  };
+  return (
+    <div className="form mt-1">
+      <label className="field m-0">
+        <span>{label}</span>
+        <textarea readOnly value={value} rows={3} spellCheck={false} onFocus={(e) => e.target.select()} />
+      </label>
+      <div className="button-row mt-0">
+        <button type="button" className="button small" onClick={() => void copy()}>{copied ? t.importer.browserCopied : t.importer.browserCopy}</button>
+      </div>
+    </div>
   );
 }

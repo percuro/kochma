@@ -19,6 +19,27 @@ A recipe already taken over is no longer suggested; the catalogue links to the s
 
 Words of the title, the ingredients and the tags, each also as the start of a word ("apfel" finds "Apfelstrudel"), in all languages or one.
 
+## Other sites
+
+When the operator names sites with `WEB_SOURCES` ([docs/configuration.md](configuration.md#recipes-on-other-sites)), a third view **Other sites** lists their newest recipes: the title, the site and the date, newest first, with a search in the titles and a chip for each site. **Take over** loads the recipe from its page through the ordinary [import from a web address](configuration.md#import-from-a-web-address) and opens the form, as if the address had been pasted; **View on the site** opens the page itself. A recipe the household saved from such an address says so and opens the saved one. **Choose sites** hides a site for the whole household.
+
+| Key | Site | What the server reads | Language |
+|---|---|---|---|
+| `chefkoch` | chefkoch.de | the feed "Rezept des Tages" (about 24) | German |
+| `eatsmarter` | eatsmarter.de | the feed "Rezepte des Tages" (10) | German |
+| `essen-und-trinken` | essen-und-trinken.de | the site's feed, recipes only (about 17 of 25) | German |
+| `zuckerjagdwurst` | zuckerjagdwurst.com | the sitemap, German recipes only (about 1,050) | German |
+| `allrecipes` | allrecipes.com | the publisher's feed, recipes only (about 40 of 50) | English |
+| `seriouseats` | seriouseats.com | the publisher's feed, recipes only (about 35 of 50) | English |
+
+**Only links are kept:** the title, the address and the date, which a feed or a sitemap tells anyone. Descriptions, pictures and the recipes themselves stay on the sites; their texts and photos belong to them. The list has no pictures for that reason: the server would have to copy them, or the browser fetch them from the site, which would tell the site who looks. A recipe and its photo come from the site only when someone takes it over, and then belong to the household like any recipe imported from an address; the recipe keeps its address as the source.
+
+**How often:** the server reads a feed every 3 hours and a sitemap once a day, one request per site; it does not ask on behalf of a household or a person. A feed names only its newest recipes, so a link from a feed stays 60 days after the feed last named it, and the list grows into the last weeks of each site. A sitemap names all recipes: what it no longer names goes. A sitemap names no titles; the server makes one from the address ("vegane-sommer-tartelettes" → "Vegane sommer tartelettes") and then reads the right one from the pages, 20 a round, the newest first. When a site cannot be read, its links stay; the administration (Administration → Other sites) shows when each site was last read and how, and reads all of them at once with **Read now**.
+
+**Sites that block servers:** some sites refuse requests from the addresses of hosting providers, whatever the user agent says. Measured on 4 December 2026 from a rented server: chefkoch.de refused everything (feed and pages, 403); allrecipes.com and seriouseats.com sent their feeds but refused the recipe pages, so the list fills but taking over fails; eatsmarter.de, essen-und-trinken.de and zuckerjagdwurst.com answered everything. From a home connection all six answered. The app does not disguise itself to get past such a block. When taking over fails this way, the row says so and leads to taking the recipe over **from the browser**: open it with **View on the site** and hand it to the app with a bookmarklet or an iPhone shortcut ([how](configuration.md#sites-that-refuse-the-server)); the import from a text or a screenshot works too, when the instance has a model. Try a site from your server before naming it: an administration that shows "not reachable" for a site, or the command below, tells.
+
+`python -m app.cli.web_sources fetch <key>` shows what the server would read from a site, without saving anything (`--titles 5` also reads titles from the pages of a sitemap).
+
 ## Where the recipes come from, and their licences
 
 | Source | Licence | What is kept with a saved recipe |

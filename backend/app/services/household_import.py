@@ -26,6 +26,7 @@ from app.models.shopping import ShoppingItem
 from app.models.stock import StockEntry, StockLog
 from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import User
+from app.models.web import WebSourceHidden
 from app.schemas.household_import import FORMAT, HouseholdExportFile, ImportCounts
 from app.services import food_groups, taste_service, unit_catalog
 from app.services.auth_service import utcnow
@@ -486,5 +487,8 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             db.add(
                 Dislike(group_id=gid, eater_id=eater.id, product_id=target[0], food_group=target[1], level=item.level)
             )
+    # Kept even for a site this instance does not read: it is hidden if the operator adds it later
+    for key in sorted(set(data.web_sources_hidden)):
+        db.add(WebSourceHidden(group_id=gid, source=key))
     db.flush()
     return group, recipes

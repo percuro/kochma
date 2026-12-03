@@ -8,6 +8,7 @@ Deleting a household must leave nothing behind: every table with a ``group_id`` 
 a row in the household of setUp, and none after the deletion.
 """
 
+import os
 import unittest
 
 from sqlalchemy import func, select
@@ -70,6 +71,8 @@ ROUTES = {
     ("GET", "/v1/groups/{group_id}/discover/{catalog_id}/image"): (404, None),
     ("PUT", "/v1/groups/{group_id}/discover/{catalog_id}/dismissed"): (404, None),
     ("DELETE", "/v1/groups/{group_id}/discover/{catalog_id}/dismissed"): (404, None),
+    ("PUT", "/v1/groups/{group_id}/web/sources/{key}/hidden"): (404, None),
+    ("DELETE", "/v1/groups/{group_id}/web/sources/{key}/hidden"): (404, None),
     ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/photos/from-catalog"): (404, {"catalog_id": "wb-de-1"}),
     ("DELETE", "/v1/groups/{group_id}/barcodes/{code}"): (404, None),
     ("DELETE", "/v1/groups/{group_id}/meal-slots/{slot_id}"): (404, None),
@@ -93,6 +96,9 @@ NOT_OBJECTS = {
     ("GET", "/v1/groups/{group_id}/discover/{catalog_id}/image"),
     ("PUT", "/v1/groups/{group_id}/discover/{catalog_id}/dismissed"),
     ("DELETE", "/v1/groups/{group_id}/discover/{catalog_id}/dismissed"),
+    # The sites are the same for every household too
+    ("PUT", "/v1/groups/{group_id}/web/sources/{key}/hidden"),
+    ("DELETE", "/v1/groups/{group_id}/web/sources/{key}/hidden"),
 }
 
 # Routes inside a household that take the ID of an object of that household
@@ -115,6 +121,7 @@ GROUP_ROUTES = [
     ("POST", "/recipes", {"title": "x"}),
     ("POST", "/recipes/parse", {"lines": ["1 x"]}),
     ("POST", "/recipes/import-url", {"url": "https://example.org/"}),
+    ("POST", "/recipes/import-page", {"url": "https://example.org/", "html": "<p>x</p>"}),
     ("POST", "/recipes/import-ai", {"text": "x"}),
     ("POST", "/recipes/social-text", {"url": "https://www.tiktok.com/@a/video/1"}),
     ("GET", "/photos.zip", None),
@@ -146,6 +153,8 @@ GROUP_ROUTES = [
     ("POST", "/eaters", {"name": "x"}),
     ("GET", "/discover/suggestions", None),
     ("GET", "/discover/search?q=apfel", None),
+    ("GET", "/web/links", None),
+    ("GET", "/web/sources", None),
 ]
 
 
@@ -208,6 +217,9 @@ class IsolationTest(unittest.TestCase):
         self.bert.put(f"{self.base}/products/{flour['product_id']}/food-groups", json={"food_groups": ["gluten"]})
         # Not for us: a recipe of the catalogue
         self.bert.put(f"{self.base}/discover/wb-de-2/dismissed")
+        # A site of WEB_SOURCES the household does not want to see
+        os.environ["WEB_SOURCES"] = "chefkoch"
+        self.bert.put(f"{self.base}/web/sources/chefkoch/hidden")
         self.bert_ids = {
             "group_id": gid,
             "user_id": carl_id,
@@ -226,6 +238,7 @@ class IsolationTest(unittest.TestCase):
             "eater_id": child["id"],
             "code": "4000000000105",
             "catalog_id": "wb-de-2",
+            "key": "chefkoch",
             "session_id": self.bert.get("/v1/account/sessions").json()[0]["id"],
             "token_id": self.bert.post(
                 "/v1/account/tokens", json={"label": "HA", "group_id": gid, "scopes": ["read"]}

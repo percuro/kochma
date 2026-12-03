@@ -269,3 +269,10 @@ article > .card { margin-top: var(--space-5); }
 .taste.allergy { color: var(--danger-text); font-weight: 600; }
 .taste svg { width: 0.875rem; height: 0.875rem; flex: none; align-self: center; }
 .notice .taste.allergy { color: inherit; }
+
+/* Discover, other sites: the title takes the line, the buttons wrap below it on a phone */
+.web-title { flex-basis: 14rem; }
+.from-browser { margin-top: var(--space-4); }
+.from-browser summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
+.from-browser h3 { font-size: var(--text-base); margin: var(--space-4) 0 var(--space-2); }
+.from-browser textarea { width: 100%; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

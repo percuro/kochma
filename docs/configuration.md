@@ -43,6 +43,7 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `MAX_PHOTO_KB` | `12288` (12 MB) | Largest photo accepted. The app shrinks photos before sending, so this only matters for uploads through the API. |
 | `URL_IMPORT` | on | Recipes can be read from a web address; `off` turns that off. See [Import from a web address](#import-from-a-web-address). |
 | `IMPORT_ALLOWED_HOSTS` | – | Hosts the import may fetch although they are in a private network, comma-separated. |
+| `WEB_SOURCES` | – | Sites whose newest recipes Discover lists as links, comma-separated. See [Recipes on other sites](#recipes-on-other-sites). |
 | `BARCODE_LOOKUP` | on | An unknown barcode is looked up at Open Food Facts; `off` turns that off. See [Barcodes](#barcodes). |
 | `BARCODE_LOOKUP_URL` | `https://world.openfoodfacts.org` | Where barcodes are looked up: Open Food Facts or a mirror with the same API. |
 | `CATALOG` | on | The recipe catalogue that ships with the app (Wikibooks and the own collection): suggestions and search; `off` hides it. See [Discovering recipes](discover.md). |
@@ -127,6 +128,29 @@ Because the address comes from a person, the server makes sure it cannot be used
 
 - `URL_IMPORT=off` turns the import off; the app then hides it.
 - `IMPORT_ALLOWED_HOSTS=recipes.lan` exempts hosts from the check, for a recipe site in your own network. Name only hosts you would let every member of every household fetch from.
+
+## Recipes on other sites
+
+`WEB_SOURCES` names sites whose newest recipes Discover lists as links ([docs/discover.md](discover.md#other-sites)). Nothing is set by default.
+
+```env
+WEB_SOURCES=chefkoch,eatsmarter,essen-und-trinken,zuckerjagdwurst,allrecipes,seriouseats
+# a site of your own: a name and the address of its RSS or Atom feed or its sitemap
+WEB_SOURCES=chefkoch,Our blog=https://blog.example.org/feed.xml
+```
+
+The keys are in the table in [docs/discover.md](discover.md#other-sites); `python -m app.cli.web_sources list` lists them too. Some sites block requests from servers in data centres; try each with `python -m app.cli.web_sources fetch <key>` on the server first ([which ones did](discover.md#other-sites)). An entry of your own keeps every address on the feed's host, articles included. An unknown key stops the start with a message.
+
+**Privacy:** with `WEB_SOURCES` set, the server contacts these sites by itself: a feed every 3 hours, a sitemap once a day, and up to 20 recipe pages of a sitemap a round to read their titles. It sends the same user agent as the import from a web address and nothing about the households; the requests go through the same checks against reaching into the own network (`IMPORT_ALLOWED_HOSTS` applies). Taking a recipe over is an ordinary import, so with `URL_IMPORT=off` there are no links either.
+
+### Sites that refuse the server
+
+Some sites block requests from servers in data centres, whatever the user agent says (from a rented server in December 2026: chefkoch.de entirely, the recipe pages of allrecipes.com and seriouseats.com). The import from a web address then fails with "the page could not be loaded". The page itself opens fine in a browser, so the recipe is taken over from there: under Import → Web address → **The site refuses the server?** the app shows
+
+- a **bookmarklet** for a computer: a bookmark whose address is a short script. Clicked on a recipe page, it takes the parts of the page that describe the recipe (the JSON-LD blocks that name a Recipe, else the Microdata of the recipe, and the `og:` tags) and opens `/share#page=…` of this instance;
+- the same script for an **iPhone shortcut** in the share sheet of Safari ("Run JavaScript on Web Page", then "Open URLs"), with the steps to set it up.
+
+The part after `#` never reaches the server; the app reads it and sends it to `POST /groups/{id}/recipes/import-page`, which reads it like a fetched page and fetches nothing. The recipe keeps the page's address as its source. Its photo is still fetched by the server and is missing when the site blocks its pictures as well. The scripts carry the instance's own address and are shown by the instance; there is nothing to configure. Discover → Other sites leads there when taking over a link fails this way.
 
 ## Barcodes
 
