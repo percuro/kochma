@@ -126,7 +126,7 @@ export function PlanShoppingPage() {
                     <span className="main">
                       <span className="title">{entry.title}</span>
                       <span className="meta">
-                        {[`${weekdayShort(entry.day, locale)} ${format.date(entry.day)}`, entry.servings ? t.recipes.servingsCount(entry.servings) : null, entry.shopped ? p.shoppedBefore : null].filter(Boolean).join(' · ')}
+                        {[`${weekdayShort(entry.day, locale)} ${format.date(entry.day)}`, entry.kind === 'product' ? stockText(parseFraction(entry.amount ?? null), entry.unit ?? null, locale, t.pantry.pieces) || null : entry.servings ? t.recipes.servingsCount(entry.servings) : null, entry.shopped ? p.shoppedBefore : null].filter(Boolean).join(' · ')}
                       </span>
                     </span>
                   </label>

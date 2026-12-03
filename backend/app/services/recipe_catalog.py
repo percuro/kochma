@@ -68,6 +68,9 @@ class _Entry:
     source: str
     reviewed: bool
     has_image: bool
+    meals: frozenset[str]
+    # A translation: the recipe it translates
+    translated_from: str | None
     # (name key, food groups, words of the name)
     lines: tuple[tuple[str, tuple[str, ...], frozenset[str]], ...]
 
@@ -103,9 +106,13 @@ def _all() -> list[_Entry]:
                     row["source"],
                     bool(row["reviewed"]),
                     bool(row["has_image"]),
+                    frozenset(row["meals"].split()),
+                    row["translated_from"],
                     tuple(lines.get(row["rowid"], ())),
                 )
-                for row in db.execute("SELECT rowid, id, lang, source, reviewed, has_image FROM recipes")
+                for row in db.execute(
+                    "SELECT rowid, id, lang, source, reviewed, has_image, meals, translated_from FROM recipes"
+                )
             ]
         finally:
             db.close()
@@ -123,6 +130,16 @@ def forget() -> None:
 
 def _visible(reviewed: bool) -> bool:
     return reviewed or catalog_drafts_enabled()
+
+
+def _hidden(language: str) -> set[str]:
+    """A recipe and its translation are one recipe: a German household sees the translation, any
+    other the original."""
+    hidden = set()
+    for entry in _all():
+        if entry.translated_from is not None:
+            hidden.add(entry.translated_from if language == entry.lang else entry.id)
+    return hidden
 
 
 def _load(db: sqlite3.Connection, ids: list[str]) -> dict[str, dict]:
@@ -151,11 +168,20 @@ def get(catalog_id: str) -> dict:
 
 
 def _saved(ctx: GroupContext) -> dict[str, int]:
-    """Catalogue id -> the household's recipe saved from it."""
+    """Catalogue id -> the household's recipe saved from it. A recipe and its translation count as one."""
     rows = ctx.db.execute(
         select(Recipe.catalog_id, Recipe.id).where(Recipe.group_id == ctx.group.id, Recipe.catalog_id.is_not(None))
     )
-    return {catalog_id: recipe_id for catalog_id, recipe_id in rows}
+    saved = {catalog_id: recipe_id for catalog_id, recipe_id in rows}
+    if saved and catalog_enabled():
+        for entry in _all():
+            if entry.translated_from is None:
+                continue
+            if entry.id in saved:
+                saved.setdefault(entry.translated_from, saved[entry.id])
+            elif entry.translated_from in saved:
+                saved[entry.id] = saved[entry.translated_from]
+    return saved
 
 
 def _dismissed(ctx: GroupContext) -> set[str]:
@@ -230,6 +256,8 @@ def _card(recipe: dict, saved: dict[str, int], have: tuple[int, int] | None, tas
         "servings": recipe.get("servings"),
         "minutes": _minutes(recipe),
         "tags": recipe.get("tags", []),
+        "meals": recipe.get("meals", []),
+        "translated": recipe.get("translated_from") is not None,
         "image": bool(recipe.get("image")) and catalog_images_enabled(),
         "reviewed": recipe.get("reviewed", True),
         "have": have[0] if have else None,
@@ -265,6 +293,7 @@ def read(ctx: GroupContext, catalog_id: str) -> dict:
         "license": recipe["license"],
         "license_url": recipe.get("license_url"),
         "credit": recipe.get("credit"),
+        "note": recipe.get("note"),
         "image_credit": (
             {
                 "credit": image.get("credit"),
@@ -288,10 +317,16 @@ def _match(query: str) -> str | None:
     return " ".join(f'"{word}"*' for word in words) or None
 
 
-def search(ctx: GroupContext, query: str, lang: str | None, offset: int = 0) -> dict:
+def _meal_filter(meal: str | None) -> str:
+    return "" if meal is None else f" AND (' ' || recipes.meals || ' ') LIKE '% {meal} %'"
+
+
+def search(ctx: GroupContext, query: str, lang: str | None, offset: int = 0, meal: str | None = None) -> dict:
+    """Words of the title, the ingredients and the tags; ``meal`` (breakfast, main, snack) only what suits it."""
     match = _match(query)
     if match is None:
         return {"recipes": [], "more": False}
+    hidden = _hidden(ctx.group.language)
     db = _connect()
     try:
         sql = (
@@ -304,9 +339,11 @@ def search(ctx: GroupContext, query: str, lang: str | None, offset: int = 0) -> 
             params.append(lang)
         if not catalog_drafts_enabled():
             sql += " AND recipes.reviewed = 1"
-        sql += " ORDER BY bm25(search, 10.0, 2.0, 3.0) LIMIT ? OFFSET ?"
-        params += [PAGE + 1, offset]
-        ids = [row["id"] for row in db.execute(sql, params)]
+        sql += _meal_filter(meal)
+        sql += " ORDER BY bm25(search, 10.0, 2.0, 3.0)"
+        # The hidden half of a translated pair is skipped here, so that pages stay full
+        rows = (row["id"] for row in db.execute(sql, params))
+        ids = [catalog_id for catalog_id in rows if catalog_id not in hidden][offset : offset + PAGE + 1]
         recipes = _load(db, ids[:PAGE])
     finally:
         db.close()
@@ -334,12 +371,12 @@ def _cards(ctx: GroupContext, recipes: list[dict]) -> list[dict]:
 # ---------- Suggestions ----------
 
 
-def suggestions(ctx: GroupContext, today: date, offset: int = 0) -> dict:
-    """What suits the household today: best first, a page at a time."""
+def suggestions(ctx: GroupContext, today: date, offset: int = 0, meal: str | None = None) -> dict:
+    """What suits the household today: best first, a page at a time; ``meal`` only what suits that meal."""
     if not catalog_enabled():
         raise _off()
-    entries = [entry for entry in _all() if _visible(entry.reviewed)]
-    left_out = set(_saved(ctx)) | _dismissed(ctx)
+    entries = [entry for entry in _all() if _visible(entry.reviewed) and (meal is None or meal in entry.meals)]
+    left_out = set(_saved(ctx)) | _dismissed(ctx) | _hidden(ctx.group.language)
     entries = [entry for entry in entries if entry.id not in left_out]
     tastes = taste_service.name_conflicts(ctx, {entry.id: [line[:2] for line in entry.lines] for entry in entries})
     words, phrases = _pantry(ctx)

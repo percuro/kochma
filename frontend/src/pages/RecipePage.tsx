@@ -58,6 +58,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const facts = [
     minutes !== null && r.minutes(minutes),
     recipe.last_cooked_on && r.lastCooked(format.date(recipe.last_cooked_on)),
+    ...(recipe.meals ?? []).map((meal) => t.plan.kinds[meal]),
     ...recipe.tags,
   ].filter(Boolean);
 

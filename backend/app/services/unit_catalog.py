@@ -148,10 +148,22 @@ LEFTOVERS = {
     "en": "Leftovers: {title}",
 }
 
-# The meals a new household plans
+# The meals a new household plans: (name, kind)
 MEAL_SLOTS = {
-    "de": ("Mittagessen", "Abendessen"),
-    "en": ("Lunch", "Dinner"),
+    "de": (
+        ("Frühstück", "breakfast"),
+        ("Vormittagssnack", "snack"),
+        ("Mittagessen", "main"),
+        ("Nachmittagssnack", "snack"),
+        ("Abendessen", "main"),
+    ),
+    "en": (
+        ("Breakfast", "breakfast"),
+        ("Morning snack", "snack"),
+        ("Lunch", "main"),
+        ("Afternoon snack", "snack"),
+        ("Dinner", "main"),
+    ),
 }
 
 LOCATIONS = {

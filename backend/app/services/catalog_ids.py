@@ -1,6 +1,7 @@
 """How catalogue recipes are named, and the licences they come with."""
 
-CATALOG_ID = r"^(?:wb-(?:de|en)-\d{1,12}|own-[a-z0-9]+(?:-[a-z0-9]+)*)$"
+# "wb-en-1234-de": the German translation of an English recipe
+CATALOG_ID = r"^(?:wb-(?:de|en)-\d{1,12}|wb-en-\d{1,12}-de|own-[a-z0-9]+(?:-[a-z0-9]+)*)$"
 
 LICENSE_URLS = {
     "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",

@@ -20,6 +20,7 @@ from app.schemas.plan import (
     ShoppingRange,
     SlotOrder,
     SlotRead,
+    SlotUpdate,
     SlotWrite,
     SuggestionRead,
     Today,
@@ -86,18 +87,20 @@ def set_prep(plan_entry_id: int, data: PrepWrite, ctx: GroupContext = Depends(re
 
 @router.post("/plan/entries/{plan_entry_id}/done", response_model=EntryDone)
 def mark_done(plan_entry_id: int, data: DoneWrite | None = None, ctx: GroupContext = Depends(require_member)):
-    """Eaten (or not after all). Leftovers marked eaten are taken out of the pantry; ``batch`` undoes that."""
+    """Eaten (or not after all). Leftovers and things from the pantry marked eaten are taken out of the
+    pantry; ``batch`` undoes that."""
     return plan_service.done(ctx, plan_entry_id, (data or DoneWrite()).done)
 
 
 @router.get("/plan/suggestions", response_model=list[SuggestionRead])
 def suggestions(
     servings: int | None = Query(default=None, ge=1, le=999),
+    slot_id: int | None = Query(default=None, description="A meal: the recipes that suit it come first"),
     ctx: GroupContext = Depends(require_member),
     today: date = Depends(get_group_today),
 ):
     """ "What can I cook?": every recipe, the ones the pantry covers best first."""
-    return plan_service.suggestions(ctx, servings, today)
+    return plan_service.suggestions(ctx, servings, today, slot_id)
 
 
 @router.post("/plan/shopping/preview", response_model=ShoppingPreview)
@@ -129,7 +132,7 @@ def list_slots(ctx: GroupContext = Depends(require_member)):
 
 @router.post("/meal-slots", response_model=SlotRead, status_code=status.HTTP_201_CREATED)
 def create_slot(data: SlotWrite, ctx: GroupContext = Depends(require_member)):
-    return plan_service.create_slot(ctx, data.name)
+    return plan_service.create_slot(ctx, data.name, data.kind)
 
 
 @router.put("/meal-slots/order", response_model=list[SlotRead])
@@ -138,8 +141,9 @@ def order_slots(data: SlotOrder, ctx: GroupContext = Depends(require_member)):
 
 
 @router.patch("/meal-slots/{slot_id}", response_model=SlotRead)
-def rename_slot(slot_id: int, data: SlotWrite, ctx: GroupContext = Depends(require_member)):
-    return plan_service.rename_slot(ctx, slot_id, data.name)
+def update_slot(slot_id: int, data: SlotUpdate, ctx: GroupContext = Depends(require_member)):
+    """Rename a meal or say what it is."""
+    return plan_service.update_slot(ctx, slot_id, fields_of(data, sent_only=True))
 
 
 @router.delete("/meal-slots/{slot_id}", status_code=status.HTTP_204_NO_CONTENT)

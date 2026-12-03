@@ -1,21 +1,31 @@
 from datetime import date, datetime
+from fractions import Fraction
 
 from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
-from app.models.product import Product
+from app.db.types import Quantity
+from app.models.product import Product, Unit
 from app.models.recipe import Recipe
 
 # What a day of the plan holds
 KIND_RECIPE = "recipe"
 KIND_LEFTOVERS = "leftovers"
 KIND_NOTE = "note"
-KINDS = (KIND_RECIPE, KIND_LEFTOVERS, KIND_NOTE)
+# Something from the pantry as it is: an apple, a yoghurt
+KIND_PRODUCT = "product"
+KINDS = (KIND_RECIPE, KIND_LEFTOVERS, KIND_NOTE, KIND_PRODUCT)
+
+# What a meal of the day is, and what a recipe suits: the plan offers fitting recipes first
+MEAL_BREAKFAST = "breakfast"
+MEAL_MAIN = "main"
+MEAL_SNACK = "snack"
+MEAL_KINDS = (MEAL_BREAKFAST, MEAL_MAIN, MEAL_SNACK)
 
 
 class MealSlot(Base):
-    """A meal of the day (lunch, dinner); the household sets its own, the plan is sorted by ``position``."""
+    """A meal of the day (breakfast, lunch, a snack); the household sets its own, the plan is sorted by ``position``."""
 
     __tablename__ = "meal_slots"
 
@@ -23,6 +33,8 @@ class MealSlot(Base):
     group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(60), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # breakfast, main or snack (MEAL_KINDS); None: something else
+    kind: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
 
 class PlanEntry(Base):
@@ -43,6 +55,11 @@ class PlanEntry(Base):
     # Leftovers: the product that holds them in the pantry
     product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
     servings: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Something from the pantry: how much of the product (None: some)
+    amount: Mapped[Fraction | None] = mapped_column(Quantity, nullable=True)
+    unit_id: Mapped[int | None] = mapped_column(
+        ForeignKey("units.id", ondelete="SET NULL", name="fk_plan_entries_unit_id"), nullable=True
+    )
     # Leftovers of a recipe cooked ahead: the entry of the day it is cooked (meal prep)
     prep_entry_id: Mapped[int | None] = mapped_column(
         ForeignKey("plan_entries.id", ondelete="SET NULL", name="fk_plan_entries_prep_entry_id"), nullable=True
@@ -61,6 +78,7 @@ class PlanEntry(Base):
     slot: Mapped[MealSlot | None] = relationship()
     recipe: Mapped[Recipe | None] = relationship()
     product: Mapped[Product | None] = relationship()
+    unit: Mapped[Unit | None] = relationship()
     # Meal prep: the entry it was cooked ahead in, and the meals cooked ahead in this one
     prep_entry: Mapped["PlanEntry | None"] = relationship(remote_side="PlanEntry.id", back_populates="prep_meals")
     prep_meals: Mapped[list["PlanEntry"]] = relationship(

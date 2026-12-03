@@ -47,6 +47,8 @@ SOURCES = {
 DATA = Path(__file__).resolve().parent.parent / "data" / "catalog.jsonl.gz"
 # The project's own recipes, one TOML file each (see catalog/README.md)
 OWN = Path(__file__).resolve().parents[3] / "catalog" / "own"
+# German translations of English recipes, one TOML file each (see catalog/README.md)
+TRANSLATED = Path(__file__).resolve().parents[3] / "catalog" / "translations" / "de"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 THUMB_WIDTH = 800
 
@@ -167,10 +169,10 @@ def cmd_fetch(raw: Path, langs: list[str]) -> None:
         images_path.write_text(json.dumps(images, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def cmd_build(raw: Path, out: Path, own: Path) -> None:
+def cmd_build(raw: Path, out: Path, own: Path, translated: Path = TRANSLATED) -> None:
     from app.catalog import build
 
-    recipes, report = build.collect(raw, own)
+    recipes, report = build.collect(raw, own, translated)
     build.write(recipes, out)
     print(build.report_text(report))
     print(f"{len(recipes)} recipes -> {out} ({out.stat().st_size // 1024} KB)")

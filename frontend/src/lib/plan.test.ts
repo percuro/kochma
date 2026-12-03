@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, byDay, daysBetween, lacking, mondayOf, nextToday, slotName, weekDays, weekdayShort, weekRange } from './plan';
+import { addDays, byDay, daysBetween, lacking, mondayOf, nextFreeSlot, nextToday, slotName, weekDays, weekdayShort, weekRange } from './plan';
 import type { PlanEntry } from './types';
 
 const entry = (fields: Partial<PlanEntry>): PlanEntry => ({
@@ -38,6 +38,24 @@ describe('entries', () => {
     expect(byDay([lunch, dinner, tomorrow]).get('2026-11-24')).toEqual([lunch, dinner]);
     expect(nextToday([lunch, dinner, tomorrow], '2026-11-24')).toBe(dinner);
     expect(nextToday([entry({ kind: 'note', note: 'Auswärts' })], '2026-11-24')).toBeNull();
+  });
+
+  it('plans the first meal of a day that has nothing yet', () => {
+    const slots = [
+      { id: 1, name: 'Frühstück', position: 0, kind: 'breakfast' as const },
+      { id: 2, name: 'Vormittagssnack', position: 1, kind: 'snack' as const },
+      { id: 3, name: 'Mittagessen', position: 2, kind: 'main' as const },
+    ];
+    expect(nextFreeSlot([], slots, '2026-11-24')).toBe(1);
+    const planned = [entry({ slot_id: 1 }), entry({ id: 2, slot_id: 3 }), entry({ id: 3, day: '2026-11-25', slot_id: 2 })];
+    expect(nextFreeSlot(planned, slots, '2026-11-24')).toBe(2);
+    expect(nextFreeSlot([...planned, entry({ id: 4, slot_id: 2 })], slots, '2026-11-24')).toBe(1);
+    expect(nextFreeSlot([], [], '2026-11-24')).toBeNull();
+  });
+
+  it('says when something from the pantry is missing', () => {
+    expect(lacking(entry({ kind: 'product', stock_state: 'short' }))).toBe(1);
+    expect(lacking(entry({ kind: 'product', stock_state: 'enough' }))).toBeNull();
   });
 
   it('names the meal only when there is more than one', () => {

@@ -1,8 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.8.0-rc.2 (2026-12-03)
 
+Breakfast and snacks in the plan.
+
+- **Five meals a day:** a new household starts with breakfast, a morning snack, lunch, an afternoon snack and dinner. The update gives every household breakfast and the two snacks, unless it has a meal of that kind already (found by its name: "Frühstück", "Jause", "Snack" …); its own meals keep their names and order. Each meal has a kind (breakfast, main meal, snack, other), set in the meals' page.
+- **Recipes that suit the meal come first** when planning; a recipe says in its form which meals it suits. Without a fitting recipe of its own, the plan links to the catalogue's ideas for breakfast or snacks. The day's "+" opens the first meal of the day that has nothing yet.
+- **Something from the pantry in the plan:** an apple, 150 g yoghurt. The entry says when the pantry has not enough, marking it eaten books it out, and shopping for the plan and "for tomorrow" count it. `GET …/today` gives its amount and unit.
+- **Discover by meal:** suggestions and search can be narrowed to breakfast, snacks or main dishes; the catalogue knows them from the Wikibooks categories (and, in German, a few words of the title).
+- **About 140 English breakfast and snack recipes translated into German** (metric, °C), kept in `catalog/translations/de/` under CC BY-SA 4.0 like their originals; a German household sees the translation instead of the original, a saved one notes "Aus dem Englischen übersetzt".
+- The recipe list now carries what a recipe suits; the household export holds the kinds of the meals, the meals a recipe suits and the amounts of products in the plan (optional fields, older files still import).
+- New columns `meal_slots.kind`, `recipes.meals`, `plan_entries.amount`, `plan_entries.unit_id` (migration `0010`).
 - **The model that reads photos and texts is Sonnet 5.5 by default** (`AI_MODEL`, until now Opus 5.5). In the first test against the real API (14 recipes, 10 of them from photos) it read as well as Opus 5.5 at about 40 % of the cost and in about half the time: around 1.5 US cents a recipe. An instance that set `AI_MODEL` keeps its model. Measured costs are in [docs/configuration.md](docs/configuration.md#recipes-from-photos-and-texts).
+- A dialog that starts with a day or a choice (planning a meal) opens with its title in focus: on an iPhone the date picker covered the dialog as soon as it opened.
 - An import with the model whose key has no credit left says so ("the instance's credit for the model is used up") instead of "the model could not work with this", which sounded like the recipe's fault. Found with the first request against the real API.
 
 ## 0.8.0-rc.1 (2026-12-02)

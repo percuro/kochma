@@ -209,6 +209,8 @@ class RecipeWrite(BaseModel):
     notes: str | None = Field(default=None, max_length=10_000)
     # To do the day before: "soak the beans"
     prep_ahead: str | None = Field(default=None, max_length=300)
+    # The meals it suits; the plan offers it first for those
+    meals: list[Literal["breakfast", "main", "snack"]] = Field(default_factory=list, max_length=3)
     tags: list[str] = Field(default_factory=list, max_length=20)
     ingredients: list[IngredientLine] = Field(default_factory=list, max_length=200)
     steps: list[str] = Field(default_factory=list, max_length=100)
@@ -252,6 +254,8 @@ class RecipeSummary(BaseModel):
     prep_minutes: int | None
     cook_minutes: int | None
     tags: list[str]
+    # The meals it suits (breakfast, main, snack); empty: not said
+    meals: list[str] = []
     # File of the cover photo, None without one
     photo: str | None
     # Names of what goes in, for the search

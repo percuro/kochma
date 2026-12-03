@@ -53,11 +53,23 @@ class PlanTests(GroupSetupMixin, unittest.TestCase):
 
     # ----- meals and the week -----
 
-    def test_a_new_household_plans_lunch_and_dinner(self):
-        self.assertEqual([slot["name"] for slot in self.slots()], ["Mittagessen", "Abendessen"])
+    def mains(self) -> list[dict]:
+        return [slot for slot in self.slots() if slot["kind"] == "main"]
+
+    def test_a_new_household_plans_breakfast_two_snacks_lunch_and_dinner(self):
+        self.assertEqual(
+            [(slot["name"], slot["kind"]) for slot in self.slots()],
+            [
+                ("Frühstück", "breakfast"),
+                ("Vormittagssnack", "snack"),
+                ("Mittagessen", "main"),
+                ("Nachmittagssnack", "snack"),
+                ("Abendessen", "main"),
+            ],
+        )
 
     def test_the_week_runs_from_monday_and_is_sorted_by_meal(self):
-        lunch, dinner = self.slots()
+        lunch, dinner = self.mains()
         soup = self.recipe("Suppe", ["1 l Wasser"])
         self.plan(TODAY, recipe_id=soup["id"], slot_id=dinner["id"])
         self.plan(TODAY, "note", note="Auswärts", slot_id=lunch["id"])
@@ -76,12 +88,22 @@ class PlanTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual((entry["title"], entry["slot_id"]), ("Brote", None))
 
     def test_meals_can_be_added_and_ordered(self):
-        lunch, dinner = self.slots()
-        breakfast = self.alex.post(f"{self.base}/meal-slots", json={"name": "Frühstück"}).json()
-        ordered = self.alex.put(
-            f"{self.base}/meal-slots/order", json={"ids": [breakfast["id"], lunch["id"], dinner["id"]]}
-        ).json()
-        self.assertEqual([slot["name"] for slot in ordered], ["Frühstück", "Mittagessen", "Abendessen"])
+        ids = [slot["id"] for slot in self.slots()]
+        brunch = self.alex.post(f"{self.base}/meal-slots", json={"name": "Brunch", "kind": "breakfast"}).json()
+        self.assertEqual((brunch["name"], brunch["kind"]), ("Brunch", "breakfast"))
+        ordered = self.alex.put(f"{self.base}/meal-slots/order", json={"ids": [brunch["id"], *ids]}).json()
+        self.assertEqual([slot["name"] for slot in ordered][:2], ["Brunch", "Frühstück"])
+
+    def test_a_meal_says_what_it_is(self):
+        tea = self.alex.post(f"{self.base}/meal-slots", json={"name": "Tea"}).json()
+        self.assertIsNone(tea["kind"])
+        snack = self.alex.patch(f"{self.base}/meal-slots/{tea['id']}", json={"kind": "snack"}).json()
+        self.assertEqual((snack["name"], snack["kind"]), ("Tea", "snack"))
+        renamed = self.alex.patch(f"{self.base}/meal-slots/{tea['id']}", json={"name": "Jause"}).json()
+        self.assertEqual((renamed["name"], renamed["kind"]), ("Jause", "snack"))
+        other = self.alex.patch(f"{self.base}/meal-slots/{tea['id']}", json={"kind": None}).json()
+        self.assertIsNone(other["kind"])
+        self.assertEqual(self.alex.patch(f"{self.base}/meal-slots/{tea['id']}", json={"kind": "tea"}).status_code, 422)
 
     def test_moving_an_entry_made_on_an_old_state_is_refused(self):
         entry = self.plan(TODAY, "note", note="Pizza")
@@ -274,10 +296,120 @@ class PlanTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(refused.status_code, 422)
 
     def test_the_export_has_the_plan(self):
-        self.plan(TODAY, "note", note="Auswärts", slot_id=self.slots()[1]["id"])
+        self.plan(TODAY, "note", note="Auswärts", slot_id=self.mains()[1]["id"])
         export = self.alex.get(f"{self.base}/export.json").json()
-        self.assertEqual([slot["name"] for slot in export["meal_slots"]], ["Mittagessen", "Abendessen"])
+        self.assertEqual(
+            [(slot["name"], slot["kind"]) for slot in export["meal_slots"]][2:],
+            [("Mittagessen", "main"), ("Nachmittagssnack", "snack"), ("Abendessen", "main")],
+        )
         self.assertEqual([(e["day"], e["kind"], e["note"]) for e in export["meal_plan"]], [(TODAY, "note", "Auswärts")])
+
+    # ----- breakfast and snacks: what suits a meal, and things from the pantry -----
+
+    def test_recipes_that_suit_the_meal_come_first(self):
+        breakfast, morning = self.slots()[:2]
+        muesli = self.recipe("Müsli", ["50 g Haferflocken"])
+        self.alex.put(
+            f"{self.base}/recipes/{muesli['id']}",
+            json={"title": "Müsli", "servings": 4, "meals": ["breakfast"], "ingredients": [], "steps": []},
+        )
+        self.recipe("Apfelstrudel", ["1 kg Äpfel"])
+        self.recipe("Bohnensuppe", ["500 g Bohnen"])
+        for_breakfast = self.alex.get(f"{self.base}/plan/suggestions", params={"slot_id": breakfast["id"]}).json()
+        self.assertEqual([(item["recipe"]["title"], item["fits"]) for item in for_breakfast][0], ("Müsli", True))
+        self.assertEqual(for_breakfast[0]["recipe"]["meals"], ["breakfast"])
+        # A recipe that says nothing counts as a main meal
+        lunch = self.mains()[0]
+        for_lunch = self.alex.get(f"{self.base}/plan/suggestions", params={"slot_id": lunch["id"]}).json()
+        self.assertEqual(for_lunch[-1]["recipe"]["title"], "Müsli")
+        self.assertTrue(all(item["fits"] for item in for_lunch[:-1]))
+        # Without a meal, nothing is said to fit
+        self.assertFalse(any(item["fits"] for item in self.alex.get(f"{self.base}/plan/suggestions").json()))
+        self.assertEqual(self.alex.get(f"{self.base}/plan/suggestions", params={"slot_id": 99999}).status_code, 404)
+        del morning
+
+    def test_a_recipe_says_which_meals_it_suits(self):
+        body = {"title": "Porridge", "servings": 2, "meals": ["snack", "breakfast", "snack"], "steps": []}
+        recipe = self.alex.post(f"{self.base}/recipes", json=body).json()
+        self.assertEqual(recipe["meals"], ["breakfast", "snack"])
+        listed = self.alex.get(f"{self.base}/recipes").json()
+        self.assertEqual([item["meals"] for item in listed], [["breakfast", "snack"]])
+        self.assertEqual(self.alex.post(f"{self.base}/recipes", json={**body, "meals": ["brunch"]}).status_code, 422)
+        export = self.alex.get(f"{self.base}/export.json").json()
+        self.assertEqual(export["recipes"][0]["meals"], ["breakfast", "snack"])
+
+    def test_something_from_the_pantry_is_planned_eaten_and_bought(self):
+        apples = self.bought("3 Äpfel")["product_id"]
+        morning = self.slots()[1]
+        entry = self.plan(TODAY, "product", product_id=apples, amount="1", slot_id=morning["id"])
+        self.assertEqual(
+            (entry["kind"], entry["title"], entry["amount"], entry["unit"], entry["stock_state"]),
+            ("product", "Äpfel", "1", None, "enough"),
+        )
+        # Four more tomorrow: the pantry has two left after today's
+        tomorrow = self.plan(TOMORROW, "product", product_id=apples, amount="4", slot_id=morning["id"])
+        self.assertEqual(tomorrow["stock_state"], "short")
+        self.assertEqual(self.week()["tomorrow"][0]["missing"], ["Äpfel"])
+        line = self.line(self.preview(), "Äpfel")
+        self.assertEqual((line["needed"], line["in_stock"], line["to_buy"]), ("5", "3", "2"))
+        self.assertEqual(sorted(line["entry_ids"]), sorted([entry["id"], tomorrow["id"]]))
+        self.assertEqual({e["kind"] for e in self.preview()["entries"]}, {"product"})
+
+        eaten = self.alex.post(f"{self.base}/plan/entries/{entry['id']}/done").json()
+        self.assertTrue(eaten["done"])
+        self.assertEqual(self.stock(apples)["total"], "2")
+        # Not eaten after all
+        self.alex.post(f"{self.base}/pantry/log/{eaten['batch']}/undo")
+        self.assertEqual(self.stock(apples)["total"], "3")
+
+        # Changed: how much
+        changed = self.alex.patch(f"{self.base}/plan/entries/{tomorrow['id']}", json={"amount": "2"}).json()
+        self.assertEqual((changed["amount"], changed["stock_state"]), ("2", "enough"))
+
+        export = self.alex.get(f"{self.base}/export.json").json()
+        self.assertIn(
+            ("product", apples, "2"), [(e["kind"], e["product_id"], e["amount"]) for e in export["meal_plan"]]
+        )
+
+    def test_eating_more_than_is_there_says_what_was_short(self):
+        yoghurt = self.bought("500 g Joghurt")["product_id"]
+        entry = self.plan(TODAY, "product", product_id=yoghurt, amount="0.75", unit_id=self.unit("kg"))
+        self.assertEqual(entry["stock_state"], "short")
+        eaten = self.alex.post(f"{self.base}/plan/entries/{entry['id']}/done").json()
+        self.assertEqual([(s["name"], s["amount"]) for s in eaten["short"]], [("Joghurt", "250")])
+
+    def test_some_of_something_takes_nothing(self):
+        nuts = self.bought("200 g Nüsse")["product_id"]
+        entry = self.plan(TODAY, "product", product_id=nuts)
+        self.assertIsNone(entry["amount"])
+        eaten = self.alex.post(f"{self.base}/plan/entries/{entry['id']}/done").json()
+        self.assertIsNone(eaten["batch"])
+        self.assertEqual(self.stock(nuts)["total"], "200")
+
+    def test_leftovers_are_not_planned_as_a_product(self):
+        flour = self.bought("1 kg Mehl")["product_id"]
+        self.assertEqual(
+            self.alex.post(f"{self.base}/plan/entries", json={"day": TODAY, "kind": "product"}).json()["detail"][
+                "code"
+            ],
+            "product_needed",
+        )
+        risotto = self.recipe("Risotto", ["200 g Mehl"])
+        entry = self.plan(TODAY, recipe_id=risotto["id"])
+        cooked = self.alex.post(
+            f"{self.base}/recipes/{risotto['id']}/cooked",
+            json={"servings": 4, "plan_entry_id": entry["id"], "leftovers": {"servings": 2}},
+        )
+        self.assertEqual(cooked.status_code, 200, cooked.text)
+        leftovers = self.week()["leftovers"][0]["product_id"]
+        refused = self.alex.post(
+            f"{self.base}/plan/entries", json={"day": TODAY, "kind": "product", "product_id": leftovers}
+        )
+        self.assertEqual(refused.json()["detail"]["code"], "plan_leftovers")
+        del flour
+
+    def unit(self, name: str) -> int:
+        return next(u["id"] for u in self.alex.get(f"{self.base}/units").json() if u["name"] == name)
 
     def test_both_members_plan_the_same_week(self):
         self.sam.post(f"{self.base}/plan/entries", json={"day": TODAY, "kind": "note", "note": "Pizza"})

@@ -9,22 +9,36 @@ from app.schemas.kitchen import ProductRef, RecipeSummary, Short, UnitRead, _cle
 from app.services.ingredient_parser import clean
 from app.services.quantity import Amount
 
+MealKind = Literal["breakfast", "main", "snack"]
+
 
 class SlotRead(BaseModel):
     id: int
     name: str
     position: int
+    # breakfast, main or snack; None: something else
+    kind: MealKind | None = None
+
+
+def _slot_name(value: str | None) -> str | None:
+    if value is not None and not (value := clean(value)):
+        raise ValueError("empty")
+    return value
 
 
 class SlotWrite(BaseModel):
     name: str = Field(min_length=1, max_length=60)
+    kind: MealKind | None = None
 
-    @field_validator("name")
-    @classmethod
-    def _name(cls, value: str) -> str:
-        if not (value := clean(value)):
-            raise ValueError("empty")
-        return value
+    _name = field_validator("name")(_slot_name)
+
+
+class SlotUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    # Sent as null: something else
+    kind: MealKind | None = None
+
+    _name = field_validator("name")(_slot_name)
 
 
 class SlotOrder(BaseModel):
@@ -98,12 +112,17 @@ class EntryRead(BaseModel):
     day: date
     slot_id: int | None
     position: int
-    kind: Literal["recipe", "leftovers", "note"]
-    # The recipe's title, the leftovers' name, or the note
+    kind: Literal["recipe", "leftovers", "note", "product"]
+    # The recipe's title, the name of the leftovers or the product, or the note
     title: str | None
     # None for leftovers and notes, and when the recipe has been deleted
     recipe: RecipeSummary | None
     product_id: int | None
+    # Something from the pantry: how much (None: some), in which unit (None: pieces)
+    amount: Amount | None = None
+    unit: UnitRead | None = None
+    # …and whether the pantry has it: enough, short, missing, unknown; None when not kept count of
+    stock_state: Literal["enough", "short", "missing", "unknown"] | None = None
     servings: int | None
     note: str | None
     done: bool
@@ -120,7 +139,7 @@ class EntryRead(BaseModel):
 
 
 class EntryDone(EntryRead):
-    # The batch in the pantry's journal when leftovers were eaten (to undo)
+    # The batch in the pantry's journal when leftovers or something from the pantry were eaten (to undo)
     batch: int | None = None
     short: list[Short] = Field(default_factory=list)
 
@@ -186,10 +205,13 @@ class Week(BaseModel):
 class EntryWrite(BaseModel):
     day: date
     slot_id: int | None = None
-    kind: Literal["recipe", "leftovers", "note"]
+    kind: Literal["recipe", "leftovers", "note", "product"]
     recipe_id: int | None = None
-    # Leftovers: their product (from the week's ``leftovers``)
+    # Leftovers: their product (from the week's ``leftovers``); something from the pantry: the product
     product_id: int | None = None
+    # Something from the pantry: how much (left out: some) of which unit (left out: pieces)
+    amount: Amount | None = None
+    unit_id: int | None = None
     # Left out: the recipe's portions, or all leftovers that are there
     servings: int | None = Field(default=None, ge=1, le=999)
     note: str | None = Field(default=None, max_length=200)
@@ -203,6 +225,9 @@ class EntryUpdate(BaseModel):
     position: int | None = Field(default=None, ge=0, le=10_000)
     servings: int | None = Field(default=None, ge=1, le=999)
     note: str | None = Field(default=None, max_length=200)
+    # Something from the pantry
+    amount: Amount | None = None
+    unit_id: int | None = None
     # The version the change was made on; left out, the change is taken whatever happened in between
     version: int | None = None
 
@@ -216,6 +241,8 @@ class DoneWrite(BaseModel):
 class SuggestionRead(BaseModel):
     recipe: RecipeSummary
     cover: CoverRead
+    # Suits the meal asked about (slot_id)
+    fits: bool = False
 
 
 class ShoppingRange(BaseModel):
@@ -280,6 +307,9 @@ class TodayMeal(BaseModel):
     title: str | None
     recipe_id: int | None
     servings: int | None
+    # Something from the pantry: how much (None: some) and in which unit (None: pieces)
+    amount: Amount | None = None
+    unit: str | None = None
     done: bool
 
 

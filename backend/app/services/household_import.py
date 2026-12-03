@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.config import is_valid_timezone
 from app.errors import AppError
 from app.models.group import ROLE_ADMIN, Group, Membership
-from app.models.plan import MealSlot, PlanEntry
+from app.models.plan import MEAL_KINDS, MealSlot, PlanEntry
 from app.models.product import Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipeTag, Step
 from app.models.shopping import ShoppingItem
@@ -156,7 +156,12 @@ class _Ids:
             (
                 "meal_plan",
                 data.meal_plan,
-                (("slot_id", "slot", False), ("recipe_id", "recipe", False), ("product_id", "product", False)),
+                (
+                    ("slot_id", "slot", False),
+                    ("recipe_id", "recipe", False),
+                    ("product_id", "product", False),
+                    ("unit_id", "unit", False),
+                ),
             ),
         ):
             for index, row in enumerate(rows):
@@ -239,7 +244,7 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             db.add(item)
             ids.put(kind, row.id, item, f"{kind}s[{index}]")
     for index, row in enumerate(data.meal_slots):
-        slot = MealSlot(group_id=gid, name=clean(row.name), position=row.position)
+        slot = MealSlot(group_id=gid, name=clean(row.name), position=row.position, kind=row.kind)
         db.add(slot)
         ids.put("slot", row.id, slot, f"meal_slots[{index}]")
     db.flush()
@@ -291,6 +296,7 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             catalog_id=row.catalog_id,
             notes=row.notes,
             prep_ahead=row.prep_ahead,
+            meals=",".join(meal for meal in MEAL_KINDS if meal in row.meals) or None,
             created_by=user.id,
             created_at=_naive(row.created_at) or now,
             updated_at=now,
@@ -434,6 +440,7 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
         recipe = ids.get("recipe", row.recipe_id, f"{where}.recipe_id")
         product = ids.get("product", row.product_id, f"{where}.product_id")
         slot = ids.get("slot", row.slot_id, f"{where}.slot_id")
+        unit = ids.get("unit", row.unit_id, f"{where}.unit_id")
         entry = PlanEntry(
             group_id=gid,
             day=row.day,
@@ -443,6 +450,8 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             recipe_id=recipe.id if recipe else None,
             title=row.title,
             product_id=product.id if product else None,
+            amount=row.amount,
+            unit_id=unit.id if unit else None,
             servings=row.servings,
             note=row.note,
             done_at=_naive(row.done_at),

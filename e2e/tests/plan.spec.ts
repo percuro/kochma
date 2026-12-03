@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { createHousehold, createRecipe, shoppingList, stockOf, stockUp } from './helpers';
+import { axeViolations, createHousehold, createRecipe, shoppingList, stockOf, stockUp } from './helpers';
 
 const PALATSCHINKEN = {
   title: 'Palatschinken',
@@ -33,6 +33,8 @@ test('plan a recipe for today and a note for tomorrow, then move the note', asyn
 
   await page.getByRole('region', { name: /^Heute/ }).getByRole('button', { name: 'Einplanen' }).click();
   const sheet = page.getByRole('dialog', { name: 'Einplanen' });
+  // The title has the focus, not the day: a phone would open its date picker over the sheet
+  await expect(sheet.getByRole('heading', { name: 'Einplanen' })).toBeFocused();
   await sheet.getByRole('radio', { name: /Palatschinken/ }).check();
   await sheet.getByRole('button', { name: 'Eine Portion mehr' }).click();
   await sheet.getByRole('button', { name: 'Einplanen' }).click();
@@ -199,4 +201,77 @@ test('drag an entry to another day with the mouse', async ({ page, request }, te
   await expect(page.locator('.plan-week li').filter({ hasText: 'Grillen bei Oma' })).toContainText('Mi');
   const week = (await (await request.get(`/api/v1/groups/${group.id}/plan?week=${monday}`)).json()) as { entries: { day: string }[] };
   expect(week.entries.map((item) => item.day)).toEqual([addDays(monday, 2)]);
+});
+
+interface Slot { id: number; name: string; kind: string | null }
+
+async function slotsOf(request: APIRequestContext, groupId: number): Promise<Slot[]> {
+  return ((await (await request.get(`/api/v1/groups/${groupId}/plan`)).json()) as { slots: Slot[] }).slots;
+}
+
+test('breakfast, a snack from the pantry, lunch and dinner', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  const slots = await slotsOf(request, group.id);
+  expect(slots.map((slot) => [slot.name, slot.kind])).toEqual([
+    ['Frühstück', 'breakfast'], ['Vormittagssnack', 'snack'], ['Mittagessen', 'main'], ['Nachmittagssnack', 'snack'], ['Abendessen', 'main'],
+  ]);
+  const porridge = await createRecipe(request, group.id, {
+    title: 'Porridge', servings: 2, meals: ['breakfast'], ingredients: [{ text: '100 g Haferflocken' }], steps: ['Kochen.'],
+  });
+  await createRecipe(request, group.id, PALATSCHINKEN);
+  const apples = await stockUp(request, group.id, '3 Apfel');
+  const today = await todayOf(request, group.id);
+
+  // "Einplanen" opens breakfast: what suits it comes first
+  await page.goto(`/g/${group.id}/plan`);
+  await page.getByRole('region', { name: /^Heute/ }).getByRole('button', { name: 'Einplanen' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Einplanen' });
+  await expect(sheet.getByLabel('Mahlzeit')).toHaveValue(String(slots[0].id));
+  const choices = sheet.getByRole('list', { name: 'Rezept' }).getByRole('listitem');
+  await expect(choices).toHaveText([/Porridge.*passt zu „Frühstück“/, /Palatschinken/]);
+  await sheet.getByRole('radio', { name: /Porridge/ }).check();
+  await sheet.getByRole('button', { name: 'Einplanen' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Porridge/ })).toBeVisible();
+
+  // The day's "+" opens the next meal without anything: the morning snack, from the pantry
+  const weekday = new Intl.DateTimeFormat('de-AT', { weekday: 'long', timeZone: 'UTC' }).format(Date.parse(`${today}T00:00:00Z`));
+  await page.getByRole('button', { name: new RegExp(`^${weekday}, .* planen$`) }).click();
+  await expect(sheet.getByLabel('Mahlzeit')).toHaveValue(String(slots[1].id));
+  await expect(sheet.getByRole('button', { name: 'Aus dem Vorrat' })).toHaveAttribute('aria-pressed', 'true');
+  const apple = sheet.getByRole('radio', { name: /Apfel/ });
+  await expect(apple).toHaveAccessibleName('Apfel im Vorrat: 3 Stück');
+  await apple.check();
+  await expect(sheet.getByLabel('Menge')).toHaveValue('1');
+  expect(await axeViolations(page, 'plan, from the pantry')).toEqual([]);
+  await sheet.getByRole('button', { name: 'Einplanen' }).click();
+  await expect(sheet).toBeHidden();
+  await expect.poll(async () => {
+    const week = (await (await request.get(`/api/v1/groups/${group.id}/plan`)).json()) as { entries: { kind: string; slot_id: number; amount: string | null }[] };
+    return week.entries.filter((entry) => entry.kind === 'product').map((entry) => [entry.slot_id, entry.amount]);
+  }).toEqual([[slots[1].id, '1']]);
+
+  // Eaten: the apple is booked out of the pantry
+  await page.getByRole('button', { name: /^Apfel/ }).click();
+  const entry = page.getByRole('dialog', { name: 'Apfel' });
+  await entry.getByRole('button', { name: 'Gegessen' }).click();
+  await expect(entry).toBeHidden();
+  await expect.poll(async () => (await stockOf(request, group.id, apples)).total).toBe('2');
+
+  // The recipe says what it suits
+  await page.goto(`/g/${group.id}/recipes/${porridge.id}`);
+  await expect(page.locator('.facts')).toContainText('Frühstück');
+});
+
+test('a meal says what it is', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  await page.goto(`/g/${group.id}/plan/meals`);
+  const brunch = page.getByLabel('Neue Mahlzeit');
+  await brunch.fill('Brunch');
+  await page.getByLabel('Art', { exact: true }).selectOption('breakfast');
+  await page.getByRole('button', { name: 'Hinzufügen' }).click();
+  await expect(page.getByLabel('Art von „Brunch“')).toHaveValue('breakfast');
+  await page.getByLabel('Art von „Nachmittagssnack“').selectOption('');
+  await expect.poll(async () => (await slotsOf(request, group.id)).map((slot) => [slot.name, slot.kind])).toContainEqual(['Nachmittagssnack', null]);
+  expect(await axeViolations(page, 'meals')).toEqual([]);
 });

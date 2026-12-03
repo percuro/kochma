@@ -277,6 +277,7 @@ details > summary { cursor: pointer; min-height: var(--tap); display: flex; alig
 }
 .dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 .dialog h2 { margin-top: 0; }
+.dialog > h2:focus { outline: none; }
 /* On a phone a dialog is a sheet from the bottom, where the thumb is */
 @media (max-width: 37.49rem) {
   .dialog {

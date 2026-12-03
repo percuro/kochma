@@ -55,12 +55,26 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
 
     def test_read_the_day_and_write_the_shopping_list_without_cookie_or_csrf(self):
         recipe = self.alex.post(f"{self.base}/recipes", json=SHAKSHUKA).json()
-        slot = self.alex.get(f"{self.base}/meal-slots").json()[1]
+        slot = self.alex.get(f"{self.base}/meal-slots").json()[-1]
         self.alex.post(
             f"{self.base}/plan/entries",
             json={"day": "2026-11-24", "slot_id": slot["id"], "kind": "recipe", "recipe_id": recipe["id"]},
         )
         self.alex.post(f"{self.base}/pantry/purchase", json={"text": "250 g Butter", "best_before": "2026-11-25"})
+        yoghurt = self.alex.post(f"{self.base}/pantry/purchase", json={"text": "500 g Joghurt"}).json()["product_id"]
+        grams = next(unit for unit in self.alex.get(f"{self.base}/units").json() if unit["name"] == "g")
+        snack = self.alex.get(f"{self.base}/meal-slots").json()[1]
+        self.alex.post(
+            f"{self.base}/plan/entries",
+            json={
+                "day": "2026-11-24",
+                "slot_id": snack["id"],
+                "kind": "product",
+                "product_id": yoghurt,
+                "amount": "150",
+                "unit_id": grams["id"],
+            },
+        )
         token = self.make()
 
         added = self.call(token, "POST", f"{self.base}/shopping", json={"text": "1 l Milch"})
@@ -70,7 +84,8 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
         day = today.json()
         self.assertEqual(day["day"], "2026-11-24")
         self.assertEqual(
-            [(m["slot"], m["title"], m["done"]) for m in day["meals"]], [("Abendessen", "Shakshuka", False)]
+            [(m["slot"], m["kind"], m["title"], m["amount"], m["unit"]) for m in day["meals"]],
+            [("Vormittagssnack", "product", "Joghurt", "150", "g"), ("Abendessen", "recipe", "Shakshuka", None, None)],
         )
         self.assertEqual([item["text"] for item in day["shopping"]], ["1 l Milch"])
         self.assertEqual([(e["name"], e["amount"], e["unit"]) for e in day["expiring"]], [("Butter", "250", "g")])

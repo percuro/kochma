@@ -32,13 +32,16 @@ The household's number is in the address of the app (`/g/1/plan`).
 ```json
 {
   "day": "2026-12-01",
-  "meals": [{ "slot": "Abendessen", "kind": "recipe", "title": "Gulasch", "recipe_id": 12, "servings": 4, "done": false }],
+  "meals": [
+    { "slot": "Vormittagssnack", "kind": "product", "title": "Apfel", "recipe_id": null, "servings": null, "amount": "1", "unit": null, "done": true },
+    { "slot": "Abendessen", "kind": "recipe", "title": "Gulasch", "recipe_id": 12, "servings": 4, "amount": null, "unit": null, "done": false }
+  ],
   "shopping": [{ "id": 31, "text": "2 l Milch", "version": 1 }],
   "expiring": [{ "name": "Butter", "best_before": "2026-12-02", "amount": "250", "unit": "g", "leftovers": false }]
 }
 ```
 
-`kind` is `recipe`, `leftovers` or `note` (a free entry such as "eating out"). Amounts are exact numbers as text, `"1/3"` where a decimal would round.
+`kind` is `recipe`, `leftovers`, `product` (something from the pantry as it is, with `amount` and `unit`; `unit` null means pieces, `amount` null means "some") or `note` (a free entry such as "eating out"). Amounts are exact numbers as text, `"1/3"` where a decimal would round.
 
 Adding to the list takes a line as a person would type it (`"500 g Mehl"`, `"Butter"`); the same product already on the list is added up. Ticking off: `PATCH …/shopping/{id}` with `{"checked": true, "version": 1}`; with a `version` that is not the line's any more (someone changed it meanwhile) the answer is 409.
 

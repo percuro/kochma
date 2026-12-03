@@ -50,7 +50,8 @@ class DiscoverTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual((lentils["have"], lentils["of"]), (3, 3))
         # Unreviewed own recipes only where they are reviewed
         self.assertNotIn("own-entwurf", ids)
-        self.assertEqual(set(ids), {"wb-de-1", "wb-de-2", "wb-de-4", "wb-en-3", "own-palatschinken"})
+        # The German translation stands in for the English original
+        self.assertEqual(set(ids), {"wb-de-1", "wb-de-2", "wb-de-4", "wb-en-3", "wb-en-5-de", "own-palatschinken"})
 
     def test_suggestions_change_with_the_day_but_not_within_it(self):
         self.assertEqual(self.suggested(), self.suggested())
@@ -131,6 +132,36 @@ class DiscoverTests(GroupSetupMixin, unittest.TestCase):
             self.assertEqual(self.found("kaiserschmarrn"), ["own-entwurf"])
             self.assertIn("own-entwurf", self.suggested())
             self.assertEqual(self.alex.get(f"{self.base}/discover/own-entwurf").status_code, 200)
+
+    def test_breakfast_snacks_and_main_meals(self):
+        breakfast = self.alex.get(f"{self.base}/discover/suggestions", params={"meal": "breakfast"}).json()
+        self.assertEqual({card["id"] for card in breakfast["recipes"]}, {"wb-en-3", "wb-en-5-de"})
+        self.assertEqual(self.alex.get(f"{self.base}/discover/wb-de-1").json()["meals"], ["snack"])
+        self.assertEqual(self.found("apfel", meal="snack"), ["wb-de-1"])
+        self.assertEqual(self.found("apfel", meal="main"), [])
+        self.assertEqual(self.alex.get(f"{self.base}/discover/suggestions", params={"meal": "brunch"}).status_code, 422)
+
+    def test_a_translation_stands_in_for_its_original(self):
+        self.assertEqual(self.found("haferbrei"), ["wb-en-5-de"])
+        self.assertEqual(self.found("porridge"), [], "the English original is not shown to a German household")
+        card = self.alex.get(f"{self.base}/discover/wb-en-5-de").json()
+        self.assertEqual((card["lang"], card["translated"]), ("de", True))
+        self.assertEqual(card["url"], "https://en.wikibooks.org/wiki/Cookbook:Porridge")
+        saved = self.save("wb-en-5-de")
+        self.assertEqual(saved["source_note"], "Aus dem Englischen übersetzt")
+        self.assertEqual(saved["source_license"], "CC BY-SA 4.0")
+        self.assertEqual(saved["source_url"], "https://en.wikibooks.org/wiki/Cookbook:Porridge")
+        # Saved in German is saved: the original links to it too
+        self.assertEqual(self.alex.get(f"{self.base}/discover/wb-en-5").json()["saved_recipe_id"], saved["id"])
+        self.assertNotIn("wb-en-5-de", self.suggested())
+
+    def test_an_english_household_sees_the_original(self):
+        group = self.alex.post("/v1/groups", json={"name": "Home", "language": "en"}).json()
+        base = f"/v1/groups/{group['id']}"
+        found = self.alex.get(f"{base}/discover/search", params={"q": "oats"}).json()["recipes"]
+        self.assertEqual([card["id"] for card in found], ["wb-en-5"])
+        suggested = self.alex.get(f"{base}/discover/suggestions").json()["recipes"]
+        self.assertNotIn("wb-en-5-de", [card["id"] for card in suggested])
 
     def test_unknown_and_hidden_recipes(self):
         for catalog_id in ("wb-de-999", "own-entwurf"):

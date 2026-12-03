@@ -12,10 +12,11 @@ import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useMeta } from '../hooks/useMeta';
 import { useT } from '../i18n';
 import { apiFetch, apiUrl, errorText } from '../lib/api';
-import type { CatalogCard, CatalogPage, CatalogRecipe, RecipeDraft } from '../lib/types';
+import type { CatalogCard, CatalogPage, CatalogRecipe, MealKind, RecipeDraft } from '../lib/types';
 
 type View = 'forYou' | 'search';
 type Language = '' | 'de' | 'en';
+const MEALS: MealKind[] = ['breakfast', 'snack', 'main'];
 
 function imageUrl(gid: number, id: string, size: 'small' | 'large'): string {
   return apiUrl(`/v1/groups/${gid}/discover/${id}/image${size === 'small' ? '?size=small' : ''}`);
@@ -33,13 +34,30 @@ export function DiscoverPage() {
   const view: View = params.get('tab') === 'search' ? 'search' : 'forYou';
   const query = params.get('q') ?? '';
   const lang = (params.get('lang') ?? '') as Language;
+  const wantedMeal = params.get('meal') as MealKind | null;
+  const meal = wantedMeal && MEALS.includes(wantedMeal) ? wantedMeal : null;
+  const mealParam: Record<string, string> = meal ? { meal } : {};
   const [typed, setTyped] = useState(query);
   const select = (next: View) => setParams((current) => ({ ...Object.fromEntries(current), tab: next }), { replace: true });
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setParams({ tab: 'search', q: typed.trim(), ...(lang ? { lang } : {}) }, { replace: true });
+    setParams({ tab: 'search', q: typed.trim(), ...(lang ? { lang } : {}), ...mealParam }, { replace: true });
   };
-  const choose = (next: Language) => setParams({ tab: 'search', q: query, ...(next ? { lang: next } : {}) }, { replace: true });
+  const choose = (next: Language) => setParams({ tab: 'search', q: query, ...(next ? { lang: next } : {}), ...mealParam }, { replace: true });
+  const chooseMeal = (next: MealKind | null) =>
+    setParams((current) => {
+      const all = Object.fromEntries(current);
+      delete all.meal;
+      return { ...all, ...(next ? { meal: next } : {}) };
+    }, { replace: true });
+  const mealChips = (
+    <div className="chips" role="group" aria-label={d.meal}>
+      <button type="button" className="chip" aria-pressed={meal === null} onClick={() => chooseMeal(null)}>{d.allMeals}</button>
+      {MEALS.map((kind) => (
+        <button key={kind} type="button" className="chip" aria-pressed={meal === kind} onClick={() => chooseMeal(kind)}>{d.meals[kind]}</button>
+      ))}
+    </div>
+  );
 
   return (
     <>
@@ -53,7 +71,8 @@ export function DiscoverPage() {
       {view === 'forYou' ? (
         <>
           <p className="subtle small">{d.forYouHint}</p>
-          <Cards path="suggestions" params={{}} empty={d.noSuggestions} />
+          {mealChips}
+          <Cards path="suggestions" params={mealParam} empty={d.noSuggestions} />
         </>
       ) : (
         <>
@@ -70,7 +89,8 @@ export function DiscoverPage() {
               <button key={key} type="button" className="chip" aria-pressed={lang === key} onClick={() => choose(key)}>{label}</button>
             ))}
           </div>
-          {query && <Cards path="search" params={{ q: query, ...(lang ? { lang } : {}) }} empty={d.noMatch} />}
+          {mealChips}
+          {query && <Cards path="search" params={{ q: query, ...(lang ? { lang } : {}), ...mealParam }} empty={d.noMatch} />}
         </>
       )}
     </>
@@ -125,6 +145,7 @@ function CardRow({ card, gid }: { card: CatalogCard; gid: number }) {
           <span className="title dish">
             {card.title}
             {card.lang !== lang && <> <abbr className="badge" title={d.otherLabel}>{d.otherBadge}</abbr></>}
+            {card.translated && <> <span className="badge">{d.translated}</span></>}
             {!card.reviewed && <> <span className="badge warn">{d.draft}</span></>}
           </span>
           <span className="meta">{card.minutes !== null && <ClockIcon />} {facts.join(' · ')}</span>
@@ -186,6 +207,7 @@ export function CatalogRecipePage() {
       catalog_id: found.id,
       catalog_image: found.image && images,
       license: found.license,
+      meals: found.meals ?? [],
     };
     navigate(`/g/${gid}/recipes/new`, { state: { draft, photosId: null } });
   };
@@ -265,7 +287,8 @@ export function CatalogRecipePage() {
         </section>
       )}
       <p className="subtle small">
-        <SourceLine source={found.source} url={found.url} credit={found.credit} license={found.license} licenseUrl={found.license_url} />
+        <SourceLine source={found.source} url={found.url} credit={found.credit} license={found.license} licenseUrl={found.license_url}
+          note={found.note} />
       </p>
     </article>
   );

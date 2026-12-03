@@ -17,6 +17,29 @@ OWN_LICENSE_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
 # Picture licences the catalogue shows: free to show with a credit
 _FREE = re.compile(r"^(?:cc[ -]by(?:[ -]sa)?[ -]\d|cc0|public domain|pd\b|gfdl)", re.IGNORECASE)
 _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+_ORIGINAL = re.compile(r"^wb-en-\d{1,12}$")
+MEAL_KINDS = ("breakfast", "main", "snack")
+# Saved from a translation: what the licence asks to say was changed
+TRANSLATED_NOTE = "Aus dem Englischen übersetzt"
+
+
+def _meals(values, name: str) -> list[str]:
+    meals = list(values or [])
+    if any(meal not in MEAL_KINDS for meal in meals):
+        raise ValueError(f"{name}: meals are {', '.join(MEAL_KINDS)}")
+    return [meal for meal in MEAL_KINDS if meal in meals]
+
+
+def _lines(values: list[str]) -> list[dict]:
+    """Ingredient lines as typed, "# Dough" starting a section."""
+    ingredients = []
+    section = None
+    for line in values:
+        if line.startswith("# "):
+            section = clean(line[2:])[:80] or None
+            continue
+        ingredients.append({"text": clean(line)[:300], "section": section})
+    return ingredients
 
 
 def _plain(value: str | None) -> str | None:
@@ -49,13 +72,6 @@ def own_recipe(path: Path) -> dict:
     for key in ("title", "lang", "servings", "ingredients", "steps"):
         if key not in data:
             raise ValueError(f"{path.name}: {key} is missing")
-    ingredients = []
-    section = None
-    for line in data["ingredients"]:
-        if line.startswith("# "):
-            section = clean(line[2:])[:80] or None
-            continue
-        ingredients.append({"text": clean(line)[:300], "section": section})
     return {
         "id": f"own-{slug}",
         "lang": data["lang"],
@@ -66,7 +82,8 @@ def own_recipe(path: Path) -> dict:
         "prep_minutes": data.get("prep_minutes"),
         "cook_minutes": data.get("cook_minutes"),
         "tags": [clean(tag) for tag in data.get("tags", [])][:6],
-        "ingredients": ingredients,
+        "meals": _meals(data.get("meals"), path.name),
+        "ingredients": _lines(data["ingredients"]),
         "steps": [" ".join(step.split()) for step in data["steps"]],
         "notes": (data.get("notes") or "").strip() or None,
         "prep_ahead": (data.get("prep_ahead") or "").strip() or None,
@@ -81,7 +98,58 @@ def own_recipe(path: Path) -> dict:
     }
 
 
-def collect(raw: Path, own: Path) -> tuple[list[dict], dict]:
+def translation(path: Path, original: dict) -> dict:
+    """A German translation of an English Wikibooks recipe (catalog/translations/de/<id>.toml): the
+    original's source, licence and picture, in German. CC BY-SA allows it and asks to say so."""
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    for key in ("from", "title", "ingredients", "steps"):
+        if key not in data:
+            raise ValueError(f"{path.name}: {key} is missing")
+    if data["from"] != path.stem or not _ORIGINAL.match(path.stem):
+        raise ValueError(f"{path.name}: the file is named after the English recipe it translates (from)")
+    recipe = {
+        **original,
+        "id": f"{original['id']}-de",
+        "lang": "de",
+        "title": clean(data["title"])[:160],
+        "description": (data.get("description") or "").strip() or None,
+        "tags": [clean(tag) for tag in data.get("tags", [])][:6],
+        "meals": _meals(data.get("meals"), path.name) or original.get("meals", []),
+        "ingredients": _lines(data["ingredients"]),
+        "steps": [" ".join(step.split()) for step in data["steps"]],
+        "notes": (data.get("notes") or "").strip() or None,
+        "translated_from": original["id"],
+        "translated_revision": data.get("revision"),
+        "note": TRANSLATED_NOTE,
+    }
+    if data.get("servings"):
+        recipe["servings"] = int(data["servings"])
+    return recipe
+
+
+def _translations(folder: Path, recipes: list[dict], report: dict) -> list[dict]:
+    files = sorted(folder.glob("*.toml")) if folder.exists() else []
+    originals = {recipe["id"]: recipe for recipe in recipes if recipe["lang"] == "en"}
+    found, stale, missing, lines = [], [], [], []
+    for path in files:
+        original = originals.get(path.stem)
+        if original is None:
+            missing.append(path.stem)
+            continue
+        recipe = translation(path, original)
+        if recipe["translated_revision"] != original.get("revision"):
+            stale.append(path.stem)
+        if len(recipe["ingredients"]) != len(original["ingredients"]) or len(recipe["steps"]) != len(original["steps"]):
+            lines.append(
+                f"{path.stem} ({len(original['ingredients'])}/{len(original['steps'])} -> "
+                f"{len(recipe['ingredients'])}/{len(recipe['steps'])})"
+            )
+        found.append(recipe)
+    report["translated"] = {"kept": len(found), "stale": stale, "missing": missing, "lines": lines}
+    return found
+
+
+def collect(raw: Path, own: Path, translated: Path | None = None) -> tuple[list[dict], dict]:
     images_path = raw / "images.json"
     images = json.loads(images_path.read_text(encoding="utf-8")) if images_path.exists() else {}
     recipes: list[dict] = []
@@ -109,6 +177,8 @@ def collect(raw: Path, own: Path) -> tuple[list[dict], dict]:
     for path in own_files:
         recipes.append(own_recipe(path))
     report["own"] = {"kept": len(own_files)}
+    if translated is not None:
+        recipes += _translations(translated, recipes, report)
     recipes.sort(key=lambda recipe: recipe["id"])
     report["with_picture"] = sum(1 for recipe in recipes if recipe.get("image"))
     return recipes, report
@@ -128,5 +198,14 @@ def report_text(report: dict) -> str:
             skipped = ", ".join(f"{reason} {count}" for reason, count in sorted(report[lang]["skipped"].items()))
             lines.append(f"{lang}: {report[lang]['kept']} kept, skipped: {skipped or 'none'}")
     lines.append(f"own: {report['own']['kept']}")
+    if "translated" in report:
+        done = report["translated"]
+        lines.append(f"translated: {done['kept']}")
+        if done["stale"]:
+            lines.append(f"  the English page changed since (translate again?): {', '.join(done['stale'])}")
+        if done["missing"]:
+            lines.append(f"  no such English recipe: {', '.join(done['missing'])}")
+        if done["lines"]:
+            lines.append(f"  other number of lines/steps than the original: {', '.join(done['lines'])}")
     lines.append(f"with a picture: {report['with_picture']}")
     return "\n".join(lines)

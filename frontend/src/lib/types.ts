@@ -339,6 +339,8 @@ export interface RecipeSummary {
   prep_minutes: number | null;
   cook_minutes: number | null;
   tags: string[];
+  /** The meals it suits; empty: not said */
+  meals?: MealKind[];
   /** File of the cover photo */
   photo: string | null;
   products: string[];
@@ -413,6 +415,7 @@ export interface RecipeWrite {
   source_name: string | null;
   notes: string | null;
   prep_ahead?: string | null;
+  meals?: MealKind[];
   tags: string[];
   ingredients: IngredientLine[];
   steps: string[];
@@ -442,6 +445,7 @@ export interface RecipeDraft {
   catalog_id?: string | null;
   catalog_image?: boolean;
   license?: string | null;
+  meals?: MealKind[];
 }
 
 /** A recipe of the catalogue in a list; nothing of it is the household's until it is saved */
@@ -454,6 +458,9 @@ export interface CatalogCard {
   servings: number | null;
   minutes: number | null;
   tags: string[];
+  meals?: MealKind[];
+  /** Translated from the English Wikibooks */
+  translated?: boolean;
   image: boolean;
   reviewed: boolean;
   /** Lines (salt, pepper and water left out) that are in the pantry now, of how many */
@@ -480,6 +487,8 @@ export interface CatalogRecipe extends CatalogCard {
   license: string;
   license_url: string | null;
   credit: string | null;
+  /** What was changed ("Aus dem Englischen übersetzt") */
+  note?: string | null;
   image_credit: { credit: string | null; license: string | null; license_url: string | null; page: string | null } | null;
   dismissed: boolean;
 }
@@ -614,10 +623,15 @@ export interface Journal {
 
 // ---------- Meal plan ----------
 
+/** What a meal of the day is, and what a recipe suits */
+export type MealKind = 'breakfast' | 'main' | 'snack';
+
 export interface MealSlot {
   id: number;
   name: string;
   position: number;
+  /** null: something else */
+  kind?: MealKind | null;
 }
 
 /** How far the pantry covers a recipe for the planned portions */
@@ -631,7 +645,7 @@ export interface Cover {
   uses_soon: string[];
 }
 
-export type PlanKind = 'recipe' | 'leftovers' | 'note';
+export type PlanKind = 'recipe' | 'leftovers' | 'note' | 'product';
 
 export interface PlanEntry {
   id: number;
@@ -643,6 +657,10 @@ export interface PlanEntry {
   title: string | null;
   recipe: RecipeSummary | null;
   product_id: number | null;
+  /** Something from the pantry: how much (null: some), of which unit (null: pieces), and whether it is there */
+  amount?: Amount | null;
+  unit?: Unit | null;
+  stock_state?: 'enough' | 'short' | 'missing' | 'unknown' | null;
   servings: number | null;
   note: string | null;
   done: boolean;
@@ -714,6 +732,8 @@ export interface TomorrowNote {
 export interface CookSuggestion {
   recipe: RecipeSummary;
   cover: Cover;
+  /** Suits the meal it was asked for */
+  fits?: boolean;
 }
 
 export interface PlanNeed {

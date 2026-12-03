@@ -15,7 +15,8 @@ NEXT_TUESDAY = "2026-12-01"
 class PrepTests(GroupSetupMixin, unittest.TestCase):
     def setUp(self):
         super().setUp()
-        self.lunch, self.dinner = self.alex.get(f"{self.base}/meal-slots").json()
+        slots = self.alex.get(f"{self.base}/meal-slots").json()
+        self.lunch, self.dinner = [slot for slot in slots if slot["kind"] == "main"]
         body = {"title": "Gulasch", "servings": 4, "ingredients": [{"text": "1 kg Rindfleisch"}], "steps": []}
         self.gulasch = self.alex.post(f"{self.base}/recipes", json=body).json()
         self.cook = self.plan(TODAY, recipe_id=self.gulasch["id"], slot_id=self.dinner["id"], servings=2)

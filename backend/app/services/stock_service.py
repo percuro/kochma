@@ -911,6 +911,25 @@ def eat_leftovers(ctx: GroupContext, product: Product, servings: int | None) -> 
     return booking.result()
 
 
+def eat_product(ctx: GroupContext, product: Product, amount: Fraction | None, unit: Unit | None) -> dict:
+    """Something planned from the pantry was eaten as it is (an apple, a yoghurt): take ``amount``
+    of ``unit`` (None: pieces), oldest first, as its own batch. Nothing is taken without an amount,
+    for a product that is only there or not (salt), or when the unit cannot be converted. The
+    caller commits."""
+    booking = Booking(ctx)
+    wanted = None
+    if amount is not None and product.tracked is not False and not product.presence_only:
+        wanted = units.in_stock_unit(product, amount, unit)
+    if wanted is not None:
+        missing = _take(ctx, booking, product, limited(wanted), _fifo(_entries(ctx, [product.id])), CONSUME)
+        if missing > 0:
+            short = {"product_id": product.id, "name": product.name, "amount": missing}
+            booking.short.append({**short, "unit": unit_read(product.stock_unit)})
+    if booking.batch is not None:
+        booking.finish()
+    return booking.result()
+
+
 def coverage(ctx: GroupContext, product_ids: Iterable[int] | None = None) -> dict[int, Holding]:
     """Product id -> what is there, for the marks next to a recipe's ingredients."""
     found = holdings(ctx, product_ids)

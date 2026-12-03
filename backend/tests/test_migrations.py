@@ -108,9 +108,21 @@ class MigrationTest(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            self.query("SELECT group_id, name, position FROM meal_slots ORDER BY group_id, position"),
-            [(1, "Mittagessen", 0), (1, "Abendessen", 1), (2, "Lunch", 0), (2, "Dinner", 1)],
+            self.query("SELECT group_id, name, position, kind FROM meal_slots ORDER BY group_id, position"),
+            [
+                (1, "Frühstück", 0, "breakfast"),
+                (1, "Vormittagssnack", 1, "snack"),
+                (1, "Mittagessen", 2, "main"),
+                (1, "Nachmittagssnack", 3, "snack"),
+                (1, "Abendessen", 4, "main"),
+                (2, "Breakfast", 0, "breakfast"),
+                (2, "Morning snack", 1, "snack"),
+                (2, "Lunch", 2, "main"),
+                (2, "Afternoon snack", 3, "snack"),
+                (2, "Dinner", 4, "main"),
+            ],
         )
+        self.assertEqual(self.query("SELECT meals FROM recipes"), [(None,)])
         # New columns of old rows: nothing invented
         self.assertEqual(
             self.query("SELECT location_id, stock_unit_id, shelf_days, leftover_recipe_id FROM products"),
@@ -123,6 +135,40 @@ class MigrationTest(unittest.TestCase):
             [(1, 1, None, 0), (1, 2, None, 1), (2, 2, None, 0)],
         )
         self.assertEqual(self.query("SELECT food_groups_set FROM products"), [(0,), (0,)])
+
+    def test_meals_a_household_named_itself_keep_their_place(self):
+        alembic(self.path, "upgrade", "0009")
+        connection = sqlite3.connect(self.path)
+        connection.executescript(HOUSEHOLD_0_1)
+        connection.executescript(
+            """
+            DELETE FROM meal_slots;
+            INSERT INTO meal_slots (id, group_id, name, position) VALUES
+                (11, 1, 'Frühstück', 0), (12, 1, 'Jause', 1), (13, 1, 'Abendessen', 2),
+                (21, 2, 'Brunch', 0), (22, 2, 'Tea', 1);
+            INSERT INTO plan_entries (group_id, day, slot_id, position, kind, note, version, created_by)
+                VALUES (1, '2026-12-01', 12, 0, 'note', 'Obst', 1, 1);
+            """
+        )
+        connection.close()
+
+        alembic(self.path, "upgrade", "head")
+
+        self.assertEqual(
+            self.query("SELECT group_id, name, position, kind FROM meal_slots ORDER BY group_id, position"),
+            [
+                # It has breakfast and a snack: nothing added
+                (1, "Frühstück", 0, "breakfast"),
+                (1, "Jause", 1, "snack"),
+                (1, "Abendessen", 2, "main"),
+                # Brunch counts as breakfast; no main meal: the afternoon snack goes last
+                (2, "Brunch", 0, "breakfast"),
+                (2, "Morning snack", 1, "snack"),
+                (2, "Tea", 2, None),
+                (2, "Afternoon snack", 3, "snack"),
+            ],
+        )
+        self.assertEqual(self.query("SELECT slot_id, note FROM plan_entries"), [(12, "Obst")])
 
 
 if __name__ == "__main__":

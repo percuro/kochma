@@ -44,8 +44,8 @@ def seed(db: Session, group: Group) -> None:
         for position, (name, frozen) in enumerate(unit_catalog.LOCATIONS[language])
     )
     db.add_all(
-        MealSlot(group_id=group.id, name=name, position=position)
-        for position, name in enumerate(unit_catalog.MEAL_SLOTS[language])
+        MealSlot(group_id=group.id, name=name, kind=kind, position=position)
+        for position, (name, kind) in enumerate(unit_catalog.MEAL_SLOTS[language])
     )
 
 

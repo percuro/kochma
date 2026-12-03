@@ -58,11 +58,19 @@ export function slotName(entry: PlanEntry, slots: MealSlot[]): string | null {
   return slots.find((slot) => slot.id === entry.slot_id)?.name ?? null;
 }
 
-/** How many ingredients the pantry lacks for the entry; null when it cannot tell or nothing to say. */
-export function lacking(entry: Pick<PlanEntry, 'cover'>): number | null {
+/** How many ingredients the pantry lacks for the entry (something from the pantry: 1 when it is
+ * missing or not enough); null when it cannot tell or nothing to say. */
+export function lacking(entry: Pick<PlanEntry, 'cover'> & Partial<Pick<PlanEntry, 'stock_state'>>): number | null {
+  if (entry.stock_state === 'missing' || entry.stock_state === 'short') return 1;
   if (!entry.cover) return null;
   const count = entry.cover.missing + entry.cover.short;
   return count > 0 ? count : null;
+}
+
+/** The meal "+" plans for on a day: the first that has nothing yet, else the first; null without meals. */
+export function nextFreeSlot(entries: PlanEntry[], slots: MealSlot[], day: string): number | null {
+  const taken = new Set(entries.filter((entry) => entry.day === day).map((entry) => entry.slot_id));
+  return (slots.find((slot) => !taken.has(slot.id)) ?? slots[0])?.id ?? null;
 }
 
 /** Days between two calendar days: ``to`` minus ``from``. */

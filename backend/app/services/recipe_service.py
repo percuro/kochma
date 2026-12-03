@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from app.errors import AppError
+from app.models.plan import MEAL_KINDS
 from app.models.product import Product
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeRating, RecipeTag, Step
 from app.models.user import User
@@ -81,6 +82,14 @@ def rating_fields(ratings: list[dict], user_id: int) -> dict:
     return {"rating": round(mean, 1), "rating_count": len(ratings), "my_rating": mine}
 
 
+def meals_of(recipe: Recipe) -> list[str]:
+    return _meals(recipe.meals)
+
+
+def _meals(text: str | None) -> list[str]:
+    return text.split(",") if text else []
+
+
 def _summary(recipe: Recipe, cooked: dict[int, tuple[date, int]]) -> dict:
     last, count = cooked.get(recipe.id, (None, 0))
     products: list[str] = []
@@ -94,6 +103,7 @@ def _summary(recipe: Recipe, cooked: dict[int, tuple[date, int]]) -> dict:
         "prep_minutes": recipe.prep_minutes,
         "cook_minutes": recipe.cook_minutes,
         "tags": [tag.name for tag in recipe.tags],
+        "meals": meals_of(recipe),
         "photo": recipe.photos[0].file if recipe.photos else None,
         "products": products,
         "last_cooked_on": last,
@@ -187,7 +197,15 @@ def list_recipes(ctx: GroupContext) -> list[dict]:
     ):
         photos[recipe_id] = file
     recipes = ctx.db.execute(
-        select(Recipe.id, Recipe.title, Recipe.servings, Recipe.prep_minutes, Recipe.cook_minutes, Recipe.created_at)
+        select(
+            Recipe.id,
+            Recipe.title,
+            Recipe.servings,
+            Recipe.prep_minutes,
+            Recipe.cook_minutes,
+            Recipe.created_at,
+            Recipe.meals,
+        )
         .where(Recipe.group_id == gid)
         .order_by(func.lower(Recipe.title), Recipe.id)
     )
@@ -202,6 +220,7 @@ def list_recipes(ctx: GroupContext) -> list[dict]:
                 "prep_minutes": row.prep_minutes,
                 "cook_minutes": row.cook_minutes,
                 "tags": tags.get(row.id, []),
+                "meals": _meals(row.meals),
                 "photo": photos.get(row.id),
                 "products": products.get(row.id, []),
                 "last_cooked_on": last,
@@ -264,6 +283,7 @@ def _fill(ctx: GroupContext, recipe: Recipe, data: RecipeWrite) -> None:
     recipe.source_name = data.source_name
     recipe.notes = data.notes
     recipe.prep_ahead = data.prep_ahead
+    recipe.meals = ",".join(meal for meal in MEAL_KINDS if meal in data.meals) or None
     kitchen = Kitchen(ctx)
     ingredients = []
     for line in data.ingredients:
@@ -298,6 +318,8 @@ def _from_catalog(recipe: Recipe, catalog_id: str) -> None:
     recipe.catalog_id = catalog_id
     recipe.source_license = source["license"]
     recipe.source_credit = source.get("credit")
+    # "Aus dem Englischen übersetzt"
+    recipe.source_note = source.get("note")
     if source.get("url"):
         recipe.source_url = source["url"]
         recipe.source_name = "Wikibooks" if source["source"] == "wikibooks" else recipe.source_name

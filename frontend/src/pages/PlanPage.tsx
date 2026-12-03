@@ -9,6 +9,8 @@ import { TasteMark, TasteNotice } from '../components/Tastes';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useOnline } from '../hooks/useOnline';
+import { useProducts, useUnits } from '../hooks/useKitchen';
+import { useGroupQuery } from '../hooks/useGroupData';
 import { useLocations } from '../hooks/usePantry';
 import { useCookSuggestions, usePlanWeek } from '../hooks/usePlan';
 import { useT } from '../i18n';
@@ -17,10 +19,11 @@ import { parseFraction, showAmount } from '../lib/fraction';
 import { intlLocale } from '../lib/format';
 import { stockText } from '../lib/pantry';
 import {
-  addDays, byDay, dayOfMonth, daysBetween, lacking, mondayOf, nextToday, slotName, weekDays, weekdayLong, weekdayShort, weekRange,
+  addDays, byDay, dayOfMonth, daysBetween, lacking, mondayOf, nextFreeSlot, nextToday, slotName, weekDays, weekdayLong, weekdayShort,
+  weekRange,
 } from '../lib/plan';
 import { newKey, totalMinutes } from '../lib/recipes';
-import type { Expiring, LeftoversInPantry, MealSlot, PlanEntry, PlanKind, PlanWeek, TomorrowNote } from '../lib/types';
+import type { Expiring, LeftoversInPantry, MealSlot, Pantry, PlanEntry, PlanKind, PlanWeek, TomorrowNote } from '../lib/types';
 
 const fold = (text: string) => text.toLocaleLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
 
@@ -46,6 +49,11 @@ function cookLink(entry: PlanEntry): string {
   const recipe = entry.recipe!;
   const ahead = entry.prep ? `&left=${entry.prep.leftovers}&freeze=${entry.prep.to_freezer}` : '';
   return `../recipes/${recipe.id}/cook?servings=${entry.servings ?? recipe.servings}&plan=${entry.id}${ahead}`;
+}
+
+/** "1 Stück", "200 g": how much of something from the pantry is planned; empty for "some". */
+function amountText(entry: PlanEntry, locale: string, pieces: string): string {
+  return stockText(parseFraction(entry.amount ?? null), entry.unit ?? null, locale, pieces);
 }
 
 /** "Wed, Thu" for the meals a recipe is cooked ahead for. */
@@ -165,7 +173,6 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
   const thisWeek = mondayOf(data.today) === data.start;
   const today = thisWeek ? nextToday(data.entries, data.today) : null;
   const shopFrom = thisWeek ? data.today : data.start;
-  const firstSlot = data.slots[0]?.id ?? null;
   const drag = useDragToDay(data, online, locale);
   // The day an entry is dragged over: marked by a frame and a word, not by colour alone
   const dropHere = (day: string) =>
@@ -188,14 +195,14 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
       {!online && <p className="notice info" role="status">{p.offline}</p>}
       <div className="cols">
         <div>
-          {thisWeek && <TodayCard today={data.today} entry={today} locale={locale} online={online} onAdd={() => onAdd(data.today, firstSlot)} onEntry={onEntry} />}
+          {thisWeek && <TodayCard today={data.today} entry={today} locale={locale} online={online} onAdd={() => onAdd(data.today, nextFreeSlot(data.entries, data.slots, data.today))} onEntry={onEntry} />}
           {thisWeek && data.tomorrow?.length > 0 && <TomorrowCard notes={data.tomorrow} tomorrow={addDays(data.today, 1)} />}
           <ul className="list card plan-week" aria-label={weekRange(data.start, locale)}>
             {days.map((day) => {
               const own = entries.get(day) ?? [];
               const label = <span className="day" aria-hidden="true">{weekdayShort(day, locale)}<b>{dayOfMonth(day)}</b></span>;
               const plus = (
-                <button type="button" className="icon-button small" disabled={!online} onClick={() => onAdd(day, firstSlot)}
+                <button type="button" className="icon-button small" disabled={!online} onClick={() => onAdd(day, nextFreeSlot(data.entries, data.slots, day))}
                   aria-label={p.planDay(`${weekdayLong(day, locale)}, ${dayOfMonth(day)}.`)}><PlusIcon /></button>
               );
               const rowClass = zoneClass(day === data.today ? 'row today' : 'row', day);
@@ -241,7 +248,8 @@ function EntryRow({ entry, slots, locale, onOpen, drag = {} }: {
   const meta = [
     `${weekdayLong(entry.day, locale)}`,
     slotName(entry, slots),
-    entry.kind !== 'note' && entry.servings ? t.recipes.servingsCount(entry.servings) : null,
+    entry.kind === 'product' ? amountText(entry, locale, t.pantry.pieces) || null : null,
+    entry.kind !== 'note' && entry.kind !== 'product' && entry.servings ? t.recipes.servingsCount(entry.servings) : null,
     entry.kind === 'leftovers' && entry.leftovers?.best_before ? p.keeps(format.date(entry.leftovers.best_before)) : null,
     entry.prep && prepDays(entry, locale) ? p.prepFor(prepDays(entry, locale)) : null,
     entry.prep?.freeze ? p.prepFrozen(entry.prep.freeze) : null,
@@ -260,6 +268,8 @@ function EntryRow({ entry, slots, locale, onOpen, drag = {} }: {
         <span className="badge ok"><CheckIcon />{p.eaten}</span>
       ) : entry.kind === 'leftovers' ? (
         <span className="badge">{p.leftovers}</span>
+      ) : entry.kind === 'product' ? (
+        missing ? <span className="badge warn">{t.recipes.cover[entry.stock_state ?? 'missing']}</span> : null
       ) : missing ? (
         <span className="badge warn">{p.lacking(missing)}</span>
       ) : entry.cover?.all_there ? (
@@ -293,10 +303,12 @@ function TodayCard({ today, entry, locale, online, onAdd, onEntry }: {
   }
   const minutes = entry.recipe ? totalMinutes(entry.recipe) : null;
   const missing = lacking(entry);
+  const product = entry.kind === 'product';
   const meta = [
-    entry.servings ? t.recipes.servingsCount(entry.servings) : null,
+    product ? amountText(entry, locale, t.pantry.pieces) || null : null,
+    !product && entry.servings ? t.recipes.servingsCount(entry.servings) : null,
     minutes !== null ? t.recipes.minutes(minutes) : null,
-    missing ? p.lackingLong(missing) : null,
+    missing ? (product ? t.recipes.cover[entry.stock_state ?? 'missing'] : p.lackingLong(missing)) : null,
     entry.prep && prepDays(entry, locale) ? p.prepFor(prepDays(entry, locale)) : null,
   ].filter(Boolean).join(' · ');
   return (
@@ -401,13 +413,18 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
   const locale = intlLocale(format.lang);
   const { toast } = useFeedback();
   const write = usePlanWrite();
-  const suggestions = useCookSuggestions();
   const [day, setDay] = useState(start.day);
   const [slot, setSlot] = useState(start.slotId === null ? '' : String(start.slotId));
-  const [kind, setKind] = useState<PlanKind>('recipe');
+  const meal = week.slots.find((item) => String(item.id) === slot) ?? null;
+  // A snack is mostly something from the pantry: an apple, a yoghurt
+  const [kind, setKind] = useState<PlanKind>(meal?.kind === 'snack' ? 'product' : 'recipe');
+  const suggestions = useCookSuggestions(kind === 'recipe', slot ? Number(slot) : null);
   const [search, setSearch] = useState('');
   const [recipeId, setRecipeId] = useState<number | null>(null);
   const [leftovers, setLeftovers] = useState<LeftoversInPantry | null>(null);
+  const [productId, setProductId] = useState<number | null>(null);
+  const [amount, setAmount] = useState('1');
+  const [unit, setUnit] = useState('');
   const [servings, setServings] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
@@ -424,7 +441,10 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
   const chosen = suggestions.data?.find((item) => item.recipe.id === recipeId)?.recipe;
   // Someone cannot eat something in it: said before it is planned, and planned only on purpose
   const allergy = chosen?.tastes?.some((taste) => taste.level === 'allergy');
-  const ready = kind === 'recipe' ? recipeId !== null : kind === 'leftovers' ? leftovers !== null : note.trim().length > 0;
+  // Nothing of the household's own suits breakfast or a snack yet: the catalogue has ideas
+  const discover = meal?.kind && meal.kind !== 'main' && suggestions.data && !suggestions.data.some((item) => item.fits);
+  const ready = kind === 'recipe' ? recipeId !== null : kind === 'leftovers' ? leftovers !== null
+    : kind === 'product' ? productId !== null : note.trim().length > 0;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -437,6 +457,7 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
       kind,
       ...(kind === 'recipe' ? { recipe_id: recipeId, servings } : {}),
       ...(kind === 'leftovers' ? { product_id: leftovers?.product_id, servings } : {}),
+      ...(kind === 'product' ? { product_id: productId, amount: amount.trim() || null, unit_id: unit ? Number(unit) : null } : {}),
       ...(kind === 'note' ? { note: note.trim() } : {}),
     };
     try {
@@ -449,7 +470,7 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
     }
   };
 
-  const kinds: [PlanKind, string][] = [['recipe', p.tabRecipe], ['leftovers', p.tabLeftovers], ['note', p.tabNote]];
+  const kinds: [PlanKind, string][] = [['recipe', p.tabRecipe], ['product', p.tabProduct], ['leftovers', p.tabLeftovers], ['note', p.tabNote]];
   return (
     <Sheet title={p.addTitle} onClose={onClose}>
       <form className="form" onSubmit={(event) => void submit(event)}>
@@ -475,11 +496,16 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
         {kind === 'recipe' && (
           <>
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={p.searchRecipes} aria-label={p.searchRecipes} />
-            <p className="subtle small m-0">{p.bestFirst}</p>
+            <p className="subtle small m-0">{meal?.kind ? p.fitsFirst(meal.name) : p.bestFirst}</p>
+            {discover && (
+              <p className="small m-0">
+                <Link to={`../recipes/discover?meal=${meal.kind}`}>{p.discoverFor(meal.name)}</Link>
+              </p>
+            )}
             {queryState([suggestions], !!suggestions.data) ?? (
               recipes.length === 0 ? <p className="empty">{p.noRecipes}</p> : (
                 <ul className="list pick-list" aria-label={p.tabRecipe}>
-                  {recipes.map(({ recipe, cover }) => {
+                  {recipes.map(({ recipe, cover, fits }) => {
                     const missing = cover.missing + cover.short;
                     return (
                       <li key={recipe.id}>
@@ -487,6 +513,7 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
                           <input type="radio" name="plan-recipe" checked={recipeId === recipe.id} onChange={() => { setRecipeId(recipe.id); setServings(recipe.servings); }} />
                           <span className="main">
                             <span className="title">{recipe.title}</span>
+                            {fits && meal?.kind !== 'main' && <span className="meta">{p.fits(meal?.name ?? '')}</span>}
                             {cover.uses_soon.length > 0 && <span className="meta">{p.usesSoon(cover.uses_soon.join(', '))}</span>}
                             {recipe.tastes?.length ? <span className="meta"><TasteMark tastes={recipe.tastes} /></span> : null}
                           </span>
@@ -500,6 +527,12 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
               )
             )}
           </>
+        )}
+
+        {kind === 'product' && (
+          <ProductPick productId={productId} amount={amount} unit={unit} locale={locale}
+            onProduct={(id, stockUnit) => { setProductId(id); setUnit(stockUnit === null ? '' : String(stockUnit)); setAmount(stockUnit === null ? '1' : ''); }}
+            onAmount={setAmount} onUnit={setUnit} />
         )}
 
         {kind === 'leftovers' && (
@@ -532,7 +565,7 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
           </label>
         )}
 
-        {kind !== 'note' && servings !== null && (
+        {(kind === 'recipe' || kind === 'leftovers') && servings !== null && (
           <Portions value={servings} onChange={setServings} label={chosen ? `${p.servings}: ${chosen.title}` : p.servings} />
         )}
         {kind === 'recipe' && allergy && <TasteNotice tastes={chosen?.tastes} />}
@@ -543,6 +576,76 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
         </div>
       </form>
     </Sheet>
+  );
+}
+
+/** Something from the pantry as it is (an apple, a yoghurt): which product, and how much. */
+function ProductPick({ productId, amount, unit, locale, onProduct, onAmount, onUnit }: {
+  productId: number | null;
+  amount: string;
+  unit: string;
+  locale: string;
+  onProduct: (id: number, stockUnit: number | null) => void;
+  onAmount: (value: string) => void;
+  onUnit: (value: string) => void;
+}) {
+  const t = useT();
+  const p = t.plan;
+  const products = useProducts();
+  const units = useUnits();
+  const pantry = useGroupQuery<Pantry>('/pantry');
+  const [search, setSearch] = useState('');
+  const held = useMemo(() => new Map((pantry.data?.products ?? []).map((item) => [item.product.id, item])), [pantry.data]);
+  const shown = useMemo(() => {
+    const words = fold(search).split(/\s+/).filter(Boolean);
+    const found = (products.data ?? []).filter((product) => words.every((word) => fold(product.name).includes(word)));
+    // What is there first
+    const there = (id: number) => (held.get(id)?.present ? 0 : 1);
+    return found.sort((a, b) => there(a.id) - there(b.id)).slice(0, 60);
+  }, [products.data, held, search]);
+  return (
+    <>
+      <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={p.searchProducts} aria-label={p.searchProducts} />
+      {queryState([products], !!products.data) ?? (
+        shown.length === 0 ? <p className="empty">{p.noProducts}</p> : (
+          <ul className="list pick-list" aria-label={p.tabProduct}>
+            {shown.map((product) => {
+              const stock = held.get(product.id);
+              const there = stock
+                ? stock.presence_only
+                  ? (stock.present ? t.pantry.there : t.pantry.gone)
+                  : stockText(parseFraction(stock.total), stock.unit, locale, t.pantry.pieces) || t.pantry.gone
+                : null;
+              return (
+                <li key={product.id}>
+                  <label className="row pick">
+                    <input type="radio" name="plan-product" checked={productId === product.id}
+                      onChange={() => onProduct(product.id, product.stock_unit?.id ?? null)} />
+                    <span className="main">
+                      <span className="title">{product.name}</span>
+                      {there && <span className="meta">{p.inPantry(there)}</span>}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      )}
+      {productId !== null && (
+        <div className="add-row">
+          <label className="grow">{p.amount}
+            <input value={amount} onChange={(e) => onAmount(e.target.value)} inputMode="decimal" maxLength={20} placeholder={p.some} />
+          </label>
+          <label className="grow">{p.unit}
+            <select value={unit} onChange={(e) => onUnit(e.target.value)}>
+              <option value="">{t.pantry.pieces}</option>
+              {(units.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -580,9 +683,13 @@ function EntrySheet({ week, entry, online, onClose }: { week: PlanWeek; entry: P
   const [slot, setSlot] = useState(entry.slot_id === null ? '' : String(entry.slot_id));
   const [servings, setServings] = useState(entry.servings ?? 1);
   const [note, setNote] = useState(entry.note ?? '');
+  const [amount, setAmount] = useState(entry.amount ?? '');
+  const [unit, setUnit] = useState(entry.unit ? String(entry.unit.id) : '');
+  const units = useUnits();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const title = entry.title ?? '';
+  const product = entry.kind === 'product';
 
   const run = async (work: () => Promise<unknown>, done: string) => {
     setBusy(true);
@@ -597,7 +704,8 @@ function EntrySheet({ week, entry, online, onClose }: { week: PlanWeek; entry: P
     }
   };
   const changed = day !== entry.day || slot !== (entry.slot_id === null ? '' : String(entry.slot_id))
-    || (entry.kind !== 'note' && servings !== entry.servings) || (entry.kind === 'note' && note.trim() !== (entry.note ?? ''));
+    || (entry.kind !== 'note' && !product && servings !== entry.servings) || (entry.kind === 'note' && note.trim() !== (entry.note ?? ''))
+    || (product && (amount.trim() !== (entry.amount ?? '') || unit !== (entry.unit ? String(entry.unit.id) : '')));
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (!changed || (entry.kind === 'note' && !note.trim())) return;
@@ -605,7 +713,8 @@ function EntrySheet({ week, entry, online, onClose }: { week: PlanWeek; entry: P
       day,
       slot_id: slot ? Number(slot) : null,
       version: entry.version,
-      ...(entry.kind === 'note' ? { note: note.trim() } : { servings }),
+      ...(entry.kind === 'note' ? { note: note.trim() }
+        : product ? { amount: amount.trim() || null, unit_id: unit ? Number(unit) : null } : { servings }),
     };
     void run(() => write(`/plan/entries/${entry.id}`, 'PATCH', body), p.moved);
   };
@@ -652,6 +761,18 @@ function EntrySheet({ week, entry, online, onClose }: { week: PlanWeek; entry: P
             <label>{p.note}
               <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
             </label>
+          ) : product ? (
+            <div className="add-row">
+              <label className="grow">{p.amount}
+                <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" maxLength={20} placeholder={p.some} />
+              </label>
+              <label className="grow">{p.unit}
+                <select value={unit} onChange={(e) => setUnit(e.target.value)}>
+                  <option value="">{t.pantry.pieces}</option>
+                  {(units.data ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </label>
+            </div>
           ) : (
             <Portions value={servings} onChange={setServings} label={p.servings} />
           )}

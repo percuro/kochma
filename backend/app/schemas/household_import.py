@@ -129,6 +129,8 @@ class RecipeFile(_Row):
     catalog_id: str | None = Field(default=None, max_length=40, pattern=CATALOG_ID)
     notes: str | None = Field(default=None, max_length=100_000)
     prep_ahead: str | None = Field(default=None, max_length=300)
+    # The meals it suits (0.8)
+    meals: list[Literal["breakfast", "main", "snack"]] = Field(default_factory=list, max_length=3)
     tags: list[str] = Field(default_factory=list, max_length=100)
     ingredients: list[IngredientFile] = Field(default_factory=list, max_length=500)
     steps: list[str] = Field(default_factory=list, max_length=500)
@@ -190,6 +192,8 @@ class SlotFile(_Row):
     id: int
     name: str = Field(min_length=1, max_length=60)
     position: int = 0
+    # breakfast, main or snack (0.8)
+    kind: Literal["breakfast", "main", "snack"] | None = None
 
 
 class DislikeFile(_Row):
@@ -213,10 +217,13 @@ class PlanFile(_Row):
     day: date
     slot_id: int | None = None
     position: int = 0
-    kind: Literal["recipe", "leftovers", "note"]
+    kind: Literal["recipe", "leftovers", "note", "product"]
     recipe_id: int | None = None
     title: str | None = Field(default=None, max_length=200)
     product_id: int | None = None
+    # Something from the pantry (0.8)
+    amount: Amount | None = None
+    unit_id: int | None = None
     servings: int | None = Field(default=None, ge=1, le=999)
     note: str | None = Field(default=None, max_length=200)
     done_at: datetime | None = None

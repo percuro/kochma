@@ -249,6 +249,56 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(groups["eier"], "eggs")
             db.close()
 
+    def test_translations_take_the_original_s_source_and_licence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            raw, own, de = Path(folder) / "raw", Path(folder) / "own", Path(folder) / "de"
+            raw.mkdir()
+            de.mkdir()
+            page = {
+                "pageid": 9,
+                "revid": 42,
+                "title": "Cookbook:Porridge",
+                "content": PANCAKES,
+                "categories": ["Category:Breakfast recipes", "Category:Recipes"],
+            }
+            (raw / "en.jsonl").write_text(json.dumps(page) + "\n", encoding="utf-8")
+            (de / "wb-en-9.toml").write_text(
+                'from = "wb-en-9"\nrevision = 41\ntitle = "Haferbrei"\n'
+                'ingredients = ["90 g Haferflocken"]\nsteps = ["Köcheln lassen."]\n',
+                encoding="utf-8",
+            )
+            (de / "wb-en-77.toml").write_text(
+                'from = "wb-en-77"\ntitle = "x"\ningredients = []\nsteps = []\n', encoding="utf-8"
+            )
+            recipes, report = build.collect(raw, own, de)
+            original, translated = recipes
+            self.assertEqual(original["meals"], ["breakfast"])
+            self.assertEqual(
+                (translated["id"], translated["lang"], translated["translated_from"]), ("wb-en-9-de", "de", "wb-en-9")
+            )
+            self.assertEqual(translated["meals"], ["breakfast"], "taken from the original when the file says none")
+            for key in ("url", "license", "credit", "credit_url", "revision"):
+                self.assertEqual(translated[key], original[key])
+            self.assertEqual(translated["note"], "Aus dem Englischen übersetzt")
+            self.assertEqual(report["translated"]["stale"], ["wb-en-9"], "translated from revision 41, now 42")
+            self.assertEqual(report["translated"]["missing"], ["wb-en-77"])
+            self.assertIn("translate again", build.report_text(report))
+
+            (de / "wb-en-9.toml").write_text('from = "wb-en-8"\ntitle = "x"\ningredients = []\nsteps = []\n')
+            with self.assertRaises(ValueError):
+                build.collect(raw, own, de)
+
+
+class MealTests(unittest.TestCase):
+    def test_meals_from_categories_and_titles(self):
+        self.assertEqual(wikitext.meals(["Kategorie:Kochbuch/ Gebäck und Kuchen"], "Apfelkuchen"), ["snack"])
+        self.assertEqual(
+            wikitext.meals(["Category:Breakfast recipes", "Category:Main course recipes"], "Hash"),
+            ["breakfast", "main"],
+        )
+        self.assertEqual(wikitext.meals(["Kategorie:Kochbuch/ Alle Rezepte"], "Apfelmüsli"), ["breakfast"])
+        self.assertEqual(wikitext.meals([], "Gulasch"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

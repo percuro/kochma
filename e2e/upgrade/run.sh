@@ -87,13 +87,20 @@ if sys.argv[1] == "record":
         if not name.startswith("sqlite_") and name != "alembic_version"
     ]
     columns = {table: [row[1] for row in db.execute(f'PRAGMA table_info("{table}")')] for table in tables}
+    # The meals of a day may grow with an update (0.8.0-rc.2 adds breakfast and two snacks, and
+    # numbers their order anew): the meals there before are compared, without their position
+    if "meal_slots" in columns:
+        columns["meal_slots"].remove("position")
+    last = {"meal_slots": db.execute('SELECT max(id) FROM meal_slots').fetchone()[0] or 0} if "meal_slots" in columns else {}
     with open(store, "w") as file:
-        json.dump(columns, file)
+        json.dump({"columns": columns, "last": last}, file)
 else:
     with open(store) as file:
-        columns = json.load(file)
+        saved = json.load(file)
+    columns, last = saved["columns"], saved["last"]
 for table, names in columns.items():
-    rows = db.execute(f"SELECT {', '.join(f'{chr(34)}{n}{chr(34)}' for n in names)} FROM \"{table}\" ORDER BY rowid")
+    where = f" WHERE rowid <= {int(last[table])}" if table in last else ""
+    rows = db.execute(f"SELECT {', '.join(f'{chr(34)}{n}{chr(34)}' for n in names)} FROM \"{table}\"{where} ORDER BY rowid")
     print(table, rows.fetchall())
 PY
 }
@@ -198,7 +205,8 @@ curl -fsS -o /dev/null -b "$JAR" "$BASE/api/v1/groups/$gid/photos/$file"
 
 # Households from before the pantry and the plan got their places and meals, once
 api GET "/v1/groups/$gid/locations" | check 'len(data)' 3
-api GET "/v1/groups/$gid/meal-slots" | check 'len(data)' 2
+# Lunch and dinner from 0.4, breakfast and two snacks from 0.8.0-rc.2, in the order of a day
+api GET "/v1/groups/$gid/meal-slots" | check '[s["kind"] for s in data]' "['breakfast', 'snack', 'main', 'snack', 'main']"
 
 # The shopping list: Sam's ticked line is still ticked; writing works
 api GET "/v1/groups/$gid/shopping" | check '("Butter", True) in [(i["product"]["name"], i["checked"]) for i in data["items"]]' True
@@ -221,8 +229,9 @@ import json
 import sys
 
 before, after = (json.load(open(path)) for path in sys.argv[1:])
-# Written after the upgrade: one line on the list, one purchase (a product, stock, a journal line)
-grown = {"shopping_list": 1, "stock": 1, "stock_log": 1, "products": 1}
+# Written after the upgrade: one line on the list, one purchase (a product, stock, a journal line);
+# from 0.4 to 0.8 the update adds breakfast and two snacks to lunch and dinner
+grown = {"shopping_list": 1, "stock": 1, "stock_log": 1, "products": 1, "meal_slots": 3}
 for key, count in before.items():
     expected = count + grown.get(key, 0)
     assert after.get(key, 0) >= count and after.get(key, 0) <= expected, f"{key}: {count} -> {after.get(key)}"

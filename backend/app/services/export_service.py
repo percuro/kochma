@@ -139,6 +139,8 @@ def household(ctx: GroupContext) -> dict:
                     "recipe_id": entry.recipe_id,
                     "title": entry.title,
                     "product_id": entry.product_id,
+                    "amount": entry.amount,
+                    "unit_id": entry.unit_id,
                     "servings": entry.servings,
                     "note": entry.note,
                     "done_at": entry.done_at,

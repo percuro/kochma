@@ -52,3 +52,26 @@ test('not for us: a suggestion is no longer suggested', async ({ page, request }
   const page1 = await (await request.get(`/api/v1/groups/${group.id}/discover/suggestions`)).json();
   expect(page1.recipes.map((card: { title: string }) => card.title)).not.toContain(title);
 });
+
+test('breakfast ideas: English recipes translated, with a note in the source', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  await page.goto(`/g/${group.id}/recipes/discover?tab=search&q=Pancakes&meal=breakfast`);
+  await expect(page.getByRole('button', { name: 'Frühstück' })).toHaveAttribute('aria-pressed', 'true');
+  const hit = page.getByRole('list', { name: 'Entdecken' }).getByRole('link', { name: /^Amerikanische Pancakes/ });
+  await expect(hit).toContainText('übersetzt');
+  // The German household sees the translation, not the English original beside it
+  await expect(page.getByRole('list', { name: 'Entdecken' }).getByRole('link', { name: /EN/ })).toHaveCount(0);
+  expect(await axeViolations(page, 'discover, breakfast')).toEqual([]);
+
+  await hit.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Amerikanische Pancakes' })).toBeVisible();
+  await expect(page.getByText('Aus dem Englischen übersetzt')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Wikibooks' })).toHaveAttribute('href', /en\.wikibooks\.org\/wiki\/Cookbook/);
+  await page.getByRole('button', { name: 'Übernehmen' }).click();
+  await expect(page.getByRole('button', { name: 'Frühstück' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Amerikanische Pancakes' })).toBeVisible();
+  await expect(page.getByText('Aus dem Englischen übersetzt')).toBeVisible();
+  const recipes = (await (await request.get(`/api/v1/groups/${group.id}/recipes`)).json()) as { meals: string[] }[];
+  expect(recipes.map((recipe) => recipe.meals)).toEqual([['breakfast']]);
+});

@@ -18,14 +18,18 @@ CatalogId = Path(max_length=40, pattern=recipe_catalog.CATALOG_ID)
 IMAGE_POLICY = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
 
 
+Meal = Literal["breakfast", "main", "snack"]
+
+
 @router.get("/discover/suggestions", response_model=CatalogPage)
 def suggestions(
     offset: int = Query(0, ge=0, le=5000),
+    meal: Meal | None = None,
     ctx: GroupContext = Depends(require_member),
     today: date = Depends(get_group_today),
 ):
     """What suits the household today: what is in the pantry, whom it suits, a little chance."""
-    return recipe_catalog.suggestions(ctx, today, offset)
+    return recipe_catalog.suggestions(ctx, today, offset, meal)
 
 
 @router.get("/discover/search", response_model=CatalogPage)
@@ -33,9 +37,10 @@ def search(
     q: str = Query(min_length=1, max_length=200),
     lang: Literal["de", "en"] | None = None,
     offset: int = Query(0, ge=0, le=5000),
+    meal: Meal | None = None,
     ctx: GroupContext = Depends(require_member),
 ):
-    return recipe_catalog.search(ctx, q, lang, offset)
+    return recipe_catalog.search(ctx, q, lang, offset, meal)
 
 
 @router.get("/discover/{catalog_id}", response_model=CatalogRecipe)

@@ -14,7 +14,9 @@ import { intlLocale } from '../lib/format';
 import { linesFromText, minutesFromText, stepsFromText, tagsFromText, textFromIngredients, textFromLines, textFromSteps } from '../lib/recipe-form';
 import { importPhotos, type ImportPhoto } from '../lib/import-photos';
 import { MAX_PHOTOS_PER_RECIPE, newKey, photoUrl, shrinkImage, uploadPhoto } from '../lib/recipes';
-import type { ParsedLine, Photo, Recipe, RecipeDraft, RecipeWrite } from '../lib/types';
+import type { MealKind, ParsedLine, Photo, Recipe, RecipeDraft, RecipeWrite } from '../lib/types';
+
+const MEAL_KINDS: MealKind[] = ['breakfast', 'main', 'snack'];
 
 interface Fields {
   title: string;
@@ -98,6 +100,10 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
   const queryClient = useQueryClient();
   const { toast, confirm } = useFeedback();
   const [fields, setFields] = useState(initial);
+  // The meals it suits: the plan offers it first for those
+  const [meals, setMeals] = useState<MealKind[]>(recipe?.meals ?? draft?.meals ?? []);
+  const toggleMeal = (kind: MealKind) =>
+    setMeals((current) => (current.includes(kind) ? current.filter((item) => item !== kind) : [...current, kind]));
   const [removed, setRemoved] = useState<number[]>([]);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [takeImage, setTakeImage] = useState(!!draft?.image_url || !!draft?.catalog_image);
@@ -138,6 +144,7 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
         source_name: fields.sourceName.trim() || null,
         notes: fields.notes.trim() || null,
         prep_ahead: fields.prepAhead.trim() || null,
+        meals: MEAL_KINDS.filter((kind) => meals.includes(kind)),
         tags: tagsFromText(fields.tags),
         ingredients: linesFromText(fields.ingredients),
         steps: stepsFromText(fields.steps),
@@ -239,6 +246,16 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
             <span>{f.tags} <span className="hint">{f.tagsHint}</span></span>
             <input value={fields.tags} onChange={set('tags')} autoComplete="off" autoCapitalize="none" />
           </label>
+          <div className="field">
+            <span id="recipe-meals">{f.meals} <span className="hint">{f.mealsHint}</span></span>
+            <div className="chips" role="group" aria-labelledby="recipe-meals">
+              {MEAL_KINDS.map((kind) => (
+                <button key={kind} type="button" className="chip" aria-pressed={meals.includes(kind)} onClick={() => toggleMeal(kind)}>
+                  {t.plan.kinds[kind]}
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
 
         <section className="card form">

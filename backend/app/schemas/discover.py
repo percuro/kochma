@@ -18,6 +18,10 @@ class CatalogCard(BaseModel):
     servings: int | None
     minutes: int | None
     tags: list[str]
+    # The meals it suits: breakfast, main, snack (may be none)
+    meals: list[str] = []
+    # Translated from the English Wikibooks (the page it comes from is the English one)
+    translated: bool = False
     # GET …/discover/<id>/image has a picture
     image: bool
     # An own recipe not yet reviewed (shown only where CATALOG_DRAFTS is on)
@@ -57,6 +61,8 @@ class CatalogRecipe(CatalogCard):
     license_url: str | None
     # Whom the licence asks to name ("Wikibooks contributors"; their names are in the page's history)
     credit: str | None
+    # What was changed ("Aus dem Englischen übersetzt"); kept with the saved recipe
+    note: str | None = None
     image_credit: ImageCredit | None
     dismissed: bool
 

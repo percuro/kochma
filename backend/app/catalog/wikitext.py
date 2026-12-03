@@ -407,6 +407,54 @@ def _tags(categories: list[str], lang: str, facts: dict[str, str]) -> list[str]:
     return tags[:6]
 
 
+# What meal a recipe suits, by its categories (without "Kategorie:Kochbuch/ " or "Category:")
+_MEAL_CATEGORIES = {
+    "breakfast": {"breakfast recipes", "brot und brötchen", "frühstück"},
+    "snack": {
+        "snack recipes",
+        "snacks",
+        "gebäck und kuchen",
+        "gebäck",
+        "kuchen",
+        "torten",
+        "weihnachtsgebäck",
+    },
+    "main": {
+        "main course recipes",
+        "recipes for soup",
+        "recipes for stew",
+        "fleischgerichte",
+        "fischgerichte",
+        "nudelgerichte",
+        "gemüsegerichte",
+        "suppen und eintöpfe",
+        "geflügelrezepte",
+        "aufläufe",
+        "kartoffelgerichte",
+        "reisgerichte",
+        "eier- und mehlspeisen",
+        "risotto",
+    },
+}
+# German Wikibooks has no category for breakfast: told by the title
+_BREAKFAST_TITLE = re.compile(
+    r"müsli|porridge|haferbrei|rührei|eierspeis|omelet|marmelade|konfitüre|aufstrich|french toast|granola",
+    re.IGNORECASE,
+)
+
+
+def meals(categories: list[str], title: str) -> list[str]:
+    """The meals a recipe suits (breakfast, main, snack), from its categories and title; may be none."""
+    names = {
+        re.sub(r"^(?:(?:Kategorie|Category)\s*:\s*)?(?:Kochbuch/\s*)?", "", category).strip().casefold()
+        for category in categories
+    }
+    found = [kind for kind, known in _MEAL_CATEGORIES.items() if names & known]
+    if "breakfast" not in found and _BREAKFAST_TITLE.search(title):
+        found.insert(0, "breakfast")
+    return found
+
+
 def parse(page: dict, lang: str) -> dict:
     """A catalogue recipe from a fetched page (title, content, categories, pageid, revid)."""
     content = page.get("content") or ""
@@ -514,6 +562,7 @@ def parse(page: dict, lang: str) -> dict:
         "prep_minutes": prep,
         "cook_minutes": cook,
         "tags": _tags(page.get("categories", []), lang, facts),
+        "meals": meals(page.get("categories", []), title),
         "ingredients": ingredients[:200],
         "steps": [step[:MAX_STEP] for step in steps[:100]],
         "notes": "\n\n".join(notes)[:MAX_NOTES] or None,

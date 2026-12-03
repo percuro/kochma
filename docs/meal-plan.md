@@ -4,8 +4,9 @@ What the household eats when, planned from its recipes and from what is in the p
 
 ## The week
 
-- **Days and meals:** a week runs from Monday to Sunday. Each household sets its own meals of the day (a new household starts with lunch and dinner) and their order. Removing a meal keeps what was planned for it on its day.
-- **What goes in:** a recipe for some portions, leftovers from the pantry, or a free entry ("eating out", "sandwiches"). Tap the plus of a day to plan it; tap an entry to cook it, open the recipe, change the portions, move it to another day or meal, mark it eaten or take it off. A recipe can also be planned from its own page.
+- **Days and meals:** a week runs from Monday to Sunday. Each household sets its own meals of the day and their order; a new household starts with breakfast, a morning snack, lunch, an afternoon snack and dinner (households from before 0.8.0-rc.2 got breakfast and the two snacks added with the update, unless they had a meal of that kind already). Removing a meal keeps what was planned for it on its day.
+- **What a meal is:** each meal is breakfast, a main meal, a snack or something else. When a recipe is planned for it, the recipes that suit it come first (a recipe says which meals it suits in its form: breakfast, main meal, snack; one that says nothing counts as a main meal). When none of the household's recipes suits breakfast or a snack yet, the plan links to the catalogue's ideas for it.
+- **What goes in:** a recipe for some portions, leftovers from the pantry, something from the pantry as it is (an apple, 150 g yoghurt; see below), or a free entry ("eating out", "sandwiches"). Tap the plus of a day to plan it: it opens the first meal of the day that has nothing planned yet, and for a snack the pantry; tap an entry to cook it, open the recipe, change the portions, move it to another day or meal, mark it eaten or take it off. A recipe can also be planned from its own page.
 - **Today:** the card on top shows the next meal of today that is not eaten yet, with the way into cooking mode.
 - **What is missing:** each planned recipe says how many of its ingredients the pantry lacks for the planned portions ("2 missing") or that everything is there. Only products the pantry keeps count of are judged; one it was never told about makes no claim either way.
 - **Use up soon:** beside the week, what runs out within three days or is past its date, and which planned meal of the coming days uses it.
@@ -19,6 +20,10 @@ Every recipe ranked by the pantry: what suits everyone who eats with the househo
 "Shop" on the plan chooses days (today until the end of the week to start with) and lists what the planned recipes need, added up per product and converted where the units allow, minus what is in the pantry and minus what is on the shopping list already (still to buy, or bought and not put away yet). Each line can be left out or its amount changed. The recipes put on the list are marked and not offered again; changing the portions of an entry offers it again.
 
 Products the pantry does not keep count of are listed in full ("pantry unknown"). Salt and other things kept as there or not are only listed when they are not there.
+
+## Something from the pantry
+
+A snack is mostly not a recipe: an apple, a yoghurt, a handful of nuts. "From the pantry" plans a product of the household with an amount (in pieces or any unit; empty means "some"). The entry says when the pantry has not enough of it. Marking it eaten books the amount out of the pantry (in the product's unit where it converts; nothing for "some" or for a product the pantry does not keep count of) and takes it back when undone. Shopping for the plan counts it like an ingredient, and "for tomorrow" names it when it is missing.
 
 ## Cooking from the plan, and leftovers
 
@@ -48,4 +53,4 @@ The weeks that were opened can be read without a connection. Changing the plan n
 
 ## What it keeps
 
-The household export holds the meals and every entry of the plan, with what is cooked ahead for which meal.
+The household export holds the meals with their kind and every entry of the plan, with what is cooked ahead for which meal and the amount of something from the pantry.

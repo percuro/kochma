@@ -19,7 +19,7 @@ from app.services.ingredient_parser import name_key, parse_line
 from app.services.unit_catalog import BY_ALIAS
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "catalog.jsonl.gz"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def read_jsonl(path: Path) -> Iterator[dict]:
@@ -66,6 +66,10 @@ def build(recipes: Iterable[dict], path: Path) -> int:
                 source TEXT NOT NULL,
                 reviewed INTEGER NOT NULL,
                 has_image INTEGER NOT NULL,
+                -- breakfast, main, snack, separated by spaces
+                meals TEXT NOT NULL,
+                -- A translation: the id of the recipe it translates
+                translated_from TEXT,
                 data TEXT NOT NULL
             );
             CREATE TABLE ingredients (
@@ -83,13 +87,16 @@ def build(recipes: Iterable[dict], path: Path) -> int:
         for recipe in recipes:
             lines = ingredient_lines(recipe)
             cursor = db.execute(
-                "INSERT INTO recipes (id, lang, source, reviewed, has_image, data) VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO recipes (id, lang, source, reviewed, has_image, meals, translated_from, data)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     recipe["id"],
                     recipe["lang"],
                     recipe["source"],
                     int(recipe.get("reviewed", True)),
                     int(bool(recipe.get("image"))),
+                    " ".join(recipe.get("meals") or []),
+                    recipe.get("translated_from"),
                     json.dumps(recipe, ensure_ascii=False),
                 ),
             )
