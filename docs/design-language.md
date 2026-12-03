@@ -69,12 +69,14 @@ frontend/src/styles/components.css   components                       shared
 frontend/src/styles/utilities.css    helper classes, topmost layer    shared
 frontend/src/styles/tokens.test.ts   contrast test of the theme       shared
 frontend/src/components/Icons.tsx    the icon set                     shared
+frontend/scripts/design-pull.sh      takes the shared files in        shared
+frontend/design-language.lock        the version they come from
 frontend/src/styles/theme.css        colour roles, radii of kochma
 frontend/src/styles/app.css          what only kochma has
 frontend/src/app/icon.svg            app icon; `node scripts/icons.mjs` writes public/
 ```
 
-The files marked *shared* are identical in kochma, fahrma and pomale. A change to one of them belongs in all three projects; say so in the pull request and the maintainer carries it over.
+The files marked *shared* are identical in fahrma, pomale, kochma and mochma; `theme.css` is the theme of kochma there. They come from the maintainer's design language, a private repository: `frontend/scripts/design-pull.sh` takes a tagged version of it, `frontend/design-language.lock` names that version, and `frontend/scripts/design-pull.sh --check` shows whether the copies still match it. The copies are checked in, so building never needs that repository. If a change to them is needed, make it here and say so in the pull request; the maintainer carries it into the design language and on to the other projects.
 
 Checks: `npm test` (contrast of the theme), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of the main pages in both colour schemes, no sideways scrolling at 320 px, the window title and the position of the navigation.
 
