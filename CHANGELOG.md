@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0-rc.5 (2026-12-04)
+
+- **Reading a recipe from photos works again with large photos.** Uploads (the import with the model, recipe photos, a household export) are exempt from the 1 MB limit of other requests and have their own; as served under `/api` the exemption never applied, so a request over 1 MB was refused with "The request is too large (at most 1024 KB)", or, because the server answered before reading the upload, Safari showed "No connection to the server".
+
 ## 0.8.0-rc.4 (2026-12-04)
 
 Recipes on other sites.

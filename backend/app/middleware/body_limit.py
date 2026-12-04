@@ -11,12 +11,19 @@ MAX_BODY_BYTES = 1024 * 1024
 UPLOAD_PATHS = re.compile(r"^/v1/groups/(\d+/recipes/(\d+/photos|import-ai)|import(/preview)?)$")
 
 
+def route_path(scope) -> str:
+    """The path below the mount: under app.web the API is mounted at /api, and Starlette keeps the
+    full path in ``path`` (/api/v1/…) with the mount point in ``root_path``."""
+    path, root = scope["path"], scope.get("root_path", "")
+    return path[len(root) :] if root and path.startswith(root) else path
+
+
 async def limit_body(request: Request, call_next):
     """Refuse a large body before it is read: FastAPI reads and parses a JSON body before any
     dependency runs. The server enforces Content-Length, so a body cannot be longer than it says.
     A body sent in chunks has no length to check and is refused; browsers, curl and reverse
     proxies send a length."""
-    if UPLOAD_PATHS.match(request.scope["path"]):
+    if UPLOAD_PATHS.match(route_path(request.scope)):
         return await call_next(request)
     length = request.headers.get("Content-Length")
     if length is not None:
