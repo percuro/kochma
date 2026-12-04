@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0-rc.7 (2026-12-04)
+
+After a design review on a phone.
+
+- **Amounts no longer cover names:** in the cooking view's "Take from the pantry", "Shop for the plan", putting away and stocktaking, the amount field grew over the whole line and hid the product's name (since 0.3). It now keeps the width of an amount and goes below the name when there is no room. "Shop for the plan" no longer runs a line's name into its details ("Karottenbraucht"); an amount like "2 Stangen" fits its column.
+- **Shopping list:** the field to add takes the width of the line, with "+" and the scanner as buttons beside it; lines are closer together, so more of the list fits the screen in the shop; a line ticked stays where it was for a moment, struck through, instead of jumping away under the thumb. "Everything done" and the cart are one notice.
+- **Pantry:** the same field; where it goes and how long it keeps show once something is typed.
+- **Recipe:** the household's stars sit next to the time on top ("★ 4"); rating and changing it are at the end of the recipe (the cooking view still asks after "Done"), and taking a rating back is a link instead of a button.
+- **Plan:** the days of this week that are over fold into one line ("Show past days · Mon–Thu · 4 entries"); they unfold on a tap and while an entry is dragged.
+
 ## 0.8.0-rc.6 (2026-12-04)
 
 - **What someone avoids marks more of the recipes that have it.** Until now a product someone avoids only counted where a recipe line was exactly that product: "Öl zum Braten" marked a line "Öl zum Braten", but not "2 EL Öl (zum Braten)". Now a line counts also when its name holds the avoided name as whole words ("Öl" in "Öl für die Pfanne") or its product and note together are that name. Parts of compound words still do not count ("Öl" is not "Olivenöl"). See [docs/tastes.md](docs/tastes.md#what-someone-avoids).

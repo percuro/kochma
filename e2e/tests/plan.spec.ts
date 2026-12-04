@@ -61,6 +61,26 @@ test('plan a recipe for today and a note for tomorrow, then move the note', asyn
   expect(week.entries.find((item) => item.title === 'Auswärts')?.day).toBe(addDays(today, 2));
 });
 
+test('the days of this week that are over fold into one line', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  const today = await todayOf(request, group.id);
+  const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
+  test.skip(weekday === 0, 'On a Monday no day of the week is over');
+  const monday = addDays(today, -weekday);
+  await plan(request, group.id, { day: monday, kind: 'note', note: 'Pizza vom Vortag' });
+  await plan(request, group.id, { day: today, kind: 'note', note: 'Suppe' });
+  await page.goto(`/g/${group.id}/plan`);
+  const week = page.getByRole('list', { name: /–/ });
+  await expect(week.getByText('Suppe')).toBeVisible();
+  await expect(week.getByText('Pizza vom Vortag')).toBeHidden();
+  const toggle = week.getByRole('button', { name: /Vergangene Tage zeigen/ });
+  await expect(toggle).toContainText('1 Eintrag');
+  await toggle.click();
+  await expect(week.getByText('Pizza vom Vortag')).toBeVisible();
+  await week.getByRole('button', { name: /Vergangene Tage ausblenden/ }).click();
+  await expect(week.getByText('Pizza vom Vortag')).toBeHidden();
+});
+
 test('shopping for the plan leaves out what is in the pantry', async ({ page, request }) => {
   const { group } = await createHousehold(request);
   const recipe = await createRecipe(request, group.id, PALATSCHINKEN);

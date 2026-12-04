@@ -17,6 +17,8 @@ import type { Aisle, ShoppingItem } from '../lib/types';
 
 /** While the list is open, it follows what the other person ticks in the next aisle. */
 const REFRESH_MS = 5_000;
+/** A line just ticked stays where it was for a moment, so the list does not move under the thumb. */
+const SETTLE_MS = 1_500;
 
 interface Group {
   key: string;
@@ -40,7 +42,7 @@ function byAisle(items: ShoppingItem[], aisles: Aisle[], other: string): Group[]
 export function ShoppingPage() {
   const t = useT();
   const s = t.shopping;
-  const { query, items, act, online, waiting, refused } = useShopping();
+  const { query, items, act: send, online, waiting, refused } = useShopping();
   const aisles = useAisles();
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<number | null>(null);
@@ -50,8 +52,31 @@ export function ShoppingPage() {
   const { refetch } = query;
   useInterval(() => void refetch(), refresh ? REFRESH_MS : null);
 
-  const open = useMemo(() => (items ?? []).filter((item) => !item.checked), [items]);
-  const done = useMemo(() => (items ?? []).filter((item) => item.checked), [items]);
+  // Lines ticked a moment ago: still shown among the open ones, struck through
+  const [settling, setSettling] = useState<ReadonlySet<number>>(new Set());
+  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((timer) => clearTimeout(timer));
+  }, []);
+  const settle = (itemId: number, held: boolean) => {
+    clearTimeout(timers.current.get(itemId));
+    timers.current.delete(itemId);
+    setSettling((now) => {
+      const next = new Set(now);
+      if (held) next.add(itemId);
+      else next.delete(itemId);
+      return next;
+    });
+    if (held) timers.current.set(itemId, setTimeout(() => settle(itemId, false), SETTLE_MS));
+  };
+  const act = (action: ShoppingAction) => {
+    if (action.kind === 'check') settle(action.itemId, action.checked);
+    send(action);
+  };
+
+  const open = useMemo(() => (items ?? []).filter((item) => !item.checked || settling.has(item.id)), [items, settling]);
+  const done = useMemo(() => (items ?? []).filter((item) => item.checked && !settling.has(item.id)), [items, settling]);
   const cart = useMemo(() => inCart(items ?? []).length, [items]);
   const groups = useMemo(() => byAisle(open, aisles.data ?? [], s.noAisle), [open, aisles.data, s.noAisle]);
 
@@ -73,14 +98,14 @@ export function ShoppingPage() {
       <form className="add-row" onSubmit={add}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={s.placeholder} aria-label={s.addLabel}
           maxLength={300} autoComplete="off" enterKeyHint="done" />
-        <button type="submit" className="button primary" disabled={!text.trim()}><PlusIcon />{s.add}</button>
+        <button type="submit" className="button primary icon" disabled={!text.trim()} aria-label={s.add} title={s.add}><PlusIcon /></button>
         <ScanButton mode="shopping" addToList={(line) => act({ kind: 'add', text: line })} />
       </form>
       {waiting > 0 && !online && <p className="notice info" role="status">{s.waiting(waiting)}</p>}
       {refused.map((queued) => <Refused key={queued.id} queued={queued} items={query.data?.items ?? []} />)}
       {cart > 0 && (
         <div className="notice info" role="status">
-          <p>{t.pantry.inCart(cart)}</p>
+          <p>{open.length === 0 && done.length > 0 ? `${s.allDone} ${t.pantry.inCart(cart)}` : t.pantry.inCart(cart)}</p>
           <Link className="button small" to="put-away">{t.pantry.putAway}</Link>
         </div>
       )}
@@ -92,11 +117,11 @@ export function ShoppingPage() {
               <p className="m-0">{s.empty}</p>
             </div>
           )}
-          {open.length === 0 && done.length > 0 && <p className="notice ok" role="status">{s.allDone}</p>}
+          {open.length === 0 && done.length > 0 && cart === 0 && <p className="notice ok" role="status">{s.allDone}</p>}
           {groups.map((group) => (
             <section key={group.key} aria-label={group.title ?? s.title}>
               {group.title && <h2 className="label">{group.title}</h2>}
-              <ul className="list">
+              <ul className="list dense">
                 {group.items.map((item) =>
                   editing === item.id ? (
                     <EditRow key={item.id} item={item} aisles={aisles.data ?? []} act={act} onClose={() => setEditing(null)} />
@@ -113,7 +138,7 @@ export function ShoppingPage() {
                 <h2 className="label">{s.doneCount(done.length)}</h2>
                 <button type="button" className="button small" onClick={() => act({ kind: 'clear' })}>{s.clear}</button>
               </div>
-              <ul className="list">
+              <ul className="list dense">
                 {done.map((item) => <ItemRow key={item.id} item={item} act={act} />)}
               </ul>
             </section>

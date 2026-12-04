@@ -699,6 +699,10 @@ export const de = {
     eaten: 'gegessen',
     portionsLeft: (n: string) => `noch ${n} ${n === '1' ? 'Portion' : 'Portionen'}`,
     nothingPlanned: 'Noch nichts geplant',
+    // The days of this week before today, folded into one line
+    pastDays: (days: string, n: number) => `${days} · ${n === 0 ? 'nichts geplant' : n === 1 ? '1 Eintrag' : `${n} Einträge`}`,
+    pastShow: 'Vergangene Tage zeigen',
+    pastHide: 'Vergangene Tage ausblenden',
     planDay: (day: string) => `${day} planen`,
     cook: 'Kochen',
     recipe: 'Rezept',

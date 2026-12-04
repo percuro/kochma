@@ -174,6 +174,14 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
   const today = thisWeek ? nextToday(data.entries, data.today) : null;
   const shopFrom = thisWeek ? data.today : data.start;
   const drag = useDragToDay(data, online, locale);
+  // Days of this week that are over: one line, unfolded on request (or while dragging, to drop onto them)
+  const [showPast, setShowPast] = useState(false);
+  const past = thisWeek ? days.filter((day) => day < data.today) : [];
+  const folded = past.length > 0 && !showPast && !drag.dragged;
+  const pastCount = past.reduce((sum, day) => sum + (entries.get(day)?.length ?? 0), 0);
+  const pastRange = past.length === 1
+    ? weekdayShort(past[0], locale)
+    : `${weekdayShort(past[0] ?? data.start, locale)}–${weekdayShort(past[past.length - 1] ?? data.start, locale)}`;
   // The day an entry is dragged over: marked by a frame and a word, not by colour alone
   const dropHere = (day: string) =>
     drag.dragged && drag.target === day && drag.dragged.day !== day ? <span className="drop-hint" aria-hidden="true">{p.dropHere}</span> : null;
@@ -198,7 +206,16 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
           {thisWeek && <TodayCard today={data.today} entry={today} locale={locale} online={online} onAdd={() => onAdd(data.today, nextFreeSlot(data.entries, data.slots, data.today))} onEntry={onEntry} />}
           {thisWeek && data.tomorrow?.length > 0 && <TomorrowCard notes={data.tomorrow} tomorrow={addDays(data.today, 1)} />}
           <ul className="list card plan-week" aria-label={weekRange(data.start, locale)}>
-            {days.map((day) => {
+            {past.length > 0 && (
+              <li className="row past-toggle">
+                <button type="button" className="main entry free" aria-expanded={!folded} onClick={() => setShowPast((now) => !now)}>
+                  <span className="title">{folded ? p.pastShow : p.pastHide}</span>
+                  <span className="meta">{p.pastDays(pastRange, pastCount)}</span>
+                </button>
+                <ChevronRightIcon />
+              </li>
+            )}
+            {(folded ? days.filter((day) => day >= data.today) : days).map((day) => {
               const own = entries.get(day) ?? [];
               const label = <span className="day" aria-hidden="true">{weekdayShort(day, locale)}<b>{dayOfMonth(day)}</b></span>;
               const plus = (

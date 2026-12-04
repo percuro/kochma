@@ -128,16 +128,17 @@ function AddForm({ places, book }: { places: StorageLocation[]; book: (action: P
       <div className="add-row">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={p.placeholder} aria-label={p.addLabel}
           maxLength={300} autoComplete="off" enterKeyHint="done" />
-        <button type="submit" className="button primary" disabled={!text.trim()}><PlusIcon />{p.add}</button>
+        <button type="submit" className="button primary icon" disabled={!text.trim()} aria-label={p.add} title={p.add}><PlusIcon /></button>
         <ScanButton mode="pantry" places={places} book={book} />
       </div>
-      <div className="add-row">
+      {/* Where and how long: only once there is something to book */}
+      {text.trim() !== '' && <div className="add-row">
         <select value={place} onChange={(e) => setPlace(e.target.value)} aria-label={p.place}>
           <option value="">{p.usualPlace}</option>
           {places.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={p.bestBefore} title={p.bestBefore} />
-      </div>
+      </div>}
     </form>
   );
 }

@@ -31,7 +31,7 @@ export function StarRating({ value, onChange, label }: { value: number | null; o
           </label>
         ))}
         {value !== null && (
-          <button type="button" className="button small" onClick={() => onChange(null)}>{r.unrate}</button>
+          <button type="button" className="link-button small" onClick={() => onChange(null)}>{r.unrate}</button>
         )}
       </div>
     </fieldset>

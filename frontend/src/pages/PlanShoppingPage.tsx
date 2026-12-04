@@ -137,7 +137,7 @@ export function PlanShoppingPage() {
           <section aria-labelledby="plan-lines">
             <h2 id="plan-lines" className="label">{p.lines}</h2>
             {data!.lines.length === 0 ? <p className="empty">{p.nothingToBuy}</p> : (
-              <ul className="list card ingredients">
+              <ul className="list card">
                 {data!.lines.map((line) => {
                   const row = rowOf(line);
                   const show = (amount: string | null) => stockText(parseFraction(amount), line.unit, locale, t.pantry.pieces);

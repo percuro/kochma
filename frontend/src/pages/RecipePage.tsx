@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
 import { PlanRecipeSheet } from '../components/PlanRecipeSheet';
-import { StarRating } from '../components/StarRating';
+import { RatingBadge, StarRating } from '../components/StarRating';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
@@ -84,11 +84,15 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
         <h1>{recipe.title}</h1>
         <Link className="icon-button" to="edit" aria-label={r.edit}><PencilIcon /></Link>
       </div>
-      {facts.length > 0 && <p className="facts">{minutes !== null && <ClockIcon />}{facts.join(' · ')}</p>}
+      {(facts.length > 0 || recipe.rating !== null) && (
+        <p className="facts">
+          {minutes !== null && <ClockIcon />}{facts.join(' · ')}
+          {recipe.rating !== null && <>{facts.length > 0 && ' · '}<RatingBadge rating={recipe.rating} locale={locale} /></>}
+        </p>
+      )}
       {recipe.description && <p className="lead">{recipe.description}</p>}
       {recipe.prep_ahead && <p className="notice">{r.prepAhead(recipe.prep_ahead)}</p>}
       <TasteNotice tastes={recipe.tastes} />
-      <Ratings recipe={recipe} locale={locale} />
 
       <div className="button-row">
         <Link className="button primary" to={`cook?servings=${servings}`}><PotIcon />{r.cook}</Link>
@@ -147,6 +151,8 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
         </section>
       </div>
 
+      {/* Rated after cooking (the cooking view asks); here to look up or change */}
+      <Ratings recipe={recipe} locale={locale} />
       {recipe.notes && (
         <section className="card">
           <h2 className="mt-0">{r.notes}</h2>

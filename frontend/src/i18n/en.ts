@@ -693,6 +693,10 @@ export const en: Messages = {
     eaten: 'eaten',
     portionsLeft: (n: string) => `${n} ${n === '1' ? 'portion' : 'portions'} left`,
     nothingPlanned: 'Nothing planned yet',
+    // The days of this week before today, folded into one line
+    pastDays: (days: string, n: number) => `${days} · ${n === 0 ? 'nothing planned' : n === 1 ? '1 entry' : `${n} entries`}`,
+    pastShow: 'Show past days',
+    pastHide: 'Hide past days',
     planDay: (day: string) => `Plan ${day}`,
     cook: 'Cook',
     recipe: 'Recipe',

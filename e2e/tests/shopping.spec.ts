@@ -25,6 +25,8 @@ test('type what is missing, tick it in the shop, clear what is done', async ({ p
   await expect(page.getByRole('region', { name: 'Ohne Abteilung' }).getByRole('listitem')).toHaveCount(2);
 
   await page.getByRole('checkbox', { name: /Brot/ }).check();
+  // Ticked, it stays where it was for a moment, then goes to what is done
+  await expect(page.getByRole('region', { name: 'Ohne Abteilung' }).getByRole('checkbox', { name: /Brot/ })).toBeChecked();
   const done = page.getByRole('region', { name: 'Erledigt' });
   await expect(done.getByRole('listitem')).toHaveText(['Brot']);
   await expect(done.getByRole('checkbox')).toBeChecked();
