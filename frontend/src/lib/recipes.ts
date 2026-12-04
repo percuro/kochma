@@ -3,6 +3,13 @@ import { apiRequest, apiUrl } from './api';
 import { parseFraction, scale, showAmount, valueOf, writeAmount, type Fraction } from './fraction';
 import type { Ingredient, Photo, Unit } from './types';
 
+/** The colour of a recipe's tile without a photo: one of four, the same for a recipe every time. */
+export function tintOf(key: string | number): number {
+  let hash = 0;
+  for (const char of String(key)) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  return Math.abs(hash) % 4;
+}
+
 /** Like the server (MAX_PHOTOS_PER_RECIPE). */
 export const MAX_PHOTOS_PER_RECIPE = 5;
 

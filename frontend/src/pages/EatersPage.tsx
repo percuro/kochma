@@ -281,9 +281,9 @@ function LevelRow({ label, value, onChange }: { label: string; value: Level; onC
   return (
     <li className="row wrap">
       <span className="main"><span className="title">{label}</span></span>
-      <span className="chips" role="group" aria-label={e.levelOf(label)}>
+      <span className="chips segmented levels" role="group" aria-label={e.levelOf(label)}>
         {levels.map((level) => (
-          <button key={level} type="button" className="chip" aria-pressed={value === level} onClick={() => onChange(level)}>
+          <button key={level} type="button" className={`chip ${level}`} aria-pressed={value === level} onClick={() => onChange(level)}>
             {level === 'allergy' && <AlertIcon />}{e.levels[level]}
           </button>
         ))}

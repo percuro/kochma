@@ -14,6 +14,7 @@ import { useT } from '../i18n';
 import { WebLinks } from './DiscoverWeb';
 import { apiFetch, apiUrl, errorText } from '../lib/api';
 import type { CatalogCard, CatalogPage, CatalogRecipe, MealKind, RecipeDraft } from '../lib/types';
+import { tintOf } from '../lib/recipes';
 
 type View = 'forYou' | 'search' | 'web';
 type Language = '' | 'de' | 'en';
@@ -144,7 +145,7 @@ function CardRow({ card, gid }: { card: CatalogCard; gid: number }) {
   return (
     <li>
       <Link className="row" to={card.id}>
-        <span className="thumb">
+        <span className={`thumb tint-${tintOf(card.title)}`}>
           {card.image ? <img src={imageUrl(gid, card.id, 'small')} alt="" loading="lazy" /> : <PotIcon />}
         </span>
         <span className="main">

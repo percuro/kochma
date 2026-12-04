@@ -212,6 +212,9 @@ export const de = {
     signedInAs: (username: string) => `Angemeldet als @${username}`,
     households: 'Haushalte',
     manageHousehold: 'Mitglieder',
+    appearance: 'Darstellung',
+    appearanceHint: 'Gilt nur auf diesem Gerät. „Wie das Gerät“ folgt dem hellen oder dunklen Modus des Systems.',
+    appearances: { auto: 'Wie das Gerät', light: 'Hell', dark: 'Dunkel' } as Record<'auto' | 'light' | 'dark', string>,
   },
   householdImport: {
     title: 'Haushalt aus einem Export übernehmen',
@@ -1130,7 +1133,7 @@ export const de = {
     addPerson: 'Person ohne Zugang (z. B. ein Kind)',
     add: 'Hinzufügen',
     name: 'Name',
-    levels: { none: '–', dislike: 'mag nicht', allergy: 'Allergie' } as Record<'none' | 'dislike' | 'allergy', string>,
+    levels: { none: 'isst es', dislike: 'mag nicht', allergy: 'Allergie' } as Record<'none' | 'dislike' | 'allergy', string>,
     levelOf: (what: string) => `${what}: wie stark`,
     allergens: 'Allergene (EU)',
     others: 'Weiteres',

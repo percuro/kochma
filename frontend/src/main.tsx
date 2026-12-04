@@ -12,7 +12,11 @@ import { ME_KEY } from './hooks/useMe';
 import type { Me } from './lib/types';
 import { FeedbackProvider } from './components/Feedback';
 import { persistCache, restoreCache } from './lib/offline-cache';
+import { startAppearance } from './lib/appearance';
 import './index.css';
+
+// Light or dark as chosen in the profile for this device (lib/appearance.ts)
+startAppearance();
 
 // New versions are installed in the background; the app offers a reload instead of switching mid-entry
 const updateServiceWorker = registerSW({

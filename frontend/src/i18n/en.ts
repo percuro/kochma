@@ -207,6 +207,9 @@ export const en: Messages = {
     signedInAs: (username: string) => `Signed in as @${username}`,
     households: 'Households',
     manageHousehold: 'Members',
+    appearance: 'Appearance',
+    appearanceHint: 'For this device only. “Like the device” follows the system’s light or dark mode.',
+    appearances: { auto: 'Like the device', light: 'Light', dark: 'Dark' } as Record<'auto' | 'light' | 'dark', string>,
   },
   householdImport: {
     title: 'Take over a household from an export',
@@ -1124,7 +1127,7 @@ export const en: Messages = {
     addPerson: 'Person without a login (e.g. a child)',
     add: 'Add',
     name: 'Name',
-    levels: { none: '–', dislike: 'dislikes', allergy: 'allergy' } as Record<'none' | 'dislike' | 'allergy', string>,
+    levels: { none: 'eats it', dislike: 'dislikes', allergy: 'allergy' } as Record<'none' | 'dislike' | 'allergy', string>,
     levelOf: (what: string) => `${what}: how strongly`,
     allergens: 'Allergens (EU)',
     others: 'More',

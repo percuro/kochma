@@ -115,3 +115,21 @@ test('a household opens with its week; an unknown one says so', async ({ page })
   await page.getByRole('link', { name: 'Zur Startseite' }).click();
   await expect(page).toHaveURL(new RegExp(`${plan}$`));
 });
+
+test('light or dark on this device, whatever the system says', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.goto('/profile');
+  await expect(page.getByRole('heading', { name: 'Darstellung' })).toBeVisible();
+  const dark = await background();
+  await page.getByRole('button', { name: 'Hell' }).click();
+  await expect(page.getByRole('button', { name: 'Hell' })).toHaveAttribute('aria-pressed', 'true');
+  const light = await background();
+  expect(light).not.toBe(dark);
+  // Kept on this device, also after a reload
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Darstellung' })).toBeVisible();
+  expect(await background()).toBe(light);
+  await page.getByRole('button', { name: 'Wie das Gerät' }).click();
+  expect(await background()).toBe(dark);
+});

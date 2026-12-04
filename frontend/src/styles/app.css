@@ -101,6 +101,11 @@ button.main.entry.free .title { font-weight: 400; color: var(--muted); }
   flex: none; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; overflow: hidden;
   border-radius: var(--radius-m); background: var(--surface-2); color: var(--muted);
 }
+/* Without a photo each recipe has a colour of its own (saffron, herb, aubergine, sky), from the theme's soft pairs */
+.thumb.tint-0 { background: var(--warn-bg); color: var(--warn-text); }
+.thumb.tint-1 { background: var(--ok-bg); color: var(--ok-text); }
+.thumb.tint-2 { background: var(--accent-soft); color: var(--on-accent-soft); }
+.thumb.tint-3 { background: var(--info-bg); color: var(--info-text); }
 .thumb svg { width: 1.5rem; height: 1.5rem; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .row .title.dish { font-family: var(--font-display); font-size: var(--text-md); }
@@ -294,3 +299,19 @@ article > .card { margin-top: var(--space-5); }
 .from-browser summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
 .from-browser h3 { font-size: var(--text-base); margin: var(--space-4) 0 var(--space-2); }
 .from-browser textarea { width: 100%; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* Friendlier controls: chips are pills; an icon in a chip has the size of the text */
+.chip { border-radius: var(--radius-pill); }
+.chip svg { flex: none; width: 1.125rem; height: 1.125rem; }
+/* A choice of a few: one row of equal parts, the chosen one filled softly */
+.chips.segmented { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 0; margin-block: var(--space-2); }
+.chips.segmented .chip { justify-content: center; border-radius: 0; padding: 0 var(--space-2); min-width: 0; text-align: center; }
+.chips.segmented .chip + .chip { margin-left: -1px; }
+.chips.segmented .chip:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.chips.segmented .chip:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+.chips.segmented .chip[aria-pressed='true'] { position: relative; background: var(--accent-soft); color: var(--on-accent-soft); border-color: var(--accent); font-weight: 600; }
+.levels { width: 100%; }
+.levels .chip.dislike[aria-pressed='true'] { background: var(--warn-bg); color: var(--warn-text); border-color: currentColor; }
+.levels .chip.allergy[aria-pressed='true'] { background: var(--danger-bg); color: var(--danger-text); border-color: currentColor; }
+/* A button beside a field keeps the width of its text */
+.add-row > .button { flex: none; }

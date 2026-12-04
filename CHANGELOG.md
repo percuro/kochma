@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0-rc.8 (2026-12-04)
+
+Brighter and friendlier.
+
+- **Colours (design language v2):** a bright warm white instead of cream, white cards, softer borders and corners, a slightly lighter aubergine. Today's card on the plan is saffron with an aubergine button. The dark scheme is lifted off black.
+- **Light or dark on this device:** Profile → Appearance: like the device, light or dark. It applies at once and is kept in this browser only.
+- **Recipes without a photo** have a tile in a colour of their own (saffron, herb, aubergine, sky) instead of grey; the same recipe always gets the same colour.
+- **Chips are pills.** A choice of a few is one row of equal parts.
+- **Who eats with us:** the warning sign in "allergy" was drawn as large as the button and pushed the word out of it (since 0.7). Each food group is now one row "eats it · dislikes · allergy"; a dislike shows in yellow, an allergy in red, besides the word.
+- **Meals:** "Add" no longer gets narrower than its word.
+
 ## 0.8.0-rc.7 (2026-12-04)
 
 After a design review on a phone.

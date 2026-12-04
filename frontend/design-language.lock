@@ -1,4 +1,4 @@
 # The version of the shared design language in this app (frontend/scripts/design-pull.sh)
 app=kochma
-version=v1
-commit=b66210e3d7d4cea90294bade78cdc00ca48e16aa
+version=v2
+commit=0f8efb61f1a4ddffe58be9d53106f6e8c5b230c3

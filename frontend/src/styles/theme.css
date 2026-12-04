@@ -1,44 +1,44 @@
 /*
- * kochma, "Melanzani": aubergine on a warm cream, a light top bar, medium corners
- * and serif headings like a cookbook. The one highlighted card of a view is
- * aubergine with saffron. Role names are shared with fahrma and pomale;
+ * kochma, "Melanzani": aubergine on a bright warm white, a light top bar, soft
+ * corners and serif headings like a cookbook. The one highlighted card of a view
+ * is saffron with aubergine (in the dark, aubergine with saffron). Role names are shared with fahrma and pomale;
  * see docs/design-language.md. Every pair is checked by styles/tokens.test.ts.
  */
 :root {
-  --bg: #f5f0e8;
-  --surface: #fffdf9;
-  --surface-2: #ebe3d6;
-  --text: #261d24;
-  --muted: #655a61;
-  --border: #dcd2c4;
-  --border-strong: #87788a;
+  --bg: #fcf9f4;
+  --surface: #ffffff;
+  --surface-2: #f4ede3;
+  --text: #2a2128;
+  --muted: #675b63;
+  --border: #ebe3d8;
+  --border-strong: #928496;
 
-  --accent: #6a2c5c;
-  --accent-fill: #6a2c5c;
+  --accent: #7b2f69;
+  --accent-fill: #7b2f69;
   --on-accent-fill: #ffffff;
-  --accent-soft: #f0dcea;
-  --on-accent-soft: #4d1d42;
-  --highlight: #f0dcea;
-  --on-highlight: #4d1d42;
+  --accent-soft: #f8e6f2;
+  --on-accent-soft: #561e4a;
+  --highlight: #f8e6f2;
+  --on-highlight: #561e4a;
 
-  --chrome: #f5f0e8;
-  --on-chrome: #261d24;
-  --chrome-muted: #655a61;
-  --chrome-brand: #6a2c5c;
-  --chrome-border: #dcd2c4;
+  --chrome: #fcf9f4;
+  --on-chrome: #2a2128;
+  --chrome-muted: #675b63;
+  --chrome-brand: #7b2f69;
+  --chrome-border: #ebe3d8;
   --chrome-focus: #1b5fd1;
 
-  --feature-bg: #4d1d42;
-  --feature-text: #fbf1f7;
-  --feature-muted: #dbbfd2;
-  --feature-border: #4d1d42;
-  --feature-accent: #f6cf7a;
-  --feature-fill: #f6cf7a;
-  --on-feature-fill: #33122b;
-  --feature-danger: #ffc9bd;
-  --feature-focus: #ffffff;
+  --feature-bg: #fdedc6;
+  --feature-text: #33202d;
+  --feature-muted: #5c4853;
+  --feature-border: #f4da9b;
+  --feature-accent: #7b2f69;
+  --feature-fill: #7b2f69;
+  --on-feature-fill: #ffffff;
+  --feature-danger: #9c2a18;
+  --feature-focus: #1b5fd1;
 
-  --plus: #33682f;
+  --plus: #2f6a2b;
   --minus: #a8321f;
   --danger: #a8321f;
   --on-danger: #ffffff;
@@ -52,13 +52,13 @@
   --ok-text: #1f4a1c;
 
   --focus: #1b5fd1;
-  --shadow: 0 0.5rem 1.5rem rgb(38 29 36 / 0.18);
+  --shadow: 0 0.5rem 1.5rem rgb(74 38 64 / 0.12);
 
   --radius-s: 0.5rem;
-  --radius-m: 0.75rem;
-  --radius-l: 1.125rem;
+  --radius-m: 0.875rem;
+  --radius-l: 1.25rem;
   --radius-button: 0.75rem;
-  --radius-field: 0.625rem;
+  --radius-field: 0.75rem;
   --radius-pill: 999px;
   /* The system's serif face (New York on Apple devices), as in a cookbook; no web font */
   --font-display: ui-serif, "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
@@ -66,33 +66,33 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #171217;
-    --surface: #201a20;
-    --surface-2: #2c242c;
-    --text: #efe7ed;
-    --muted: #b0a3ad;
-    --border: #40353f;
-    --border-strong: #85778a;
+    --bg: #1f191e;
+    --surface: #2a2229;
+    --surface-2: #362d35;
+    --text: #f3ebf1;
+    --muted: #bdb1ba;
+    --border: #4a3e48;
+    --border-strong: #968799;
 
-    --accent: #dfaed3;
-    --accent-fill: #dfaed3;
+    --accent: #ebb9df;
+    --accent-fill: #ebb9df;
     --on-accent-fill: #2a0f24;
-    --accent-soft: #3d2437;
-    --on-accent-soft: #f0cfe7;
-    --highlight: #4a2b43;
-    --on-highlight: #f0cfe7;
+    --accent-soft: #4a2c43;
+    --on-accent-soft: #f6d6ed;
+    --highlight: #55324d;
+    --on-highlight: #f6d6ed;
 
-    --chrome: #171217;
-    --on-chrome: #efe7ed;
-    --chrome-muted: #b0a3ad;
-    --chrome-brand: #dfaed3;
-    --chrome-border: #40353f;
+    --chrome: #1f191e;
+    --on-chrome: #f3ebf1;
+    --chrome-muted: #bdb1ba;
+    --chrome-brand: #ebb9df;
+    --chrome-border: #4a3e48;
     --chrome-focus: #8cb6ff;
 
-    --feature-bg: #3d2437;
-    --feature-text: #f6e3f0;
-    --feature-muted: #cdb0c5;
-    --feature-border: #3d2437;
+    --feature-bg: #4d2d46;
+    --feature-text: #fbeaf5;
+    --feature-muted: #dcc0d3;
+    --feature-border: #4d2d46;
     --feature-accent: #f6cf7a;
     --feature-fill: #f6cf7a;
     --on-feature-fill: #33122b;
@@ -104,15 +104,15 @@
     --danger: #ff9a85;
     --on-danger: #2a0b06;
     --danger-text: #ffa593;
-    --danger-bg: #3b1c1a;
-    --warn-bg: #3a3016;
+    --danger-bg: #43211e;
+    --warn-bg: #41361a;
     --warn-text: #f4d58a;
-    --info-bg: #1f2e44;
+    --info-bg: #24344c;
     --info-text: #b4cdf0;
-    --ok-bg: #24371f;
+    --ok-bg: #2a3e24;
     --ok-text: #b9e2aa;
 
     --focus: #8cb6ff;
-    --shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.5);
+    --shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.4);
   }
 }

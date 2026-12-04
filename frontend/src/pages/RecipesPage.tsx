@@ -11,7 +11,7 @@ import { useRecipes } from '../hooks/useKitchen';
 import { useMeta } from '../hooks/useMeta';
 import { useCookSuggestions } from '../hooks/usePlan';
 import { useT } from '../i18n';
-import { photoUrl, totalMinutes } from '../lib/recipes';
+import { photoUrl, tintOf, totalMinutes } from '../lib/recipes';
 import type { RecipeSummary } from '../lib/types';
 
 const QUICK_MINUTES = 30;
@@ -129,7 +129,7 @@ function RecipeRow({ recipe, gid, lacking }: { recipe: RecipeSummary; gid: numbe
   return (
     <li>
       <Link className="row" to={String(recipe.id)}>
-        <span className="thumb">
+        <span className={`thumb tint-${tintOf(recipe.title)}`}>
           {recipe.photo ? <img src={photoUrl(gid, recipe.photo, 'small')} alt="" loading="lazy" /> : <PotIcon />}
         </span>
         <span className="main">
