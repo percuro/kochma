@@ -28,6 +28,14 @@ class FoodGroupTests(unittest.TestCase):
             "Weintrauben": [],
             "chicken breast": ["meat", "poultry"],
             "eggs": ["eggs"],
+            # What looked like a group and was not
+            "Öl zum Braten": [],
+            "Rapsöl zum Anbraten": [],
+            "Schweinebraten": ["meat", "pork"],
+            "Butterschmalz": ["milk"],
+            "Schweineschmalz": ["meat", "pork"],
+            "Gänseschmalz": ["meat", "poultry"],
+            "Gerstenmalz": ["gluten"],
         }
         for name, groups in cases.items():
             with self.subTest(name=name):
@@ -189,6 +197,49 @@ class TasteTests(GroupSetupMixin, unittest.TestCase):
             with self.subTest(items=items):
                 wrong = self.alex.put(f"{self.base}/eaters/{sam_id}/dislikes", json={"items": items})
                 self.assertEqual((wrong.status_code, wrong.json()["detail"]["code"]), (422, "dislike_target"))
+
+    def test_a_product_counts_where_a_line_names_it(self):
+        """A dislike typed as "Öl zum Braten" is a product of that name; recipes write it in many ways."""
+        for title, line in (
+            ("Schnitzel", "2 EL Öl zum Braten"),
+            ("Puffer", "Öl (zum Braten)"),
+            ("Salat", "2 EL Öl"),
+            ("Shakshuka", "2 EL Olivenöl"),
+            ("Palatschinken", "Öl für die Pfanne"),
+        ):
+            self.recipe(title, [line, "1 Ei"])
+
+        def not_for_sam() -> list[str]:
+            listed = self.alex.get(f"{self.base}/recipes").json()
+            return sorted(r["title"] for r in listed if any(t["name"] == "Sam" for t in r["tastes"]))
+
+        self.avoid("Sam", {"product_name": "Öl zum Braten"})
+        self.assertEqual(not_for_sam(), ["Puffer", "Schnitzel"])
+        schnitzel = next(r for r in self.alex.get(f"{self.base}/recipes").json() if r["title"] == "Schnitzel")
+        tastes = self.alex.get(f"{self.base}/recipes/{schnitzel['id']}").json()["tastes"]
+        # The line's product, so the recipe marks the line
+        self.assertEqual([(t["name"], t["items"]) for t in tastes], [("Sam", ["Öl"])])
+        # "Öl" is oil in every line that names it as a word, not in "Olivenöl"
+        self.avoid("Sam", {"product_name": "Öl"})
+        self.assertEqual(not_for_sam(), ["Palatschinken", "Puffer", "Salat", "Schnitzel"])
+
+    def test_names_match_whole_words(self):
+        from app.services.taste_service import names_match
+
+        cases = (
+            ("öl zum braten", "öl", "zum braten", True),
+            ("öl zum braten", "öl zum braten", "", True),
+            ("öl zum braten", "öl", "", False),
+            ("öl zum braten", "öl", "etwas, zum braten", False),
+            ("öl", "öl zum braten", "", True),
+            ("öl", "olivenöl", "", False),
+            ("champignons", "braune champignons", "", True),
+            ("butter", "öl", "statt butter", False),
+            ("", "öl", "", False),
+        )
+        for key, name, note, expected in cases:
+            with self.subTest(key=key, name=name, note=note):
+                self.assertEqual(names_match(key, name, note), expected)
 
     def test_a_new_member_eats_with_the_household(self):
         invite = self.alex.post(f"{self.base}/invites").json()

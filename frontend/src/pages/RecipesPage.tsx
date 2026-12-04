@@ -82,9 +82,11 @@ export function RecipesPage() {
     <>
       <div className="head-row">
         <h1>{r.title}</h1>
-        {catalog && <Link className="button" to="discover"><SearchIcon />{r.discover}</Link>}
-        <Link className="button" to="import">{r.import}</Link>
         <Link className="button primary" to="new"><PlusIcon />{r.add}</Link>
+      </div>
+      <div className="button-row">
+        {catalog && <Link className="button small" to="discover"><SearchIcon />{r.discover}</Link>}
+        <Link className="button small" to="import">{r.import}</Link>
       </div>
       {state ?? (all!.length === 0 ? (
         <div className="card soon">

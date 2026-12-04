@@ -51,7 +51,7 @@ CATALOG: tuple[FoodGroup, ...] = (
         r"|wheat|spelt|\brye\b|barley|\boats?\b|oatmeal|flour|semolina|noodle|bread|\bbun|breadcrumb|cracker|biscuit",
         r"mandelmehl|kokosmehl|reismehl|maismehl|maisgrieß|buchweizen|kichererbsenmehl|kartoffelmehl|johannisbrot"
         r"|reisnudel|glasnudel|glutenfrei|almond flour|coconut flour|rice flour|corn ?flour|buckwheat|gluten.free"
-        r"|rice noodle",
+        r"|rice noodle|schmalz",
         allergen=True,
     ),
     _group(
@@ -141,7 +141,7 @@ CATALOG: tuple[FoodGroup, ...] = (
         r"fleisch|hack|faschiert|wurst|würst|würstchen|frankfurter|wiener|leberkäs|speck|steak|schnitzel|braten"
         r"|filet|gulasch|meat|mince|sausage|burger patt|patty",
         r"fruchtfleisch|kokosfleisch|seitan|tofu|vegan|vegetarisch|veggie|fischfilet|lachsfilet|forellenfilet|gehackt"
-        r"|plant.based|zanderfilet|seelachsfilet|thunfischsteak|lachssteak",
+        r"|plant.based|zanderfilet|seelachsfilet|thunfischsteak|lachssteak|zum (?:an|aus|scharf )?braten",
     ),
     _group(
         "pork",
@@ -149,7 +149,8 @@ CATALOG: tuple[FoodGroup, ...] = (
         "pork",
         r"schwein|speck|schinken|bacon|salami|chorizo|pancetta|guanciale|prosciutto|leberkäs|schmalz|kassler"
         r"|kasseler|mett\b|lardo|pork|\bham\b|lard\b|pepperoni|cabanossi|krakauer|bratwurst",
-        r"putenschinken|putenspeck|geflügelschinken|truthahnschinken|rinderschinken|turkey ham|vegan",
+        r"putenschinken|putenspeck|geflügelschinken|truthahnschinken|rinderschinken|turkey ham|vegan"
+        r"|butterschmalz|pflanzenschmalz|gänseschmalz|entenschmalz",
     ),
     _group(
         "beef",
@@ -163,9 +164,9 @@ CATALOG: tuple[FoodGroup, ...] = (
         "poultry",
         "Geflügel",
         "poultry",
-        r"huhn|hühn|hähnchen|hendl|poulet|pute|truthahn|ente\b|entenbrust|gans|geflügel|chicken|turkey|duck"
-        r"|goose|poultry|wachtel",
-        r"hühnerei|wachtelei",
+        r"huhn|hühn|hähnchen|hendl|poulet|pute|truthahn|ente\b|entenbrust|entenkeule|entenschmalz|entenfett|gans"
+        r"|gänse|geflügel|chicken|turkey|duck|goose|poultry|wachtel",
+        r"hühnerei|wachtelei|gänseblümchen",
     ),
     _group(
         "offal",

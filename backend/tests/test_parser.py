@@ -66,6 +66,17 @@ class LineTests(unittest.TestCase):
             # No amount to count with: the word is a note, the product stays findable
             "a few thyme sprigs": (None, None, "thyme sprigs", "a few"),
             "etwas Öl, zum Braten": (None, None, "Öl", "etwas, zum Braten"),
+            # What it is for is a note, so the product is the one bought ("Öl", not "Öl zum Braten")
+            "2 EL Öl zum Braten": (F(2), "el", "Öl", "zum Braten"),
+            "etwas Öl zum Braten": (None, None, "Öl", "etwas, zum Braten"),
+            "Puderzucker zum Bestäuben (optional)": (None, None, "Puderzucker", "zum Bestäuben, optional"),
+            "Butter zur Zubereitung, kalt": (None, None, "Butter", "zur Zubereitung, kalt"),
+            "salt to taste": (None, None, "salt", "to taste"),
+            "2 tbsp oil for frying": (F(2), "tbsp", "oil", "for frying"),
+            "parsley, to serve": (None, None, "parsley", "to serve"),
+            # Only at the end, and never the whole name
+            "Zum Wohl": (None, None, "Zum Wohl", None),
+            "sauce for pasta": (None, None, "sauce for pasta", None),
             "ein paar Blätter Basilikum": (None, None, "Blätter Basilikum", "ein paar"),
             # A word that only looks like a unit stays in the name
             "1 Lauch": (F(1), None, "Lauch", None),

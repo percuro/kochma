@@ -43,6 +43,13 @@ _WORD = re.compile(r"^([^\W\d_]+)\b\s*", re.UNICODE)
 _UNIT = re.compile(r"^([^\W\d_]+\.?)(?=\s|$|\()", re.UNICODE)
 _BRACKETS = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]")
 _OF = re.compile(r"^(?:of|von)\s+", re.IGNORECASE)
+# What a line is for, at its end: a note, so "Öl zum Braten" is the product "Öl"
+_PURPOSE = re.compile(
+    r"\s+((?:zum|zur)\s+\S.*"
+    r"|(?:for|to)\s+(?:serv(?:e|ing)|garnish(?:ing)?|(?:deep[- ])?frying|greasing|dusting|sprinkling|brushing"
+    r"|drizzling|taste|decorat(?:e|ing)))$",
+    re.IGNORECASE,
+)
 # How recipe sites write "one or more": "Zwiebel(n)", "Zehe/n", "Zweig(e)", "clove(s)"
 _OPTIONAL_PLURAL = re.compile(r"(?<=[^\W\d_])(?:\((?:n|en|e|s|er|nen|es)\)|/(?:n|en|e|s)(?![^\W\d_]))", re.IGNORECASE)
 # "a few sprigs", "etwas Öl": no amount to count with; the word goes to the note
@@ -130,7 +137,10 @@ def parse_line(text: str, is_unit=lambda key: False) -> ParsedLine:
     line = _BRACKETS.sub("", line)
     name, _, after_comma = line.partition(",")
     name = name.strip(" .;:-–")
+    purpose = ""
+    if match := _PURPOSE.search(name):
+        name, purpose = name[: match.start()].strip(" .;:-–"), match.group(1)
     if not name:
         # Nothing but an amount, or only a note: the line as it was written is the name
         return ParsedLine(None, None, original[:NAME_LENGTH], None)
-    return ParsedLine(amount, unit, name[:NAME_LENGTH], _join_notes([vague or "", after_comma, *notes]))
+    return ParsedLine(amount, unit, name[:NAME_LENGTH], _join_notes([vague or "", purpose, after_comma, *notes]))

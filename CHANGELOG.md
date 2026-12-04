@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0-rc.6 (2026-12-04)
+
+- **What someone avoids marks more of the recipes that have it.** Until now a product someone avoids only counted where a recipe line was exactly that product: "Öl zum Braten" marked a line "Öl zum Braten", but not "2 EL Öl (zum Braten)". Now a line counts also when its name holds the avoided name as whole words ("Öl" in "Öl für die Pfanne") or its product and note together are that name. Parts of compound words still do not count ("Öl" is not "Olivenöl"). See [docs/tastes.md](docs/tastes.md#what-someone-avoids).
+- **What a line is for becomes its note:** "2 EL Öl zum Braten" is 2 tablespoons of the product "Öl", noted "zum Braten" (likewise "zum Bestäuben", "zur Deko", "to serve", "for frying"), so it is the same oil as on the shopping list and in the pantry. Lines saved earlier keep their products; Household → Products and units merges "Öl zum Braten" into "Öl".
+- **Food groups:** "Öl zum Braten" and "Rapsöl zum Anbraten" are no longer meat (from "Braten"), "Butterschmalz" no longer gluten and pork (from "Malz" and "Schmalz"); "Gänseschmalz" and "Entenschmalz" are poultry.
+- **Recipes on a phone:** the heading is no longer covered by the buttons "Discover" and "Import", which now sit in a row below it; on a recipe, "To the shopping list" no longer touches the ingredients' heading, and "avoided by" stands on its own line below the ingredient's note.
+
 ## 0.8.0-rc.5 (2026-12-04)
 
 - **Reading a recipe from photos works again with large photos.** Uploads (the import with the model, recipe photos, a household export) are exempt from the 1 MB limit of other requests and have their own; as served under `/api` the exemption never applied, so a request over 1 MB was refused with "The request is too large (at most 1024 KB)", or, because the server answered before reading the upload, Safari showed "No connection to the server".

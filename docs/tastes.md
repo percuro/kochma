@@ -14,6 +14,8 @@ For each person, on two levels: **does not like** and **allergy** (must not eat 
 - **Food groups:** the 14 allergens that must be declared in the EU (gluten, crustaceans, eggs, fish, peanuts, soy, milk, tree nuts, celery, mustard, sesame, sulphites, lupin, molluscs), and what is often not liked or not eaten: meat (with pork, beef, lamb, poultry and offal), mushrooms, onions, garlic, coriander, olives, chili, alcohol. "Vegetarian" marks meat, fish, crustaceans and molluscs at once.
 - **Single products**, for what no group covers ("cucumber"): picked from the household's products, or typed by hand; a name the household has no product for yet becomes one, as on the shopping list.
 
+A product someone avoids counts in a recipe line that is that product, and in a line whose name says it is: its name as whole words of the line's ("Champignons" in "braune Champignons", "Öl" in "Öl für die Pfanne"), or the line's product and note together ("Öl zum Braten" in "2 EL Öl (zum Braten)"). Parts of compound words do not count: "Öl" does not mark "Olivenöl" or "Rapsöl", "Lauch" not "Schnittlauch". For a whole kind of food, a group is the better choice.
+
 ## Which products belong to which group
 
 The app suggests a product's groups from its name, in German and English: "Champignons" are mushrooms, "Räucherlachs" fish, "Weizenmehl" gluten, "Schweinefleisch" meat and pork; "Kokosmilch", "Muskatnuss" and "Olivenöl" are none of milk, nuts or olives. The suggestion leans towards a group: an allergy is better warned about once too often than once too rarely. Under Household → Products and units each product's groups can be changed; a product changed by hand keeps its groups, "suggest again" goes back to the name.

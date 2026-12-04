@@ -26,8 +26,11 @@ test('an own unit, two names for the same unit merged, and a product told its gr
   await page.getByLabel(/^Zusammenführen mit/).selectOption({ label: 'Stück' });
   await page.getByRole('button', { name: 'Zusammenführen' }).click();
   await expect(page.getByRole('button', { name: 'Stk bearbeiten' })).toBeHidden();
-  const list = (await (await request.get(`/api/v1/groups/${group.id}/shopping`)).json()) as { items: { unit: { name: string } | null }[] };
-  expect(list.items[0].unit?.name).toBe('Stück');
+  // The sheet closes before the server has answered: wait for the merge
+  type ShoppingList = { items: { unit: { name: string } | null }[] };
+  await expect
+    .poll(async () => ((await (await request.get(`/api/v1/groups/${group.id}/shopping`)).json()) as ShoppingList).items[0].unit?.name)
+    .toBe('Stück');
 
   // Oat yoghurt is no milk: said once, it stays so
   await createRecipe(request, group.id, { title: 'Müsli', servings: 1, ingredients: [{ text: '1 Becher Haferjoghurt' }], steps: [] });
