@@ -34,6 +34,8 @@ Automatically, for every change (see [Development](development.md)):
 
 Automated tests find only part of all problems. Before every release the main ways are walked through by hand with VoiceOver on an iPhone, in the installed app: logging in, adding a recipe, cooking, planning, shopping, the pantry and "More", also with the largest text. The steps are in [Manual checks](manual-checks.md).
 
+Last checked: 2026-12-05, 1.0.0-rc.1, VoiceOver on an iPhone, all eight steps passed.
+
 ## Known limits
 
 - The interface is in German and English only.

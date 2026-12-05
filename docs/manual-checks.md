@@ -21,8 +21,12 @@ Settings → Accessibility → VoiceOver on (or triple-click the side button wit
 - **Push:** turn on the reminders in the profile; in the morning what runs out, in the evening what to thaw or cook ahead for tomorrow.
 - **Camera:** scan a barcode (butter), book it in twice; the second time the product is known.
 - **Photos:** take a photo of a cookbook page and let it be read (with a key for the Anthropic API).
+- **Other sites:** look at the new recipes of other sites, take one over, hide a site.
+- **Counts as:** a vegan recipe ("vegan meatballs") shows no meat; in a meat recipe tap the ingredient and see what it counts as.
 - **Share sheet and shortcut:** share a recipe page from Safari into the app; set up the shortcut "On the list" with a key and say "Milk on the list".
 - **Import:** the export of another recipe app (Paprika, Mealie …) and the export of a household.
 - **Tastes:** a child without an account who avoids mushrooms; recipes with mushrooms are marked, planning one someone is allergic to asks first.
+- **The plan:** plan breakfast and a snack, an apple from the pantry and mark it eaten; on a computer drag an entry to another day.
+- **Appearance and units:** switch light, dark and automatic in the profile; merge two units for the same thing (such as "Stk" and "Stück") under products and units.
 - **Meal prep:** cook on Sunday for Monday and Tuesday, two portions into the freezer.
 - **Demo:** an instance with `DEMO_MODE=on`: log in with the account the page names, try the plan and the list; the profile offers no password, keys or deletion.
