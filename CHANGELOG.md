@@ -2,6 +2,16 @@
 
 From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.0.0-rc.2 (2026-12-05)
+
+Calmer pages: the same app with less on the screen.
+
+- **The pantry** says how many days are left once a date is a week away ("1 day left", "runs out today"), and a short date before that ("until 25 Dec", "until May 2027"). The gauge appears only where it tells something: against a minimum, or once part of what was bought is used. "No minimum" is no longer repeated on every line.
+- **Recipes:** adding is one line, the field and "+". Photos, writing by hand, another app and the browser are behind "Other ways". The explanation shows while typing. A recipe without a photo shows its first letter instead of the same pot on every line.
+- **The plan:** the week and "Shop" share one line. The card for today holds every meal of the day, the next one large, and a "+" for today; the week below starts tomorrow (today comes back while an entry is dragged). Each entry names its meal above the title; leftovers say until which weekday they keep and lose the extra "Leftovers" badge.
+- **The shopping list:** round ticks, a quiet pencil, and what is in the cart as one line between the open and the done lines.
+- The demo's shopping list is sorted by the aisles of the shop.
+
 ## 1.0.0-rc.1 (2026-12-05)
 
 The first release candidate of 1.0: what is promised to stay, a demo, and a look at the app through a screen reader.

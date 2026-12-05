@@ -14,7 +14,12 @@ export interface Format {
   date(iso: string | null | undefined): string;
   /** A moment stored by the server in UTC ("2026-12-01T07:00:00"), in the device's time zone: "01.12.2026, 08:00" */
   moment(utc: string): string;
+  /** A day without its year for the next months ("25. Dez."), the month and year further off ("Mai 2027") */
+  shortDate(iso: string, daysAway: number): string;
 }
+
+/** Up to this many days ahead a date is shown with its day, further off with month and year */
+const NEAR_DAYS = 120;
 
 const DASH = '–';
 
@@ -29,6 +34,12 @@ export function createFormat(lang: Language): Format {
     minute: '2-digit',
     hourCycle: 'h23',
   });
+  const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const monthYear = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const day = (iso: string) => {
+    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d));
+  };
   return {
     lang,
     date: (iso) => {
@@ -37,5 +48,6 @@ export function createFormat(lang: Language): Format {
       return dates.format(new Date(Date.UTC(y, m - 1, d)));
     },
     moment: (utc) => moments.format(new Date(/[zZ]|[+-]\d\d:\d\d$/.test(utc) ? utc : `${utc}Z`)),
+    shortDate: (iso, daysAway) => (Math.abs(daysAway) <= NEAR_DAYS ? dayMonth : monthYear).format(day(iso)),
   };
 }

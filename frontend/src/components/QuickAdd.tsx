@@ -10,7 +10,7 @@ import { draftOfText, readInput, saveDraft, type ImportedState } from '../lib/qu
 import { newKey, shrinkImage } from '../lib/recipes';
 import type { RecipeDraft } from '../lib/types';
 import { useFeedback } from './feedback-context';
-import { PlusIcon } from './Icons';
+import { ChevronRightIcon, PlusIcon } from './Icons';
 import { Sheet } from './Sheet';
 
 /** Like the server (MAX_IMAGES). */
@@ -66,6 +66,8 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
   // The link of a post whose text has to be pasted: the source of what comes next
   const [link, setLink] = useState<string | null>(null);
   const [choice, setChoice] = useState<RecipeDraft[] | null>(null);
+  const [ways, setWays] = useState(false);
+  const [focused, setFocused] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const base = `/v1/groups/${gid}/recipes`;
 
@@ -175,26 +177,20 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
 
   return (
     <>
-      <form className="card quick-add" onSubmit={submit}>
-        <textarea value={value} onChange={(event) => setValue(event.target.value)} onKeyDown={onKey} rows={rows} maxLength={20000}
-          placeholder={ai ? q.placeholder : q.placeholderLink} aria-label={ai ? q.label : q.labelLink} aria-describedby="quick-add-hint"
-          autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go" />
-        <div className="button-row m-0">
-          <button type="submit" className="button small primary" disabled={run.isPending || !value.trim()}>
-            <PlusIcon />{run.isPending ? q.adding : q.add}
-          </button>
-          {ai && (
-            <>
-              <button type="button" className="button small" disabled={run.isPending} onClick={() => picker.current?.click()}>{q.photo}</button>
-              <input ref={picker} type="file" hidden accept="image/jpeg,image/png,image/webp,image/avif,image/heic" multiple onChange={pick}
-                aria-label={q.photoLabel} />
-            </>
-          )}
-          <Link className="button small" to="new">{q.byHand}</Link>
+      <form className="quick-add" onSubmit={submit}>
+        <div className="add-row">
+          <textarea value={value} onChange={(event) => setValue(event.target.value)} onKeyDown={onKey} rows={rows} maxLength={20000}
+            placeholder={ai ? q.placeholder : q.placeholderLink} aria-label={ai ? q.label : q.labelLink} aria-describedby="quick-add-hint"
+            onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+            autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go" />
+          <button type="submit" className="button primary icon" disabled={run.isPending || !value.trim()}
+            aria-label={run.isPending ? q.adding : q.add} title={q.add}><PlusIcon /></button>
+          <button type="button" className="button quiet" onClick={() => setWays(true)}>{q.otherWays}</button>
+          {ai && <input ref={picker} type="file" hidden accept="image/jpeg,image/png,image/webp,image/avif,image/heic" multiple onChange={pick}
+            aria-label={q.photoLabel} />}
         </div>
-        <p className="subtle small m-0" id="quick-add-hint">
-          {ai ? q.hint : q.hintLink} <Link to="import">{q.moreWays}</Link>
-        </p>
+        {/* What happens: shown while typing; a screen reader hears it with the field */}
+        <p className={focused || value ? 'subtle small m-0' : 'sr-only'} id="quick-add-hint">{ai ? q.hint : q.hintLink}</p>
         {link && !run.isPending && <p className="notice info m-0" role="status">{ai ? q.needsText : q.needsTextNoAi}</p>}
         {run.isPending && <p className="subtle m-0" role="status">{slow ? q.reading : q.loading}</p>}
         {run.isError && !run.isPending && (
@@ -204,6 +200,38 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
           </p>
         )}
       </form>
+      {ways && (
+        <Sheet title={q.otherWaysTitle} onClose={() => setWays(false)}>
+          <ul className="list card more-list">
+            {ai && (
+              <li>
+                <button type="button" className="row" disabled={run.isPending} onClick={() => { setWays(false); picker.current?.click(); }}>
+                  <span className="main"><span className="title">{q.wayPhotos}</span><span className="meta">{q.wayPhotosHint}</span></span>
+                  <ChevronRightIcon />
+                </button>
+              </li>
+            )}
+            <li>
+              <Link className="row" to="new">
+                <span className="main"><span className="title">{q.wayByHand}</span><span className="meta">{q.wayByHandHint}</span></span>
+                <ChevronRightIcon />
+              </Link>
+            </li>
+            <li>
+              <Link className="row" to="import">
+                <span className="main"><span className="title">{q.wayApp}</span><span className="meta">{q.wayAppHint}</span></span>
+                <ChevronRightIcon />
+              </Link>
+            </li>
+            <li>
+              <Link className="row" to="import?tab=browser">
+                <span className="main"><span className="title">{q.wayBrowser}</span><span className="meta">{q.wayBrowserHint}</span></span>
+                <ChevronRightIcon />
+              </Link>
+            </li>
+          </ul>
+        </Sheet>
+      )}
       {choice && (
         <Sheet title={q.severalTitle} onClose={() => setChoice(null)}>
           <p className="subtle small">{q.severalHint}</p>

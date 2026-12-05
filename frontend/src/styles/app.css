@@ -84,7 +84,23 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 /* An entry of the week opens what can be done with it */
 button.main.entry { display: flex; flex-direction: column; align-items: flex-start; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 button.main.entry.free .title { font-weight: 400; color: var(--muted); }
-.plan-actions { margin-bottom: var(--space-3); }
+/* The week and shopping for it in one line; on a narrow phone the button goes below */
+.week-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-bottom: var(--space-3); }
+.week-head .week-nav { flex: 1 1 auto; gap: 0; margin: 0; }
+/* Today: every meal of the day, the next one large */
+.today-meals { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.today-meals li + li { border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.today-meals button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); width: 100%; min-height: var(--tap); padding: var(--space-1) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.today-meals .slot { order: -1; flex: 0 0 100%; font-size: var(--text-xs); color: var(--muted); }
+.today-meals .slot:empty { display: none; }
+.today-meals .dish { margin: 0; }
+.today-meals .meta { flex: 0 0 100%; }
+.today-meals .title { font-weight: 600; }
+.today-meals .done .title { color: var(--muted); }
+.card.feature .button-row .icon-button { margin-left: auto; }
+/* A planned meal: its name small above what there is */
+.entry .slot { order: -1; font-size: var(--text-xs); color: var(--muted); }
+.entry .slot:empty { display: none; }
 .plan-week .row { min-height: 3.25rem; }
 /* The days that are over, folded: the chevron points down while they are shown */
 .past-toggle > svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--muted); }
@@ -170,13 +186,31 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .row.wrap > .add-row { margin-left: auto; align-items: center; }
 .tick { cursor: pointer; }
 .tick input { width: 1.5rem; min-height: 1.5rem; height: 1.5rem; }
+/* Ticking off: a round mark, filled when done (the line is struck through as well) */
+.tick input[type="checkbox"] {
+  appearance: none; display: grid; place-content: center; width: 1.75rem; height: 1.75rem; min-height: 1.75rem; margin: 0;
+  border: 2px solid var(--border-strong); border-radius: 50%; background: var(--surface); cursor: pointer;
+}
+.tick input[type="checkbox"]:checked { border-color: var(--accent-fill); background: var(--accent-fill); box-shadow: inset 0 0 0 4px var(--surface); }
+.tick input[type="checkbox"]:disabled { opacity: 0.5; }
+/* What is in the cart: one line between the open and the done lines */
+.cart-bar { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 var(--space-4); padding: var(--space-1) 0 var(--space-1) var(--space-3);
+  border-radius: var(--radius-m); background: var(--info-bg); color: var(--info-text); }
+.cart-bar > svg { flex: none; width: 1.25rem; height: 1.25rem; }
+.cart-bar > span { flex: 1; }
+.cart-bar .button.quiet { color: inherit; font-weight: 700; }
+.cart-bar .button svg { width: 1rem; height: 1rem; }
+/* Changing a line: there, but quiet next to ticking it off */
+.icon-button.quiet-edit { color: var(--muted); border-color: transparent; background: none; }
 .tick:has(input:checked) .title { text-decoration: line-through; font-weight: 400; color: var(--muted); }
 .tick .amount { width: auto; font-weight: 400; color: var(--muted); }
 /* The shopping list in the shop: more lines on the screen, every one still a full touch target */
 .list.dense > .row { padding: var(--space-1) 0; }
 
 /* ---------- Pantry: how much is there, against what should be there ---------- */
-.gauge { display: block; height: 0.375rem; margin-top: var(--space-2); border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
+.gauge-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+.gauge-row small { flex: none; font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }
+.gauge { display: block; flex: 1; max-width: 8rem; height: 0.375rem; border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
 .gauge i { display: block; width: var(--level, 0%); height: 100%; border-radius: inherit; background: var(--accent-fill); }
 .gauge.low i { background: var(--warn-text); }
 .stock { flex: none; text-align: right; }
@@ -350,9 +384,12 @@ article > .card { margin-top: var(--space-5); }
 
 /* ---------- Adding a recipe in one step (0.9) ---------- */
 /* The one field: a single line for a link, growing with a pasted text */
-.quick-add { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
-.quick-add textarea { min-height: var(--tap); resize: none; }
-.quick-add .button-row { margin: 0; }
+.quick-add { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+.quick-add .add-row { margin: 0; align-items: flex-start; }
+.quick-add textarea { flex: 1; min-width: 0; min-height: var(--tap); resize: none; }
+.quick-add .add-row > .button.quiet { padding-inline: var(--space-2); }
+/* A recipe without a photo: its first letter, as on the spine of a cookbook */
+.thumb .initial { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: 1; }
 /* The recipe that was just saved unseen: its notice carries the ways on */
 .imported .button-row { margin: var(--space-2) 0 0; }
 

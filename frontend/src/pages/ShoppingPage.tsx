@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BasketIcon, PencilIcon, PlusIcon } from '../components/Icons';
+import { BasketIcon, ChevronRightIcon, PencilIcon, PlusIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
@@ -100,12 +100,6 @@ export function ShoppingPage() {
       </form>
       {waiting > 0 && !online && <p className="notice info" role="status">{s.waiting(waiting)}</p>}
       {refused.map((queued) => <Refused key={queued.id} queued={queued} items={query.data?.items ?? []} />)}
-      {cart > 0 && (
-        <div className="notice info" role="status">
-          <p>{open.length === 0 && done.length > 0 ? `${s.allDone} ${t.pantry.inCart(cart)}` : t.pantry.inCart(cart)}</p>
-          <Link className="button small" to="put-away">{t.pantry.putAway}</Link>
-        </div>
-      )}
       {state ?? (
         <>
           {open.length === 0 && done.length === 0 && (
@@ -129,6 +123,13 @@ export function ShoppingPage() {
               </ul>
             </section>
           ))}
+          {cart > 0 && (
+            <div className="cart-bar" role="status">
+              <BasketIcon />
+              <span>{open.length === 0 && done.length > 0 ? `${s.allDone} ${t.pantry.inCartShort(cart)}` : t.pantry.inCartShort(cart)}</span>
+              <Link className="button small quiet" to="put-away">{t.pantry.putAwayShort}<ChevronRightIcon /></Link>
+            </div>
+          )}
           {done.length > 0 && (
             <section aria-label={s.done}>
               <div className="head-row done-head">
@@ -179,7 +180,7 @@ function ItemRow({ item, act, onEdit }: { item: ShoppingItem; act: (action: Shop
         {amount && <span className="amount">{amount}</span>}
       </label>
       {onEdit && !local && (
-        <button type="button" className="icon-button" onClick={onEdit} aria-label={s.editItem(item.product.name)}><PencilIcon /></button>
+        <button type="button" className="icon-button quiet-edit" onClick={onEdit} aria-label={s.editItem(item.product.name)}><PencilIcon /></button>
       )}
     </li>
   );

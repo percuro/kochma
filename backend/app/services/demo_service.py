@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.config import ConfigError, get_default_timezone
 from app.db.database import Base
 from app.models.plan import MealSlot
-from app.models.product import Location, Product
+from app.models.product import Aisle, Location, Product
 from app.models.user import ROLE_USER, User, UserSession
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.kitchen import IngredientLine, RecipeWrite
@@ -88,6 +88,12 @@ def _location(ctx: GroupContext, position: int | None) -> int | None:
     return ctx.db.scalar(select(Location.id).where(Location.group_id == ctx.group.id, Location.position == position))
 
 
+def _shelve(ctx: GroupContext, product_id: int, position: int) -> None:
+    """The product goes into the aisle at ``position``, so the list shows the shop's order."""
+    product = ctx.db.get(Product, product_id)
+    product.aisle_id = ctx.db.scalar(select(Aisle.id).where(Aisle.group_id == ctx.group.id, Aisle.position == position))
+
+
 def _fill(ctx: GroupContext, data: DemoHousehold, today: date) -> None:
     def day(offset: int) -> date:
         return today + timedelta(days=offset)
@@ -117,10 +123,12 @@ def _fill(ctx: GroupContext, data: DemoHousehold, today: date) -> None:
             location_id=_location(ctx, bought.location),
         )
 
-    for line in data.shopping:
-        shopping_service.add_text(ctx, line)
-    for line in data.ticked:
+    for line, aisle in data.shopping:
         item, _ = shopping_service.add_text(ctx, line)
+        _shelve(ctx, item["product"]["id"], aisle)
+    for line, aisle in data.ticked:
+        item, _ = shopping_service.add_text(ctx, line)
+        _shelve(ctx, item["product"]["id"], aisle)
         shopping_service.update_item(ctx, item["id"], True, None, None)
 
     for name, avoids in data.eaters:

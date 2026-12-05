@@ -6,7 +6,9 @@ test('write a recipe, cook for more people, change it, find it, delete it', asyn
   const { group } = await createHousehold(request);
   await page.goto(`/g/${group.id}/recipes`);
   await expect(page.getByText('Noch keine Rezepte')).toBeVisible();
-  await page.getByRole('link', { name: 'Von Hand' }).click();
+  // Writing by hand is one of the other ways, behind the one field
+  await page.getByRole('button', { name: 'Andere Wege' }).click();
+  await page.getByRole('dialog', { name: 'Rezept hinzufügen' }).getByRole('link', { name: /^Von Hand/ }).click();
 
   // Title, ingredients and steps are on top; the rest is folded until asked for
   await page.getByLabel('Titel').fill('Reispfanne');

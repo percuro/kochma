@@ -57,8 +57,9 @@ class DemoHousehold:
     display_name: str
     recipes: tuple[DemoRecipe, ...]
     pantry: tuple[DemoBought, ...]
-    shopping: tuple[str, ...]
-    ticked: tuple[str, ...]
+    # Lines of the shopping list with the position of their product's aisle (unit_catalog.AISLES)
+    shopping: tuple[tuple[str, int], ...]
+    ticked: tuple[tuple[str, int], ...]
     # Who eats with the household without a login, and the food groups they avoid
     eaters: tuple[tuple[str, tuple[tuple[str, str], ...]], ...]
     plan: tuple[DemoPlanned, ...]
@@ -284,14 +285,14 @@ GERMAN = DemoHousehold(
         DemoBought("500 g Haferflocken", best_before=150),
     ),
     shopping=(
-        "300 g Risottoreis",
-        "400 g Champignons",
-        "Parmesan",
-        "1 Hokkaidokürbis",
-        "3 Bananen",
-        "Joghurt",
+        ("300 g Risottoreis", 5),
+        ("400 g Champignons", 0),
+        ("Parmesan", 2),
+        ("1 Hokkaidokürbis", 0),
+        ("3 Bananen", 0),
+        ("Joghurt", 2),
     ),
-    ticked=("Brot",),
+    ticked=(("Brot", 1),),
     eaters=(("Emma", (("mushrooms", "dislike"),)), ("Jonas", (("peanuts", "allergy"),))),
     plan=(
         DemoPlanned(day=-2, meal="main", recipe="pancakes", done=True),
@@ -534,14 +535,14 @@ ENGLISH = DemoHousehold(
         DemoBought("500 g rolled oats", best_before=150),
     ),
     shopping=(
-        "300 g risotto rice",
-        "400 g mushrooms",
-        "parmesan",
-        "1 red kuri squash",
-        "3 bananas",
-        "yoghurt",
+        ("300 g risotto rice", 5),
+        ("400 g mushrooms", 0),
+        ("parmesan", 2),
+        ("1 red kuri squash", 0),
+        ("3 bananas", 0),
+        ("yoghurt", 2),
     ),
-    ticked=("bread",),
+    ticked=(("bread", 1),),
     eaters=(("Emma", (("mushrooms", "dislike"),)), ("Jonas", (("peanuts", "allergy"),))),
     plan=(
         DemoPlanned(day=-2, meal="main", recipe="pancakes", done=True),

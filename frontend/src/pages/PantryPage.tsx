@@ -37,6 +37,9 @@ function byPlace(products: PantryProduct[], places: StorageLocation[], noPlace: 
   return groups;
 }
 
+/** Up to this many days before its date a product says how many are left */
+const SOON_DAYS = 7;
+
 const isThere = (product: PantryProduct) => product.present || (parseFraction(product.total)?.n ?? 0) > 0;
 
 export function PantryPage() {
@@ -153,12 +156,23 @@ function PantryRow({ product, places, book, locale }: { product: PantryProduct; 
   const first = product.entries[0];
   const freezer = places.find((place) => place.id === first?.location_id)?.frozen;
   const date = nextDate(product.entries);
+  const days = date ? daysUntil(date) : null;
+  // Soon: how many days are left, the last two marked; later: a short date
+  const until = freezer && first?.frozen_on
+    ? p.frozenOn(format.shortDate(first.frozen_on, daysUntil(first.frozen_on)))
+    : date && days !== null && days > SOON_DAYS ? p.until(format.shortDate(date, days)) : null;
   const meta = [
     product.presence_only ? (product.present ? p.there : p.gone) : null,
-    freezer && first?.frozen_on ? p.frozenOn(format.date(first.frozen_on)) : date ? p.keeps(format.date(date)) : null,
+    until,
     product.entries.some((entry) => entry.opened_on) ? p.opened : null,
     product.waiting ? p.notSent : null,
   ].filter(Boolean).join(' · ');
+  const runsOut = !freezer && days !== null && days <= SOON_DAYS
+    ? <span className={days <= 2 ? 'badge warn' : 'badge'}>{p.runsOut(days)}</span>
+    : null;
+  // The gauge says something only against a minimum, or once part of what was bought is used
+  const filled = level(product);
+  const gauge = !product.presence_only && (minimum || filled < 1);
   const take = () => {
     if (product.presence_only) {
       book({ kind: 'consume', product_id: product.product.id });
@@ -169,13 +183,17 @@ function PantryRow({ product, places, book, locale }: { product: PantryProduct; 
     <li className="row wrap">
       <Link className="main title-link" to={String(product.product.id)}>
         <span className="title">{name}{product.low && <> <span className="badge warn">{p.low}</span></>}</span>
-        {meta && <span className="meta">{meta}</span>}
-        <span className={product.low ? 'gauge low' : 'gauge'} style={{ '--level': `${Math.round(level(product) * 100)}%` } as React.CSSProperties}><i /></span>
+        {(meta || runsOut) && <span className="meta">{runsOut}{runsOut && meta && ' '}{meta}</span>}
+        {gauge && (
+          <span className="gauge-row">
+            <span className={product.low ? 'gauge low' : 'gauge'} style={{ '--level': `${Math.round(filled * 100)}%` } as React.CSSProperties}><i /></span>
+            {minimum && <small>{p.minimum(stockText(minimum, product.unit, locale, p.pieces))}</small>}
+          </span>
+        )}
       </Link>
       {!product.presence_only && (
         <span className="stock">
           <b>{stockText(total, product.unit, locale, product.leftovers ? p.portions : p.pieces) || '0'}</b>
-          <small>{minimum ? p.minimum(stockText(minimum, product.unit, locale, p.pieces)) : p.noMinimum}</small>
         </span>
       )}
       {isThere(product) && (

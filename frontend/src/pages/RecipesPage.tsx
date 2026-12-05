@@ -132,6 +132,11 @@ export function RecipesPage() {
   );
 }
 
+/** The first letter of a title, for the tile of a recipe without a photo ("Ä" stays "Ä"). */
+function initialOf(title: string): string {
+  return [...title.trim()][0]?.toLocaleUpperCase() ?? '';
+}
+
 function RecipeRow({ recipe, gid, lacking }: { recipe: RecipeSummary; gid: number; lacking: number }) {
   const r = useT().recipes;
   const locale = intlLocale(useFormat().lang);
@@ -140,7 +145,7 @@ function RecipeRow({ recipe, gid, lacking }: { recipe: RecipeSummary; gid: numbe
     <li>
       <Link className="row" to={String(recipe.id)}>
         <span className={`thumb tint-${tintOf(recipe.title)}`}>
-          {recipe.photo ? <img src={photoUrl(gid, recipe.photo, 'small')} alt="" loading="lazy" /> : <PotIcon />}
+          {recipe.photo ? <img src={photoUrl(gid, recipe.photo, 'small')} alt="" loading="lazy" /> : <span className="initial" aria-hidden="true">{initialOf(recipe.title)}</span>}
         </span>
         <span className="main">
           <span className="title dish">{recipe.title}</span>

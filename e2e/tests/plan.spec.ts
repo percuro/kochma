@@ -78,7 +78,9 @@ test('the days of this week that are over fold into one line', async ({ page, re
   await plan(request, group.id, { day: today, kind: 'note', note: 'Suppe' });
   await page.goto(`/g/${group.id}/plan`);
   const week = page.getByRole('list', { name: /–/ });
-  await expect(week.getByText('Suppe')).toBeVisible();
+  // Today is in its own card, not again in the list
+  await expect(page.getByRole('region', { name: /^Heute/ }).getByText('Suppe')).toBeVisible();
+  await expect(week.getByText('Suppe')).toBeHidden();
   await expect(week.getByText('Pizza vom Vortag')).toBeHidden();
   const toggle = week.getByRole('button', { name: /Vergangene Tage zeigen/ });
   await expect(toggle).toContainText('1 Eintrag');
@@ -96,7 +98,7 @@ test('shopping for the plan leaves out what is in the pantry', async ({ page, re
   await plan(request, group.id, { day: today, kind: 'recipe', recipe_id: recipe.id });
 
   await page.goto(`/g/${group.id}/plan`);
-  await expect(page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Palatschinken/ }) })).toContainText('1 fehlt');
+  await expect(page.getByRole('region', { name: /^Heute/ })).toContainText('1 Zutat fehlt noch');
   await page.getByRole('link', { name: 'Einkaufen' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Einkaufen für den Plan' })).toBeVisible();
   const flour = page.getByRole('listitem').filter({ hasText: 'Mehl' });

@@ -69,6 +69,16 @@ class SampleDataTest(DemoEnvironment):
         self.assertEqual(len(today["shopping"]), 6)
         self.assertEqual([e["name"] for e in today["expiring"]], ["feta", "milk"])
 
+    def test_the_shopping_list_is_in_the_order_of_the_shop(self):
+        gid = self.groups["Familie Beispiel"]
+        items = self.client.get(f"/v1/groups/{gid}/shopping").json()["items"]
+        aisles = {a["id"]: a["name"] for a in self.client.get(f"/v1/groups/{gid}/aisles").json()}
+        by_name = {item["product"]["name"]: aisles.get(item["aisle_id"]) for item in items}
+        self.assertEqual(by_name["Champignons"], "Obst und Gemüse")
+        self.assertEqual(by_name["Risottoreis"], "Nudeln, Reis, Konserven")
+        self.assertEqual(by_name["Brot"], "Brot und Gebäck")
+        self.assertTrue(all(by_name.values()))
+
     def test_the_week_has_leftovers_a_note_and_what_was_eaten(self):
         gid = self.groups["Familie Beispiel"]
         week = self.client.get(f"/v1/groups/{gid}/plan").json()

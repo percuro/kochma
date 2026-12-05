@@ -37,8 +37,8 @@ test('what was bought goes from the shopping list into the pantry', async ({ pag
   await page.goto(`/g/${group.id}/shopping`);
   await page.getByRole('checkbox', { name: /Milch/ }).check();
   await page.getByRole('checkbox', { name: /Eier/ }).check();
-  await expect(page.getByText('2 Artikel sind im Wagen.')).toBeVisible();
-  await page.getByRole('link', { name: 'In den Vorrat buchen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '2 Artikel im Wagen' })).toBeVisible();
+  await page.getByRole('link', { name: 'In den Vorrat' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'In den Vorrat buchen' })).toBeVisible();
   const milkRow = page.getByRole('listitem').filter({ hasText: 'Milch' });
