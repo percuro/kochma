@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_user
+from app.api.dependencies.demo import NOT_IN_DEMO
 from app.config import APP_SLUG, password_login_enabled
 from app.db.database import get_db
 from app.errors import AppError
@@ -21,7 +22,7 @@ from app.services.oidc_service import OidcService
 router = APIRouter()
 
 
-@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT, dependencies=NOT_IN_DEMO)
 def change_password(
     data: PasswordChange, request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)
 ):
@@ -30,13 +31,13 @@ def change_password(
     )
 
 
-@router.delete("/password", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/password", status_code=status.HTTP_204_NO_CONTENT, dependencies=NOT_IN_DEMO)
 def remove_password(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     """Log in with the OIDC provider only; needs a login at the provider in the last 10 minutes."""
     AccountService(db).remove_password(user, request.state.session_id)
 
 
-@router.post("/email", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/email", status_code=status.HTTP_202_ACCEPTED, dependencies=NOT_IN_DEMO)
 def change_email(
     data: EmailChange,
     request: Request,
@@ -50,12 +51,12 @@ def change_email(
     return {"status": "accepted"}
 
 
-@router.delete("/email/pending", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/email/pending", status_code=status.HTTP_204_NO_CONTENT, dependencies=NOT_IN_DEMO)
 def cancel_email_change(user: User = Depends(require_user), db: Session = Depends(get_db)):
     InvitationService(db).cancel_email_change(user)
 
 
-@router.delete("/email", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/email", status_code=status.HTTP_204_NO_CONTENT, dependencies=NOT_IN_DEMO)
 def remove_email(
     data: PasswordConfirmation, request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)
 ):
@@ -72,12 +73,12 @@ def list_sessions(request: Request, user: User = Depends(require_user), db: Sess
     return AccountService(db).sessions(user, request.state.session_id)
 
 
-@router.post("/sessions/revoke-others", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/sessions/revoke-others", status_code=status.HTTP_204_NO_CONTENT, dependencies=NOT_IN_DEMO)
 def revoke_other_sessions(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
     AccountService(db).revoke_other_sessions(user, request.state.session_id)
 
 
-@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=NOT_IN_DEMO)
 def revoke_session(
     session_id: int,
     request: Request,
@@ -103,7 +104,7 @@ def deletion_preview(user: User = Depends(require_user), db: Session = Depends(g
     return AccountService(db).deletion_preview(user)
 
 
-@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT, dependencies=NOT_IN_DEMO)
 def delete_account(
     data: PasswordConfirmation,
     request: Request,
@@ -114,7 +115,7 @@ def delete_account(
     AccountService(db).delete_own(user, data.password, request, response, request.state.session_id)
 
 
-@router.delete("/oidc", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/oidc", status_code=status.HTTP_204_NO_CONTENT, dependencies=NOT_IN_DEMO)
 def unlink_oidc(
     data: PasswordConfirmation, request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)
 ):
@@ -155,7 +156,7 @@ def list_tokens(user: User = Depends(require_user), db: Session = Depends(get_db
     return token_service.list_tokens(db, user)
 
 
-@router.post("/tokens", response_model=TokenCreated, status_code=status.HTTP_201_CREATED)
+@router.post("/tokens", response_model=TokenCreated, status_code=status.HTTP_201_CREATED, dependencies=NOT_IN_DEMO)
 def create_token(data: TokenCreate, user: User = Depends(require_user), db: Session = Depends(get_db)):
     """A new key for one household; ``token`` is in this answer only."""
     return token_service.create(db, user, data.label, data.group_id, data.scopes, data.expires_in_days)

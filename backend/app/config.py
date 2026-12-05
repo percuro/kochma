@@ -383,8 +383,8 @@ class PushSettings:
 
 
 def get_push_settings() -> PushSettings | None:
-    """Web Push is on by default (it needs no external account); PUSH=off turns it off."""
-    if not env_bool("PUSH", True):
+    """Web Push is on by default (it needs no external account); PUSH=off turns it off, and so does DEMO_MODE."""
+    if not env_bool("PUSH", True) or demo_mode():
         return None
     subject = os.getenv("VAPID_SUBJECT", "").strip() or get_public_url()
     if not subject.startswith(("mailto:", "https://", "http://")):
@@ -432,8 +432,8 @@ def url_import_enabled() -> bool:
 
 def barcode_lookup_enabled() -> bool:
     """An unknown barcode is looked up at Open Food Facts (only the number is sent, by the
-    server); BARCODE_LOOKUP=off turns it off."""
-    return env_bool("BARCODE_LOOKUP", True)
+    server); BARCODE_LOOKUP=off turns it off, and so does DEMO_MODE."""
+    return env_bool("BARCODE_LOOKUP", True) and not demo_mode()
 
 
 def get_barcode_lookup_url() -> str:
@@ -494,8 +494,49 @@ def _validate_web_sources() -> None:
     parse_setting(get_web_sources_value())
 
 
+# Settings that no longer mean anything; a start with one of them set logs a warning and goes on
+REMOVED_SETTINGS = {
+    "CATALOG": "the recipe catalogue was removed in 0.8.0-rc.9",
+    "CATALOG_IMAGES": "the recipe catalogue was removed in 0.8.0-rc.9",
+    "CATALOG_DRAFTS": "the recipe catalogue was removed in 0.8.0-rc.9",
+}
+
+
+def warn_removed_settings() -> None:
+    for name, reason in REMOVED_SETTINGS.items():
+        if os.getenv(name, "").strip():
+            logger.warning("%s is set but no longer means anything: %s; remove it", name, reason)
+
+
+def demo_mode() -> bool:
+    """DEMO_MODE=on: a public demo with one shared account that resets itself every hour
+    (app/services/demo_service.py)."""
+    return env_bool("DEMO_MODE", False)
+
+
+def _check_demo_mode() -> None:
+    """The demo turns off what makes no sense for a shared account that anyone can use, or what
+    would cost the operator: it refuses settings that ask for it explicitly."""
+    conflicts = []
+    for name in ("PUSH", "BARCODE_LOOKUP"):
+        if os.getenv(name, "").strip() and env_bool(name, False):
+            conflicts.append(f"{name}=on")
+    if get_registration_mode() != "invite":
+        conflicts.append("REGISTRATION=open")
+    if not env_bool("PASSWORD_LOGIN", True):
+        conflicts.append("PASSWORD_LOGIN=off")
+    for name in ("OIDC_ISSUER", "MAIL_FROM", "SMTP_HOST", "ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_FILE"):
+        if os.getenv(name, "").strip():
+            conflicts.append(name)
+    if conflicts:
+        raise ConfigError(f"DEMO_MODE=on does not work with {', '.join(conflicts)}; leave them unset")
+
+
 def validate() -> None:
     """Fail fast at startup with a readable message instead of on the first request."""
+    warn_removed_settings()
+    if demo_mode():
+        _check_demo_mode()
     get_public_url()
     csrf_enabled()
     cookie_secure()

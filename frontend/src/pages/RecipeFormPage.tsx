@@ -7,6 +7,7 @@ import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useRecipe } from '../hooks/useKitchen';
+import { useDemo } from '../hooks/useMeta';
 import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
 import { parseFraction, showAmount } from '../lib/fraction';
@@ -106,7 +107,9 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
     setMeals((current) => (current.includes(kind) ? current.filter((item) => item !== kind) : [...current, kind]));
   const [removed, setRemoved] = useState<number[]>([]);
   const [picked, setPicked] = useState<Picked[]>([]);
-  const [takeImage, setTakeImage] = useState(!!draft?.image_url);
+  // A demo takes no photos: every visitor would see them
+  const demo = useDemo();
+  const [takeImage, setTakeImage] = useState(!!draft?.image_url && !demo);
   // Photos the recipe was read from: a page of a book is rarely the picture of the dish, so none is taken unasked
   const [taken, setTaken] = useState<string[]>([]);
   const [key] = useState(newKey);
@@ -273,6 +276,7 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
                 ))}
               </div>
             </div>
+            {!demo && <>
             <h3 className="label m-0">{f.photos}</h3>
             {(kept.length > 0 || picked.length > 0) && (
               <ul className="photo-grid">
@@ -319,6 +323,7 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic" multiple onChange={pick} />
               </label>
             ) : <p className="subtle small m-0">{f.photoLimit(MAX_PHOTOS_PER_RECIPE)}</p>}
+            </>}
             <label className="field">
               <span>{r.notes} <span className="hint">{f.optional}</span></span>
               <textarea value={fields.notes} onChange={set('notes')} rows={3} maxLength={10000} />

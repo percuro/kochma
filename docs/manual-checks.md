@@ -1,0 +1,28 @@
+# Manual checks
+
+The automated tests (see [Development](development.md)) run in Chromium and in WebKit on an iPhone screen. What they cannot do is done by hand on a real iPhone, with the app installed on the home screen, before every release that is not a release candidate: the camera, push notifications, the share sheet, a shop without a connection, and a screen reader. Note the date, the iOS version and what failed in the release's issue; a failure is fixed in another release candidate.
+
+## VoiceOver
+
+Settings → Accessibility → VoiceOver on (or triple-click the side button with the shortcut set up). Swipe right and left to move, double-tap to act. Each step passes when everything can be reached by swiping, every control says what it is and its state ("selected", "checked", "dimmed"), and nothing is read that is not meant for reading (marks like "▸", a name twice in a row).
+
+1. **Log in** and choose a household. The page's name is read after every change of page.
+2. **Add a recipe:** paste a link into the field on the recipes page and add it. "Saved" is read without moving there, and Edit, Discard and "Looks right" can be reached.
+3. **Cook:** open a recipe, Cook. The step is read with "Step 1 of n"; Next reads the next step at once. Start a timer and hear it named. Tick an ingredient. Go to the end: Finished, then the stars ("3 of 5 stars", swipe up and down to change).
+4. **Plan:** on the plan, plan "Tomorrow · Dinner". Each chip of day, meal and kind says whether it is chosen; the short days ("Mon 7") are understandable.
+5. **Shop:** add a line, tick it off with one hand while walking. A ticked line says "checked" and moves to Done after a moment, without the focus jumping away.
+6. **Pantry:** put away what was ticked, and look at what runs out soon.
+7. **More:** swipe through every entry of More and of the profile, and log out.
+8. **Large text:** Settings → Accessibility → Display & Text Size → Larger Text at the largest size: the shopping list, cooking and the plan stay usable without sideways scrolling.
+
+## On the phone
+
+- **Offline:** in flight mode tick off the shopping list, put things away, rate a recipe; with a connection again everything arrives, and a second device sees it within seconds.
+- **Push:** turn on the reminders in the profile; in the morning what runs out, in the evening what to thaw or cook ahead for tomorrow.
+- **Camera:** scan a barcode (butter), book it in twice; the second time the product is known.
+- **Photos:** take a photo of a cookbook page and let it be read (with a key for the Anthropic API).
+- **Share sheet and shortcut:** share a recipe page from Safari into the app; set up the shortcut "On the list" with a key and say "Milk on the list".
+- **Import:** the export of another recipe app (Paprika, Mealie …) and the export of a household.
+- **Tastes:** a child without an account who avoids mushrooms; recipes with mushrooms are marked, planning one someone is allergic to asks first.
+- **Meal prep:** cook on Sunday for Monday and Tuesday, two portions into the freezer.
+- **Demo:** an instance with `DEMO_MODE=on`: log in with the account the page names, try the plan and the list; the profile offers no password, keys or deletion.

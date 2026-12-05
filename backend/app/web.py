@@ -20,7 +20,7 @@ from app import config
 from app.db.database import SessionLocal
 from app.main import app as api
 from app.middleware.security_headers import add_security_headers
-from app.services import inactive_accounts, notification_service, photo_store, setup_service, web_sources
+from app.services import demo_service, inactive_accounts, notification_service, photo_store, setup_service, web_sources
 from app.services.background import ThreadRuns
 
 if not logging.getLogger().handlers:
@@ -72,6 +72,7 @@ async def lifespan(_app: FastAPI):
     except config.ConfigError as exc:
         logger.error("Configuration error: %s", exc)
         raise
+    demo = start_demo()
     announce_setup_token()
     reminders = asyncio.create_task(remind()) if config.push_enabled() else None
     cleanup = asyncio.create_task(delete_inactive()) if config.get_inactive_delete_months() else None
@@ -83,6 +84,8 @@ async def lifespan(_app: FastAPI):
         for task in (reminders, cleanup, sweep, links):
             if task is not None:
                 task.cancel()
+        if demo is not None:
+            await demo.stop()
         # A round that is busy (e.g. deleting an account) finishes instead of stopping halfway
         await asyncio.gather(*(runs.wait() for runs in (REMINDER_RUNS, INACTIVE_RUNS, SWEEP_RUNS, WEB_RUNS)))
 
@@ -158,6 +161,24 @@ async def sweep_photos() -> None:
         except Exception:
             logger.exception("Photo cleanup failed")
         await asyncio.sleep(SWEEP_INTERVAL_SECONDS)
+
+
+def start_demo() -> demo_service.DemoResetScheduler | None:
+    """DEMO_MODE: the sample data now (the start fails on a database with other accounts), then every
+    full hour."""
+    if not config.demo_mode():
+        return None
+    db = SessionLocal()
+    try:
+        demo_service.reset(db)
+    except config.ConfigError as exc:
+        logger.error("Configuration error: %s", exc)
+        raise
+    finally:
+        db.close()
+    scheduler = demo_service.DemoResetScheduler(SessionLocal)
+    scheduler.start()
+    return scheduler
 
 
 def announce_setup_token() -> None:

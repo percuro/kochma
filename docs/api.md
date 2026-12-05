@@ -8,7 +8,7 @@ In the profile, under **Keys for other apps**: give it a name ("Home Assistant")
 
 | May | Allows |
 |---|---|
-| read | `GET /api/v1/groups/{id}/today`, `/plan`, `/shopping`, `/pantry` |
+| read | `GET /api/v1/groups/{id}/today`, `/shopping`; also `/plan` and `/pantry`, see [Stability](#stability) |
 | write the shopping list | `POST /api/v1/groups/{id}/shopping`, `PATCH /api/v1/groups/{id}/shopping/{item}` |
 
 A key belongs to its person and one household. When the person leaves the household, is deactivated or deletes the account, the key stops working. Revoking it in the profile takes effect at once. The profile lists when each key was used last; creating and revoking appear in the person's security log, and a wrong key appears among the failed attempts of the instance.
@@ -104,4 +104,18 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 
 ## Stability
 
-Until 1.0 these addresses and fields may still change; the changelog names every change. From 1.0 on they are stable within a major version.
+From 1.0 on, the parts other apps rely on are stable until 2.0:
+
+- `GET /api/v1/groups/{id}/today`
+- the shopping list with a key: `GET`, `POST /api/v1/groups/{id}/shopping`, `PATCH /api/v1/groups/{id}/shopping/{item}`
+- `GET /api/health`
+- keys (`Authorization: Bearer ak_…`) and their scopes `read` and `shopping`
+- the form of errors and the codes in the table above
+
+Within 1.x their addresses, methods, status codes and fields of answers are not removed or renamed, a field that has a value does not become `null`, and a request needs nothing it did not need before. New optional fields of a request, new fields of an answer, new values of `kind` and new addresses and error codes can come in any release; a client should ignore what it does not know.
+
+`GET …/plan` and `GET …/pantry` can be read with a key too, but they answer with what the app's own pages show, and that changes with the app: use them for a look, and `…/today` for what has to keep working. Everything else under `/api/v1` is the app's own and may change in any release. With `API_DOCS=true` the OpenAPI description at `/api/openapi.json` marks every operation with `x-stability: stable` or `internal`.
+
+Something that is to go away is first marked as deprecated, in the OpenAPI description and in the changelog, and goes no earlier than 2.0.
+
+The same holds for the settings in [Configuration](configuration.md) (names, meanings and defaults), for the export of a household (format `household-export/1`, readable by every 1.x) and for the data volume: every 1.x opens the database and photos of an earlier 1.x. Going back to an older version is only possible from a backup.

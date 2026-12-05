@@ -85,6 +85,8 @@ export interface Meta {
   web_sources?: boolean;
   /** Login through an OIDC provider; null = not set up. label: name on the button */
   oidc: { label: string | null } | null;
+  /** A public demo that resets itself every hour (DEMO_MODE): its shared account; null = a normal instance */
+  demo?: { username: string; password: string } | null;
 }
 
 export interface DeviceSession {

@@ -54,6 +54,8 @@ export function TasteMark({ tastes }: { tastes: TasteConflict[] | undefined }) {
   const allergy = tastes.some((taste) => taste.level === 'allergy');
   return (
     <span className={allergy ? 'taste allergy' : 'taste'}>
+      {/* Read after the meta line before it: "vegetarian, not for Sam", not "vegetarian not for Sam" */}
+      <span className="sr-only">, </span>
       {allergy && <AlertIcon />}
       {r.notFor(tastes.map((taste) => taste.name).join(', '))}
     </span>

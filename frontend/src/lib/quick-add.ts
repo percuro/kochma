@@ -81,12 +81,15 @@ export interface Saved {
   photoError: unknown;
 }
 
-/** Save a draft as a recipe of the household, with the photo of its page. ``key`` makes a repeated request one recipe. */
-export async function saveDraft(groupId: number, draft: RecipeDraft, key: string): Promise<Saved> {
+/**
+ * Save a draft as a recipe of the household, with the photo of its page unless ``photo`` is false (a demo).
+ * ``key`` makes a repeated request one recipe.
+ */
+export async function saveDraft(groupId: number, draft: RecipeDraft, key: string, photo = true): Promise<Saved> {
   const base = `/v1/groups/${groupId}/recipes`;
   const recipe = await apiFetch<Recipe>(base, { method: 'POST', body: JSON.stringify(writeOfDraft(draft)), headers: { 'Idempotency-Key': key } });
   let photoError: unknown = null;
-  if (draft.image_url) {
+  if (draft.image_url && photo) {
     try {
       await apiFetch<Photo>(`${base}/${recipe.id}/photos/from-url`, { method: 'POST', body: JSON.stringify({ url: draft.image_url }) });
     } catch (error) {

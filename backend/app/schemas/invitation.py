@@ -99,6 +99,13 @@ class Limits(BaseModel):
     members_per_group: int | None
 
 
+class DemoMeta(BaseModel):
+    """DEMO_MODE: the shared account, shown on the login page."""
+
+    username: str
+    password: str
+
+
 class MetaRead(BaseModel):
     version: str
     registration: Literal["invite", "open"]
@@ -122,3 +129,5 @@ class MetaRead(BaseModel):
     barcode_lookup: bool = True
     # Links to the newest recipes of other sites (WEB_SOURCES)
     web_sources: bool = False
+    # A public demo that resets itself every hour (DEMO_MODE); None = a normal instance
+    demo: DemoMeta | None = None

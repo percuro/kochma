@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useRecipes } from '../hooks/useKitchen';
+import { useDemo } from '../hooks/useMeta';
 import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
 import { readExport, type AppFormat, type ImportedRecipe } from '../lib/import-apps';
@@ -36,6 +37,8 @@ export function AppImport() {
   const gid = useGroupId();
   const queryClient = useQueryClient();
   const recipes = useRecipes();
+  // A demo takes no photos: every visitor would see them
+  const demo = useDemo();
   const [found, setFound] = useState<Found | null>(null);
   // null: what is not in the collection yet (decided once the collection is known)
   const [picked, setPicked] = useState<Set<number> | null>(null);
@@ -102,7 +105,7 @@ export function AppImport() {
           headers: { 'Idempotency-Key': key },
         });
         state.saved += 1;
-        if (item.photo && saved.photos.length === 0) {
+        if (item.photo && saved.photos.length === 0 && !demo) {
           try {
             await uploadPhoto(gid, saved.id, await shrinkImage(item.photo), `${key}-p`);
           } catch (failure) {

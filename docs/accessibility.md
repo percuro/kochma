@@ -29,16 +29,17 @@ Automatically, for every change (see [Development](development.md)):
   - every tab of the instance administration, the household page with an invitation link and its delete form, the confirmation dialog, the pages without an account (registration, forgotten password, an invalid invitation link) and the English interface (`e2e/tests/accessibility.spec.ts`);
   - the sheets open (planning, an entry of the plan, planning a recipe, the scanner with a wrong number) and pages in the state an action leaves them in (the end of cooking with what the pantry gives, putting away what was ticked, a shared link, a household that does not exist), in both schemes (`e2e/tests/dialogs.spec.ts`);
   - a recipe with a rating, the end of cooking with stars, the profile with a new key for other apps and the import of a household (`ratings.spec.ts`, `api.spec.ts`, `household-import.spec.ts`).
+- `e2e/tests/screen-reader.spec.ts` holds what a screen reader gets where it is used most, as ARIA snapshots (roles, names and states): the shopping list, a step of cooking and the step after it (which takes the focus), the planning sheet with its chosen day, meal and kind, and the recipe list with whom a recipe does not suit.
 - The same tests check that no page scrolls sideways at 320 px and that after a change of page the focus is at the content and the page is announced. Keyboard paths are tested with keys, not clicks: the tabs of the administration, the stars, the steps of cooking.
 
-Automated tests find only part of all problems; see the known limits below.
+Automated tests find only part of all problems. Before every release the main ways are walked through by hand with VoiceOver on an iPhone, in the installed app: logging in, adding a recipe, cooking, planning, shopping, the pantry and "More", also with the largest text. The steps are in [Manual checks](manual-checks.md).
 
 ## Known limits
 
 - The interface is in German and English only.
 - Push notifications come from the operating system; how they read out depends on it.
 - The camera picture of the scanner says nothing to a screen reader; type the number instead.
-- Not yet checked by hand with screen readers (VoiceOver on iPhone and macOS, NVDA on Windows); that happens before 1.0, starting with the shopping list and cooking mode.
+- Checked by hand with VoiceOver on iPhone only. VoiceOver on macOS, TalkBack on Android, NVDA and JAWS on Windows and Orca on Linux are not checked by hand; reports from their users are welcome.
 
 ## Reporting a problem
 

@@ -13,3 +13,8 @@ export function useMeta() {
     staleTime: 5 * 60_000,
   });
 }
+
+/** A public demo (DEMO_MODE): what would spoil the shared account or show a visitor's pictures to everyone is not offered. */
+export function useDemo(): boolean {
+  return !!useMeta().data?.demo;
+}

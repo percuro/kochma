@@ -1,5 +1,19 @@
 # Changelog
 
+From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
+
+## 1.0.0-rc.1 (2026-12-05)
+
+The first release candidate of 1.0: what is promised to stay, a demo, and a look at the app through a screen reader.
+
+- **Stable within 1.x:** `GET …/today`, the shopping list with a key (`GET`, `POST`, `PATCH`), `GET /api/health`, keys and their scopes, the form of errors and their codes, the settings of [Configuration](docs/configuration.md), the household export `household-export/1` and the data volume. Tests compare the API with a frozen description of 1.0, the settings with their documentation, and import a complete export of 1.0. The OpenAPI description (`API_DOCS=true`) marks every operation `x-stability: stable` or `internal`.
+- **Not frozen:** the week (`…/plan`) and the pantry (`…/pantry`) can still be read with a key, but they answer with what the app's own pages show and may change with the app. Use `…/today` for what has to keep working.
+- `kind` of a meal in `…/today` is described as one of `recipe`, `leftovers`, `product` and `note` (it always was one of them).
+- **A demo mode** (`DEMO_MODE=on`): one shared account whose login page names it, two sample households in English and German with recipes written for it (CC0), a week planned around today, a pantry, a shopping list and two children without an account; everything starts afresh every full hour. What would spoil the account for the next visitor or show a visitor's pictures to everyone is not offered and refused (password, e-mail, name, keys, push, new or imported households, invitations, photos); push, barcode lookups, e-mail, a provider and the model are off. See [A public demo](docs/configuration.md#a-public-demo).
+- **Screen readers:** the marker of folded sections ("▸") is no longer read out, and the recipe list pauses before "not for …". Tests hold what a screen reader gets on the shopping list, while cooking, when planning and in the recipe list; a checklist for VoiceOver on the iPhone is in [Manual checks](docs/manual-checks.md).
+- The image tag is `:1`.
+- Settings of the removed recipe catalogue (`CATALOG`, `CATALOG_IMAGES`, `CATALOG_DRAFTS`) only bring a warning in the log.
+
 ## 0.9.0-rc.2 (2026-12-05)
 
 The recipe page, cooking and planning, tidied.

@@ -7,6 +7,7 @@ import { queryState } from '../components/queryState';
 import { Sheet } from '../components/Sheet';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
+import { useDemo } from '../hooks/useMeta';
 import { useT } from '../i18n';
 import { ApiError, apiFetch, errorText } from '../lib/api';
 import { saveDraft, type ImportedState } from '../lib/quick-add';
@@ -106,11 +107,12 @@ function LinkRow({ link }: { link: WebLink }) {
   const gid = useGroupId();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const demo = useDemo();
   // Read from its page and saved at once, like a link pasted on the recipes page
   const take = useMutation({
     mutationFn: async () => {
       const draft = await apiFetch<RecipeDraft>(`/v1/groups/${gid}/recipes/import-url`, { method: 'POST', body: JSON.stringify({ url: link.url }) });
-      return { draft, ...(await saveDraft(gid, draft, newKey())) };
+      return { draft, ...(await saveDraft(gid, draft, newKey(), !demo)) };
     },
     onSuccess: async ({ draft, recipe, photoError }) => {
       const imported: ImportedState = { warnings: draft.warnings ?? [], photoFailed: photoError !== null };

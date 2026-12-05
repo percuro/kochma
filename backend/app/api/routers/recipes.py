@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import ValidationError
 
 from app.api.dependencies.clock import get_group_today
+from app.api.dependencies.demo import NOT_IN_DEMO
 from app.api.dependencies.group import require_member
 from app.config import APP_SLUG, get_max_photo_bytes
 from app.errors import AppError
@@ -218,7 +219,12 @@ async def photo_body(request: Request) -> bytes:
     return b"".join(chunks)
 
 
-@router.post("/recipes/{recipe_id}/photos", response_model=PhotoRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/recipes/{recipe_id}/photos",
+    response_model=PhotoRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=NOT_IN_DEMO,
+)
 def add_photo(
     recipe_id: int,
     response: Response,
@@ -239,7 +245,12 @@ def add_photo(
     return photo
 
 
-@router.post("/recipes/{recipe_id}/photos/from-url", response_model=PhotoRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/recipes/{recipe_id}/photos/from-url",
+    response_model=PhotoRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=NOT_IN_DEMO,
+)
 def add_photo_from_url(recipe_id: int, data: PhotoFromUrl, ctx: GroupContext = Depends(require_member)):
     """Take over the photo of the page the recipe was imported from."""
     return photo_service.add_from_url(ctx, recipe_id, data.url)

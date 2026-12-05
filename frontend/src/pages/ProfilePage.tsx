@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useDemo } from '../hooks/useMeta';
 import { apiFetch, errorText } from '../lib/api';
 import type { Me } from '../lib/types';
 import { ME_KEY } from '../hooks/useMe';
@@ -27,6 +28,8 @@ export function ProfilePage() {
   const callback = useCallbackParams();
   const provider = useOidcLabel();
   const { toast } = useFeedback();
+  // The demo's account is shared: what would change it for the next visitor is not offered
+  const demo = useDemo();
   useEffect(() => {
     if (callback.oidc === 'linked') toast(t.account.linked(provider));
     if (callback.reauth === 'ok') toast(t.account.reauthDone);
@@ -38,7 +41,7 @@ export function ProfilePage() {
       {callback.error && (
         <p className="error" role="alert">{callbackErrorText(callback.error)}</p>
       )}
-      <ProfileForm me={me} />
+      <ProfileForm me={me} demo={demo} />
       <AppearanceChoice />
       {me.groups.length > 0 && (
         <section>
@@ -53,23 +56,27 @@ export function ProfilePage() {
           </ul>
         </section>
       )}
-      <details className="mt-1">
-        <summary className="link-button">{t.start.createAnother}</summary>
-        <CreateGroup />
-      </details>
+      {!demo && (
+        <details className="mt-1">
+          <summary className="link-button">{t.start.createAnother}</summary>
+          <CreateGroup />
+        </details>
+      )}
       {me.role === 'admin' && (
         <p><Link className="button" to="/admin">{t.nav.admin}</Link></p>
       )}
-      <Notifications />
-      <EmailAddress />
-      <SignInSection returned={!!(callback.oidc || callback.reauth || callback.error)} />
-      <ChangePassword />
-      <Devices />
-      <ApiKeys />
+      {!demo && <>
+        <Notifications />
+        <EmailAddress />
+        <SignInSection returned={!!(callback.oidc || callback.reauth || callback.error)} />
+        <ChangePassword />
+        <Devices />
+        <ApiKeys />
+      </>}
       <OwnSecurityLog />
       <MyData />
       <Logout />
-      <DeleteAccount />
+      {!demo && <DeleteAccount />}
       <p className="subtle version">{APP_NAME} {__APP_VERSION__}</p>
       <LegalLinks />
     </>
@@ -97,7 +104,7 @@ function AppearanceChoice() {
   );
 }
 
-function ProfileForm({ me }: { me: Me }) {
+function ProfileForm({ me, demo }: { me: Me; demo: boolean }) {
   const t = useT();
   const { toast } = useFeedback();
   const queryClient = useQueryClient();
@@ -107,7 +114,7 @@ function ProfileForm({ me }: { me: Me }) {
     mutationFn: () =>
       apiFetch<Me>('/v1/auth/me', {
         method: 'PATCH',
-        body: JSON.stringify({ display_name: name.trim(), locale: locale || null }),
+        body: JSON.stringify(demo ? { locale: locale || null } : { display_name: name.trim(), locale: locale || null }),
       }),
     onSuccess: (updated) => {
       queryClient.setQueryData(ME_KEY, updated);
@@ -122,10 +129,12 @@ function ProfileForm({ me }: { me: Me }) {
   };
   return (
     <form className="card form" onSubmit={submit}>
-      <label className="field">
-        <span>{t.profile.displayName}</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
-      </label>
+      {!demo && (
+        <label className="field">
+          <span>{t.profile.displayName}</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
+        </label>
+      )}
       <label className="field">
         <span>{t.profile.language}</span>
         <select value={locale} onChange={(e) => setLocale(e.target.value)}>

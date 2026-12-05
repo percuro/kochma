@@ -35,7 +35,8 @@ a.title { color: inherit; text-decoration: none; }
 /* Collapsible card (password, deleting): the heading is the toggle */
 details.card > summary { list-style: none; }
 details.card > summary::-webkit-details-marker { display: none; }
-details.card > summary::before { content: "▸"; color: var(--muted); }
+/* The marker is not read out (alternative text ""); browsers without that syntax keep the first */
+details.card > summary::before { content: "▸"; content: "▸" / ""; color: var(--muted); }
 details.card[open] > summary::before { transform: rotate(90deg); }
 h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 .danger-zone { border-color: var(--danger-text); }

@@ -46,10 +46,11 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `WEB_SOURCES` | – | Sites whose newest recipes the recipes page lists as links, comma-separated. See [Recipes on other sites](#recipes-on-other-sites). |
 | `BARCODE_LOOKUP` | on | An unknown barcode is looked up at Open Food Facts; `off` turns that off. See [Barcodes](#barcodes). |
 | `BARCODE_LOOKUP_URL` | `https://world.openfoodfacts.org` | Where barcodes are looked up: Open Food Facts or a mirror with the same API. |
-| `ANTHROPIC_API_KEY` | – (off) | Your key for the Anthropic API. With it, recipes can be read from photos and pasted texts; without it that part of the app is hidden and nothing leaves the instance. `ANTHROPIC_API_KEY_FILE` reads it from a file (e.g. a Docker secret). See [Recipes from photos and texts](#recipes-from-photos-and-texts). |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_API_KEY_FILE` | – (off) | Your key for the Anthropic API. With it, recipes can be read from photos and pasted texts; without it that part of the app is hidden and nothing leaves the instance. `ANTHROPIC_API_KEY_FILE` reads it from a file (e.g. a Docker secret). See [Recipes from photos and texts](#recipes-from-photos-and-texts). |
 | `AI_MODEL` | `claude-sonnet-5-5` | The model that reads. `claude-haiku-5-5` costs about a tenth per recipe and misread old handwriting in our test without saying so; `claude-opus-5-5` costs about two and a half times as much and read no better. See [Cost](#recipes-from-photos-and-texts). |
 | `AI_EFFORT` | `medium` | How much the model thinks before it answers: `low`, `medium`, `high`, `xhigh` or `max`. More costs more and takes longer. |
 | `AI_IMPORTS_PER_DAY` | `30` | Imports with the model per household within 24 hours, so a mistake cannot become expensive. `0` = unlimited. |
+| `DEMO_MODE` | `off` | `on` makes the instance a public demo: one shared account, two sample households, reset every full hour. Only on a new, empty volume; see [A public demo](#a-public-demo). |
 | `FRONTEND_DIST` | `/app/frontend` in the image | Directory with the built frontend. Unset: API only (development with Vite). |
 
 ## E-mail
@@ -168,6 +169,18 @@ When you host kochma for others, personal data should not stay forever. With `IN
 - **Before switching it on:** `python -m app.cli.inactive --months 24` counts what would be warned and deleted, without changing anything; `--run` runs one round now.
 
 Say in your privacy policy how long unused accounts are kept.
+
+## A public demo
+
+`DEMO_MODE=on` turns an instance into a demo that anyone can try without an account of their own:
+
+- **One shared account**, user `demo` with the password `try-it-out-now`. The login page shows both, and a slim line on every page says that it is a demo.
+- **Two sample households**, "Sample household" in English and "Familie Beispiel" in German, each with eight recipes, a week planned around today, a pantry with something running out, a shopping list and two people without a login (one avoids mushrooms, one is allergic to peanuts). The recipes are written for the demo and dedicated to the public domain (CC0).
+- **Reset every full hour** and at each start: everything visitors did is gone, they stay logged in.
+- **Not available in the demo:** changing the password, e-mail address or name, deleting the account, ending other logins, keys for other apps, push notifications, new households, importing a household, invitations, leaving or deleting a household, and photos (they would be shown to every visitor). Everything else works, also reading a recipe from a web address.
+- **Turned off:** Web Push and barcode lookups. A start with a setting that asks for them (`PUSH=on`, `BARCODE_LOOKUP=on`), with `REGISTRATION=open`, `PASSWORD_LOGIN=off`, `OIDC_ISSUER`, e-mail (`MAIL_FROM`, `SMTP_HOST`) or a key for the Anthropic API fails with a message naming them: a model would read for anyone at your expense.
+
+Each reset deletes all data except the demo account. The app therefore refuses to start in demo mode on a database that has any other account: give the demo a volume of its own.
 
 ## Limits
 

@@ -60,6 +60,8 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
   const meta = useMeta();
   const ai = meta.data?.ai_import === true;
   const web = meta.data?.url_import !== false;
+  // A demo saves no photos: every visitor would see them
+  const demo = !!meta.data?.demo;
   const [value, setValue] = useState('');
   // The link of a post whose text has to be pasted: the source of what comes next
   const [link, setLink] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
       if (drafts.length === 0) return { kind: 'form', draft: found[0] ?? draftOfText('', link) };
       if (drafts.length > 1 && job.kind !== 'drafts') return { kind: 'choice', drafts };
       let last = null;
-      for (const draft of drafts) last = { draft, ...(await saveDraft(gid, draft, newKey())) };
+      for (const draft of drafts) last = { draft, ...(await saveDraft(gid, draft, newKey(), !demo)) };
       await queryClient.invalidateQueries({ queryKey: groupKey(gid) });
       if (drafts.length > 1) return { kind: 'savedAll', count: drafts.length };
       return { kind: 'saved', id: last!.recipe.id, imported: { warnings: last!.draft.warnings ?? [], photoFailed: last!.photoError !== null } };

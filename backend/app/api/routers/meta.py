@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app import __version__
 from app.config import (
     barcode_lookup_enabled,
+    demo_mode,
     get_inactive_delete_months,
     get_oidc_settings,
     get_operator_links,
@@ -13,9 +14,10 @@ from app.config import (
     url_import_enabled,
 )
 from app.db.database import get_db
-from app.schemas.invitation import MetaRead
+from app.schemas.invitation import DemoMeta, MetaRead
 from app.schemas.oidc import OidcMeta
 from app.services import push, recipe_ai, setup_service, web_sources
+from app.services.demo_service import DEMO_PASSWORD, DEMO_USERNAME
 from app.services.limits import limits
 
 router = APIRouter()
@@ -40,4 +42,5 @@ def meta(db: Session = Depends(get_db)):
         ai_import=recipe_ai.enabled(),
         barcode_lookup=barcode_lookup_enabled(),
         web_sources=web_sources.enabled(),
+        demo=DemoMeta(username=DEMO_USERNAME, password=DEMO_PASSWORD) if demo_mode() else None,
     )

@@ -12,11 +12,13 @@ import { useFeedback } from '../components/feedback-context';
 import { ChevronLeftIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { LinkBox } from '../components/LinkBox';
-import { useMeta } from '../hooks/useMeta';
+import { useDemo, useMeta } from '../hooks/useMeta';
 
 export function GroupPage() {
   const t = useT();
   const group = useGroup();
+  // The demo's households stay as they are for the next visitor
+  const demo = useDemo();
   const state = queryState([group], !!group.data);
   if (state) return state;
   const data = group.data!;
@@ -26,11 +28,11 @@ export function GroupPage() {
       <p className="m-0"><Link className="back" to="../more" relative="path"><ChevronLeftIcon />{t.nav.more}</Link></p>
       <h1>{data.name}</h1>
       <Members />
-      {isAdmin && <Invite />}
+      {isAdmin && !demo && <Invite />}
       {isAdmin && <GroupSettings group={data} />}
       <Data groupId={data.id} />
       <AuditLog />
-      {isAdmin && <DeleteGroup group={data} />}
+      {isAdmin && !demo && <DeleteGroup group={data} />}
     </>
   );
 }

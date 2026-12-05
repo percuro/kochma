@@ -426,6 +426,7 @@ export const de = {
       group_link: 'Haushaltslink',
       provider: 'erste Anmeldung beim Anbieter',
       cli: 'Kommandozeile',
+      demo: 'Demo',
     } as Record<string, string>,
     limiters: {
       login: 'Anmeldung',
@@ -483,6 +484,7 @@ export const de = {
     setup_done: () => 'Die Einrichtung ist bereits abgeschlossen.',
     setup_token_invalid: () => 'Das Setup-Token ist falsch.',
     admin_only: () => 'Nur für Verwaltende des Haushalts.',
+    demo_not_allowed: () => 'In der Demo nicht möglich.',
     not_a_member: () => 'Die Person gehört nicht zum Haushalt.',
     group_not_found: () => 'Haushalt nicht gefunden.',
     token_limit_reached: (p: Params) => `Höchstens ${s(p.max)} Schlüssel je Zugang. Widerrufe einen, den du nicht mehr brauchst.`,
@@ -616,6 +618,10 @@ export const de = {
   } as Record<string, (p: Params) => string>,
   offline: {
     banner: 'Offline – du siehst den Stand, den dieses Gerät zuletzt geladen hat.',
+  },
+  demo: {
+    banner: 'Demo – alle teilen sich dieses Konto, zu jeder vollen Stunde beginnt es von vorn.',
+    login: (username: string, password: string) => `Zum Ausprobieren: Benutzername ${username}, Passwort ${password}.`,
   },
   scan: {
     open: 'Scannen',

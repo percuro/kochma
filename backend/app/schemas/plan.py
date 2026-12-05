@@ -303,7 +303,8 @@ class PlanShoppingAdded(BaseModel):
 
 class TodayMeal(BaseModel):
     slot: str | None
-    kind: str
+    # app.models.plan.KINDS; part of the stable API, so spelled out (new kinds may be added)
+    kind: Literal["recipe", "leftovers", "product", "note"]
     title: str | None
     recipe_id: int | None
     servings: int | None

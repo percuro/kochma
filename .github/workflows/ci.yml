@@ -105,6 +105,15 @@ jobs:
           test -n "$token"
           echo "::add-mask::$token"
           echo "E2E_SETUP_TOKEN=$token" >> "$GITHUB_ENV"
+      - name: Start demo instance
+        # DEMO_MODE needs a database without other accounts: an instance of its own (tests/demo.spec.ts)
+        run: |
+          docker run -d --name demo --network host -e PUBLIC_URL=http://localhost:8001 -e DEMO_MODE=on app:ci \
+            sh -c "alembic upgrade head && exec uvicorn app.web:application --host 0.0.0.0 --port 8001"
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8001/api/health && break
+            sleep 1
+          done
       - uses: actions/setup-node@v7
         with:
           node-version: "26"
@@ -119,6 +128,7 @@ jobs:
         working-directory: e2e
         env:
           E2E_BASE_URL: http://localhost:8000
+          E2E_DEMO_URL: http://localhost:8001
           E2E_MAIL_DIR: /tmp/mail
           E2E_PUSH_DIR: /tmp/push
           E2E_OIDC: "1"

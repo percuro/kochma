@@ -12,6 +12,7 @@ import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
+import { DemoBanner } from './DemoBanner';
 import { OutboxSync } from './OutboxSync';
 import { clearCache } from '../lib/offline-cache';
 import { unsubscribeLocally } from '../lib/push';
@@ -114,6 +115,7 @@ function SignedIn({ me }: { me: Me }) {
       </header>}
       <UpdateBanner />
       <OfflineBanner />
+      {!immersive && <DemoBanner />}
       <OutboxSync />
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />

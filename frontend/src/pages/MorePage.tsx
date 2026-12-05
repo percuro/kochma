@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRightIcon } from '../components/Icons';
 import { Logout } from '../components/Logout';
 import { useGroup, useGroupId } from '../hooks/useGroupData';
+import { useDemo } from '../hooks/useMeta';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
 
@@ -18,6 +19,8 @@ export function MorePage() {
   const group = useGroup();
   const me = useSession();
   const others = me.groups.filter((item) => item.id !== gid);
+  // A demo takes no photos, and another app's export would be shared with every visitor
+  const demo = useDemo();
   return (
     <>
       <h1>{m.title}</h1>
@@ -29,7 +32,7 @@ export function MorePage() {
         <Entry to="../shopping/aisles" title={m.aislesTitle} meta={m.aisles} />
         <Entry to="../pantry/places" title={m.placesTitle} meta={m.places} />
         <Entry to="../pantry/inventory" title={m.inventoryTitle} meta={m.inventory} />
-        <Entry to="../recipes/import" title={m.importTitle} meta={m.import} />
+        {!demo && <Entry to="../recipes/import" title={m.importTitle} meta={m.import} />}
         <Entry to="../household" title={m.householdTitle} meta={m.householdMeta} />
       </ul>
       <h2>{m.account}</h2>

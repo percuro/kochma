@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_user
 from app.api.dependencies.clock import Clock, get_clock, get_group_today
+from app.api.dependencies.demo import NOT_IN_DEMO
 from app.api.dependencies.group import require_member
 from app.config import APP_SLUG
 from app.db.database import get_db
@@ -23,7 +24,7 @@ from app.services.mail import check_account_quota, require_mail
 router = APIRouter()
 
 
-@router.post("", response_model=GroupRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=GroupRead, status_code=status.HTTP_201_CREATED, dependencies=NOT_IN_DEMO)
 def create_group(
     data: GroupCreate, user=Depends(require_user), db: Session = Depends(get_db), clock: Clock = Depends(get_clock)
 ):
@@ -49,14 +50,14 @@ async def export_file(request: Request) -> bytes:
     return b"".join(chunks)
 
 
-@router.post("/import/preview", response_model=ImportPreview)
+@router.post("/import/preview", response_model=ImportPreview, dependencies=NOT_IN_DEMO)
 def preview_import(user=Depends(require_user), raw: bytes = Depends(export_file)):
     """What a household export holds (body: the file as exported). Nothing is saved."""
     # The account is checked first: a stranger does not get to upload 20 MB
     return household_import.preview(household_import.parse(raw))
 
 
-@router.post("/import", response_model=ImportDone, status_code=status.HTTP_201_CREATED)
+@router.post("/import", response_model=ImportDone, status_code=status.HTTP_201_CREATED, dependencies=NOT_IN_DEMO)
 def import_household(user=Depends(require_user), raw: bytes = Depends(export_file), db: Session = Depends(get_db)):
     """A new household from an export file, with the person as its admin. Photos follow one by one
     (``recipes`` maps the file's recipe IDs to the new ones)."""
@@ -74,7 +75,7 @@ def update_group(data: GroupUpdate, ctx: GroupContext = Depends(require_member),
     return group_service.group_read(ctx, clock.today(ctx.group.timezone))
 
 
-@router.patch("/{group_id}/members/{user_id}", response_model=GroupRead)
+@router.patch("/{group_id}/members/{user_id}", response_model=GroupRead, dependencies=NOT_IN_DEMO)
 def update_member(
     user_id: int,
     data: MemberUpdate,
@@ -85,13 +86,18 @@ def update_member(
     return group_service.group_read(ctx, today)
 
 
-@router.delete("/{group_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{group_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=NOT_IN_DEMO)
 def delete_group(data: GroupDelete, ctx: GroupContext = Depends(require_member)):
     """Deletes the household with everything in it (household admins only)."""
     group_service.delete_group(ctx, data.name)
 
 
-@router.post("/{group_id}/invites", response_model=GroupInviteCreated, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{group_id}/invites",
+    response_model=GroupInviteCreated,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=NOT_IN_DEMO,
+)
 def create_invite(
     request: Request,
     background: BackgroundTasks,

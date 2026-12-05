@@ -16,12 +16,16 @@ export function LoginPage({ title = APP_NAME, notice }: { title?: string; notice
   const t = useT();
   const meta = useMeta();
   const queryClient = useQueryClient();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  // null: not typed yet; a demo shows its shared account until then
+  const [typedUsername, setUsername] = useState<string | null>(null);
+  const [typedPassword, setPassword] = useState<string | null>(null);
   // Coming back from the provider with an error (/login#error=oidc_no_account)
   const callback = useCallbackParams();
   const callbackError = callbackErrorText(callback.error);
   const passwords = meta.data?.password_login !== false;
+  const demo = meta.data?.demo ?? null;
+  const username = typedUsername ?? demo?.username ?? '';
+  const password = typedPassword ?? demo?.password ?? '';
   const oidc = !!meta.data?.oidc;
   const login = useMutation({
     mutationFn: () =>
@@ -39,6 +43,7 @@ export function LoginPage({ title = APP_NAME, notice }: { title?: string; notice
       <form className="card login" onSubmit={submit}>
         <h1>{title}</h1>
         {notice && <p className="notice m-0">{notice}</p>}
+        {demo && <p className="notice info m-0">{t.demo.login(demo.username, demo.password)}</p>}
         {callbackError && <p className="error" role="alert">{callbackError}</p>}
         {passwords && <>
         <label className="field">

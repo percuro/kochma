@@ -4,7 +4,7 @@
 
 A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a shopping list and a pantry that know about each other. Plan the week from your recipes, get a shopping list that leaves out what is already there, tick things off in the shop without a connection, and let cooking take from the pantry what the recipe used.
 
-> Status: **beta.** Recipes, the meal plan, the shopping list, the pantry, reminders and barcodes work, and updates are tested from the first release; see the roadmap for what follows.
+> Status: **1.0, stable.** What other apps use (the day at a glance and the shopping list with a key), the settings, the export of a household and the data volume stay compatible until 2.0; see [Stability](docs/api.md#stability).
 
 ## What is there
 
@@ -26,12 +26,13 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - **Your data stays yours:** see and log out your devices, download what is stored about your account, or delete it.
 - **Instance administration:** accounts, roles, invitation and password-reset links and a security log of logins and account changes, without seeing what a household keeps.
 - **German and English**, light and dark, installable on iPhone, Android and desktop.
+- **A demo mode** for trying it without an account: one shared login, two sample households, reset every hour. See [A public demo](docs/configuration.md#a-public-demo).
 - **Small footprint:** one container, one SQLite file, no external services (Open Food Facts for unknown barcodes, the Anthropic API and the feeds of recipe sites are optional).
 
 ## Roadmap
 
-- **0.9** adding a recipe in one step (paste a link or a text, take a photo), everything else of a household in one place
-- **1.0** stable API and export formats, a demo instance, checks with screen readers
+- **1.0** (this release): a stable API and export format, a demo mode, checks with a screen reader
+- **Later:** ideas and wishes are collected in the issues; nothing is promised yet
 
 ## Documentation
 

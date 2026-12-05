@@ -3,12 +3,25 @@
 import json
 import unittest
 import unittest.mock
+from pathlib import Path
 
 from tests.kitchen_support import SHAKSHUKA, photo
 from tests.support import GroupSetupMixin
 
 # What differs between an export and the export of its import, by design
 VOLATILE = {"exported_at", "app_version"}
+# A complete export of 1.0 (written once from the household of HouseholdImportTest.setUp). Every
+# 1.x must import it: never change or rewrite this file after 1.0.0 is published.
+EXPORT_1_0 = Path(__file__).parent / "fixtures" / "household-export-1.0.json"
+
+
+def only_known(value, like):
+    """``value`` with only the keys ``like`` has: an export of a later 1.x may carry new fields."""
+    if isinstance(value, dict) and isinstance(like, dict):
+        return {key: only_known(item, like[key]) for key, item in value.items() if key in like}
+    if isinstance(value, list) and isinstance(like, list) and like:
+        return [only_known(item, like[0]) for item in value]
+    return value
 
 
 def comparable(export: dict) -> dict:
@@ -219,6 +232,14 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
             i for i in self.sam.get(f"/v1/groups/{gid}/shopping").json()["items"] if i["product"]["name"] == "Zucker"
         )
         self.assertEqual(sugar["unit"]["name"], "g")
+
+    def test_the_file_of_1_0_stays_importable(self):
+        raw = EXPORT_1_0.read_bytes()
+        answer = self.sam.post("/v1/groups/import", content=raw)
+        self.assertEqual(answer.status_code, 201, answer.text)
+        again = self.sam.get(f"/v1/groups/{answer.json()['group_id']}/export.json").json()
+        before = comparable(json.loads(raw))
+        self.assertEqual(comparable(only_known(again, json.loads(raw))), before)
 
     def test_broken_files_are_refused_and_nothing_is_created(self):
         before = len(self.sam.get("/v1/auth/me").json()["groups"])

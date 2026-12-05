@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_user
 from app.api.dependencies.clock import get_today
+from app.api.dependencies.demo import forbid_in_demo
 from app.config import get_default_timezone_name, get_operator_links, get_registration_mode, mail_enabled
 from app.db.database import get_db
 from app.errors import AppError
@@ -158,6 +159,8 @@ def update_me(
     today: date = Depends(get_today),
 ):
     if data.display_name is not None:
+        # The demo's one account is shared: its name stays, the language is each visitor's
+        forbid_in_demo()
         user.display_name = data.display_name.strip()
     if "locale" in data.model_fields_set:
         user.locale = data.locale

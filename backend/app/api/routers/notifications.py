@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_user
 from app.api.dependencies.clock import Clock, get_clock
+from app.api.dependencies.demo import NOT_IN_DEMO
 from app.config import PushSettings, get_push_settings
 from app.db.database import get_db
 from app.errors import AppError
@@ -61,7 +62,7 @@ def update_notifications(
     return _read(db, user, request.state.session_id)
 
 
-@router.post("/push-subscription", response_model=NotificationsRead)
+@router.post("/push-subscription", response_model=NotificationsRead, dependencies=NOT_IN_DEMO)
 def subscribe(
     data: PushSubscriptionWrite, request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)
 ):
@@ -96,7 +97,7 @@ def unsubscribe(data: PushSubscriptionDelete, user: User = Depends(require_user)
     db.commit()
 
 
-@router.post("/push-test", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/push-test", status_code=status.HTTP_202_ACCEPTED, dependencies=NOT_IN_DEMO)
 def send_test(
     request: Request,
     background: BackgroundTasks,

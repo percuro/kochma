@@ -420,6 +420,7 @@ export const en: Messages = {
       group_link: 'household link',
       provider: 'first login at the provider',
       cli: 'command line',
+      demo: 'demo',
     } as Record<string, string>,
     limiters: {
       login: 'login',
@@ -477,6 +478,7 @@ export const en: Messages = {
     setup_done: () => 'Setup has already been completed.',
     setup_token_invalid: () => 'The setup token is wrong.',
     admin_only: () => 'Only for admins of the household.',
+    demo_not_allowed: () => 'Not available in the demo.',
     not_a_member: () => 'The person is not a member of the household.',
     group_not_found: () => 'Household not found.',
     token_limit_reached: (p: Params) => `At most ${s(p.max)} keys per account. Revoke one you no longer need.`,
@@ -610,6 +612,10 @@ export const en: Messages = {
   },
   offline: {
     banner: 'Offline – you see what this device loaded last.',
+  },
+  demo: {
+    banner: 'Demo – everyone shares this account, and it starts afresh every full hour.',
+    login: (username: string, password: string) => `To try it out: username ${username}, password ${password}.`,
   },
   scan: {
     open: 'Scan',

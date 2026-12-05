@@ -72,6 +72,8 @@ TEST_ENV = {
     "AI_MODEL": "",
     "AI_EFFORT": "",
     "AI_IMPORTS_PER_DAY": "",
+    # A normal instance unless a test is about the demo (tests/test_demo.py)
+    "DEMO_MODE": "",
 }
 HEADERS = {"X-App-CSRF": "1", "Origin": TEST_ORIGIN}
 

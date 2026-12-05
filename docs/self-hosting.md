@@ -97,7 +97,7 @@ docker compose up -d
 docker compose logs --tail=50 app
 ```
 
-Database migrations run automatically when the container starts. The image tag `:0` follows all 0.x releases; pin a specific version (e.g. `:0.1.0`) if you prefer to update deliberately. Read the [changelog](../CHANGELOG.md) before updating. Every release is tested as an update from the first release (0.1) and from the one before it, with data: nothing is lost and everything still works (see [Development](development.md#upgrade-test)).
+Database migrations run automatically when the container starts. The image tag `:1` follows all 1.x releases, which keep what [Stability](api.md#stability) promises; pin a specific version (e.g. `:1.0.0`) if you prefer to update deliberately. The step to a 2.x is always yours. Read the [changelog](../CHANGELOG.md) before updating. Every release is tested as an update from the first release (0.1) and from the one before it, with data: nothing is lost and everything still works (see [Development](development.md#upgrade-test)).
 
 Going back to an older release is only possible by restoring a backup.
 
@@ -106,10 +106,10 @@ Going back to an older release is only possible by restoring a backup.
 Release images are signed with [cosign](https://docs.sigstore.dev/) by the release workflow (keyless, no key to manage) and carry a build provenance attestation:
 
 ```bash
-cosign verify ghcr.io/percuro/kochma:0.1.0 \
+cosign verify ghcr.io/percuro/kochma:1.0.0 \
   --certificate-identity-regexp '^https://github.com/percuro/kochma/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-gh attestation verify oci://ghcr.io/percuro/kochma:0.1.0 --repo percuro/kochma
+gh attestation verify oci://ghcr.io/percuro/kochma:1.0.0 --repo percuro/kochma
 ```
 
 This needs cosign 3 or newer: the signatures are stored in the newer Sigstore bundle format, and cosign 2 answers "no signatures found".
