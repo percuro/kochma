@@ -8,7 +8,7 @@ kochma aims at [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA: usable with a
 - **Changing pages:** after a change of page the focus moves to the start of the content, as after a page load, and screen readers announce the new page's heading. The window title names the page ("Rezepte · kochma").
 - **State in words:** whether the pantry covers an ingredient, a member who left or a failed login are said in text, not only shown by colour or an icon. Messages and errors are live regions.
 - **Dialogs and sheets** (confirmations, planning, scanning, an entry of the plan) are native modal dialogs: the focus stays inside, Escape closes them, and the focus returns to the button that opened them.
-- **Cooking mode:** the arrow keys move between the steps (not while typing in a field); the new step is announced and takes the focus.
+- **Cooking mode:** the arrow keys move between the steps (not while typing in a field); the new step is announced and takes the focus. The view has the whole screen; "Stop cooking" in its head is the way out, and the browser's Back works as everywhere.
 - **Ratings** are five radio buttons ("3 of 5 stars"): the arrow keys move between them like any group of radio buttons.
 - **Dragging is never the only way:** an entry of the plan can be dragged to another day with a mouse; the same is done in its sheet by keyboard, touch or screen reader. Where an entry is dropped is marked by a frame and the word "Here", not by colour alone, and the move is announced.
 - **The barcode camera** is never the only way either: the number under the barcode can always be typed.

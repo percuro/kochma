@@ -33,8 +33,15 @@ test('plan a recipe for today and a note for tomorrow, then move the note', asyn
 
   await page.getByRole('region', { name: /^Heute/ }).getByRole('button', { name: 'Einplanen' }).click();
   const sheet = page.getByRole('dialog', { name: 'Einplanen' });
-  // The title has the focus, not the day: a phone would open its date picker over the sheet
-  await expect(sheet.getByRole('heading', { name: 'Einplanen' })).toBeFocused();
+  // The days at hand are chips to tap; a date field (and a phone's picker over the sheet) only on request
+  const days = sheet.getByRole('group', { name: 'Tag' });
+  await expect(days.getByRole('button', { name: 'Heute' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet.getByLabel('Datum')).toHaveCount(0);
+  await days.getByRole('button', { name: 'Anderer Tag' }).click();
+  await expect(sheet.getByLabel('Datum')).toHaveValue(today);
+  await days.getByRole('button', { name: 'Heute' }).click();
+  // What confirms stays in view above the list of recipes
+  await expect(sheet.getByRole('button', { name: 'Einplanen' })).toBeInViewport();
   await sheet.getByRole('radio', { name: /Palatschinken/ }).check();
   await sheet.getByRole('button', { name: 'Eine Portion mehr' }).click();
   await sheet.getByRole('button', { name: 'Einplanen' }).click();
@@ -45,7 +52,7 @@ test('plan a recipe for today and a note for tomorrow, then move the note', asyn
   await expect(card.getByRole('link', { name: 'Kochen' })).toHaveAttribute('href', /cook\?servings=5&plan=\d+$/);
 
   await page.getByRole('button', { name: /planen$/ }).first().click();
-  await sheet.getByLabel('Tag', { exact: true }).fill(addDays(today, 1));
+  await sheet.getByRole('group', { name: 'Tag' }).getByRole('button', { name: 'Morgen' }).click();
   await sheet.getByRole('button', { name: 'Frei' }).click();
   await sheet.getByLabel('Eintrag').fill('Auswärts');
   await sheet.getByRole('button', { name: 'Einplanen' }).click();
@@ -128,7 +135,7 @@ test('cooking from the plan marks it eaten and keeps the leftovers to plan', asy
 
   await page.getByRole('button', { name: /planen$/ }).nth(1).click();
   const sheet = page.getByRole('dialog', { name: 'Einplanen' });
-  await sheet.getByLabel('Tag', { exact: true }).fill(addDays(today, 1));
+  await sheet.getByRole('group', { name: 'Tag' }).getByRole('button', { name: 'Morgen' }).click();
   await sheet.getByRole('button', { name: 'Reste' }).click();
   await sheet.getByRole('radio', { name: /Reste: Palatschinken/ }).check();
   await expect(sheet).toContainText('noch 2 Portionen');
@@ -246,7 +253,8 @@ test('breakfast, a snack from the pantry, lunch and dinner', async ({ page, requ
   await page.goto(`/g/${group.id}/plan`);
   await page.getByRole('region', { name: /^Heute/ }).getByRole('button', { name: 'Einplanen' }).click();
   const sheet = page.getByRole('dialog', { name: 'Einplanen' });
-  await expect(sheet.getByLabel('Mahlzeit')).toHaveValue(String(slots[0].id));
+  const meal = sheet.getByRole('group', { name: 'Mahlzeit' }).getByRole('button', { pressed: true });
+  await expect(meal).toHaveText(slots[0].name);
   const choices = sheet.getByRole('list', { name: 'Rezept' }).getByRole('listitem');
   await expect(choices).toHaveText([/Porridge.*passt zu „Frühstück“/, /Palatschinken/]);
   await sheet.getByRole('radio', { name: /Porridge/ }).check();
@@ -257,8 +265,8 @@ test('breakfast, a snack from the pantry, lunch and dinner', async ({ page, requ
   // The day's "+" opens the next meal without anything: the morning snack, from the pantry
   const weekday = new Intl.DateTimeFormat('de-AT', { weekday: 'long', timeZone: 'UTC' }).format(Date.parse(`${today}T00:00:00Z`));
   await page.getByRole('button', { name: new RegExp(`^${weekday}, .* planen$`) }).click();
-  await expect(sheet.getByLabel('Mahlzeit')).toHaveValue(String(slots[1].id));
-  await expect(sheet.getByRole('button', { name: 'Aus dem Vorrat' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(meal).toHaveText(slots[1].name);
+  await expect(sheet.getByRole('button', { name: 'Vorrat', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const apple = sheet.getByRole('radio', { name: /Apfel/ });
   await expect(apple).toHaveAccessibleName('Apfel im Vorrat: 3 Stück');
   await apple.check();

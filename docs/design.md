@@ -55,3 +55,11 @@ The form shows what a recipe needs (title, ingredients, portions, steps) and fol
 ## Four places and "More"
 
 The plan, the recipes, the shopping list and the pantry are what a household opens every day; they are the first four tabs. Everything else (who eats with it, meals, products and units, aisles, storage places, members, data, the profile) used to sit behind the profile icon or in a corner of one of the four pages, which meant knowing where it was. Now it is one list behind a fifth tab, one tap each, and the four pages keep only what one does there: shopping for the plan, putting away, stocktaking.
+
+## Cooking has the whole screen
+
+While cooking nobody changes to the shopping list, and a wet thumb that hits the navigation loses the step. The cooking view therefore hides the app's bars and brings its own: the name of the recipe and "Stop" on top, Back and Next at the bottom edge, where the navigation was. It is the only view that does so; everywhere else the five places stay in reach.
+
+## Choosing without pickers
+
+A date field on a phone opens a picker over the sheet it sits in, and a select opens a wheel: two taps and a change of context for "tomorrow, dinner". Where the choices are few and known, they are shown as chips in one row that scrolls sideways: the next seven days, the household's meals. The date field is still there, behind "Other day". What confirms a sheet sticks to its foot, so a long list in the sheet does not push it out of sight.

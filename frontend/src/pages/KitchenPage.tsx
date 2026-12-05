@@ -72,7 +72,7 @@ function Products({ products, aisles, groups }: { products: Product[]; aisles: A
             <SearchIcon />
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={s.searchProducts} aria-label={s.searchProducts} />
           </label>
-          <div className="chips" role="group" aria-label={t.recipes.filter}>
+          <div className="chips scroll" role="group" aria-label={t.recipes.filter}>
             {([['noAisle', k.noAisleFilter], ['unused', k.unusedFilter]] as const).map(([value, label]) => (
               <button key={value} type="button" className="chip" aria-pressed={filter === value}
                 onClick={() => setFilter(filter === value ? 'all' : value)}>{label}</button>

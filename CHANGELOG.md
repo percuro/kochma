@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0-rc.2 (2026-12-05)
+
+The recipe page, cooking and planning, tidied.
+
+- **Cooking takes the whole screen:** the app's bars are away, a slim head names the recipe and offers "Stop", and Back and Next stay at the bottom of the screen, in reach of a thumb, however long the step is. The ingredients sit right under the step.
+- **Planning:** the days at hand are chips to tap ("Today", "Tomorrow", "Mon 7."), another date is behind "Other day"; the meal is a row of chips instead of a list to open; what is planned (recipe, pantry, leftovers, other) is one switch. "Plan" stays in view at the foot of the sheet instead of under the list of recipes.
+- **The recipe page** has two actions on top, Cook and Plan. "To the shopping list" is where the ingredients are. A long list of tags shows the first four and "+n".
+- Rows of choices no longer break into a second line; they scroll sideways (tabs of "Products and units" and the administration, the filters of the product list).
+- The product list fits a product, its aisle and the pencil into one line on a phone.
+
 ## 0.9.0-rc.1 (2026-12-05)
 
 Shorter ways: a recipe is added in one step, and everything else of a household is behind one tab.

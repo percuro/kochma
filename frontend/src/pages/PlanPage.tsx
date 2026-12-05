@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon, PotIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
+import { DayPick, MealPick } from '../components/DayMealPick';
 import { Sheet } from '../components/Sheet';
 import { TasteMark, TasteNotice } from '../components/Tastes';
 import { useFormat } from '../hooks/useFormat';
@@ -488,20 +489,9 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
   return (
     <Sheet title={p.addTitle} onClose={onClose}>
       <form className="form" onSubmit={(event) => void submit(event)}>
-        <div className="add-row">
-          <label className="grow">{p.day}
-            <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} required />
-          </label>
-          {week.slots.length > 0 && (
-            <label className="grow">{p.meal}
-              <select value={slot} onChange={(e) => setSlot(e.target.value)}>
-                {week.slots.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                <option value="">{p.noMeal}</option>
-              </select>
-            </label>
-          )}
-        </div>
-        <div className="chips" role="group" aria-label={p.what}>
+        <DayPick day={day} onDay={setDay} days={weekDays(week.start > week.today ? week.start : week.today)} today={week.today} />
+        <MealPick slots={week.slots} slot={slot} onSlot={setSlot} />
+        <div className="chips segmented" role="group" aria-label={p.what}>
           {kinds.map(([value, label]) => (
             <button key={value} type="button" className="chip" aria-pressed={kind === value} onClick={() => { setKind(value); setServings(null); }}>{label}</button>
           ))}
@@ -579,7 +569,7 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
         )}
         {kind === 'recipe' && allergy && <TasteNotice tastes={chosen?.tastes} />}
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="button-row">
+        <div className="button-row sheet-actions">
           <button type="submit" className="button primary" disabled={!ready || busy}>{kind === 'recipe' && allergy ? p.planAnyway : p.addTitle}</button>
           <button type="button" className="button" onClick={onClose}>{t.common.cancel}</button>
         </div>

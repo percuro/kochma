@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigationType, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useMatch, useNavigationType, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../lib/types';
 import { ME_KEY, useMe } from '../hooks/useMe';
@@ -85,12 +85,14 @@ function SignedIn({ me }: { me: Me }) {
   const { groupId } = useParams();
   const gid = groupId ? Number(groupId) : null;
   const inGroup = gid !== null && isValidGroupId(gid);
+  // Cooking takes the whole screen: hands are wet, and nothing else is wanted. The view has its own way out
+  const immersive = useMatch('/g/:groupId/recipes/:recipeId/cook') !== null;
   usePageChange();
 
   return (
     <SessionContext.Provider value={me}>
       <a className="skip-link" href="#content">{t.nav.skip}</a>
-      <header className="topbar">
+      {!immersive && <header className="topbar">
         <NavLink to="/" className="brand"><BrandMark />{APP_NAME}</NavLink>
         {inGroup && (
           <nav className="appnav" aria-label={t.nav.areas}>
@@ -109,13 +111,13 @@ function SignedIn({ me }: { me: Me }) {
             <UserIcon />
           </NavLink>
         )}
-      </header>
+      </header>}
       <UpdateBanner />
       <OfflineBanner />
       <OutboxSync />
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />
-      <main id="content" className="content" tabIndex={-1}>
+      <main id="content" className={immersive ? 'content immersive' : 'content'} tabIndex={-1}>
         <Outlet />
       </main>
     </SessionContext.Provider>

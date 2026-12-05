@@ -134,6 +134,11 @@ function Cooking({ recipe }: { recipe: Recipe }) {
   const [index, setIndex] = useState(0);
   const [used, setUsed] = useState<Set<number>>(() => new Set());
   const [confirming, setConfirming] = useState(false);
+  // What finishing asks appears under the buttons: brought into view
+  const finishing = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (confirming) finishing.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [confirming]);
   const [stars, setStars] = useState<number | null>(null);
   const book = useBook();
   const { timers, now, start, remove } = useTimers();
@@ -193,8 +198,11 @@ function Cooking({ recipe }: { recipe: Recipe }) {
 
   return (
     <div className="cook">
-      <p className="m-0"><Link className="back" to=".." relative="path"><ChevronLeftIcon />{c.leave}</Link></p>
-      <h1 className="m-0">{recipe.title}</h1>
+      {/* The app's bars are away while cooking (AppLayout): this is the way out */}
+      <header className="cook-head">
+        <h1 className="m-0">{recipe.title}</h1>
+        <Link className="button small" to=".." relative="path" aria-label={c.leave}>{c.leaveShort}</Link>
+      </header>
 
       {timers.length > 0 && (
         <ul className="timers" aria-label={c.timers}>
@@ -225,33 +233,6 @@ function Cooking({ recipe }: { recipe: Recipe }) {
         </section>
       ) : <p className="subtle">{t.recipes.noSteps}</p>}
 
-      <div className="pager">
-        <button type="button" className="button" onClick={() => go(index - 1)} disabled={index === 0}>
-          <ChevronLeftIcon />{c.previous}
-        </button>
-        {last ? (
-          <button type="button" className="button primary" onClick={() => setConfirming(true)} aria-expanded={confirming}>{c.done}</button>
-        ) : (
-          <button type="button" className="button primary" onClick={() => go(index + 1)}>{c.next}<ChevronRightIcon /></button>
-        )}
-      </div>
-
-      {confirming && (kept.length ? (
-        <FromPantry recipe={recipe} servings={servings} locale={locale} onFinish={finish}>
-          <Leftovers value={leftovers} onChange={setLeftovers} freeze={freeze} onFreeze={setFreeze} />
-          <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
-        </FromPantry>
-      ) : (
-        <section className="card" aria-labelledby="finish">
-          <h2 id="finish" className="mt-0">{c.done}</h2>
-          <Leftovers value={leftovers} onChange={setLeftovers} freeze={freeze} onFreeze={setFreeze} />
-          <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
-          <div className="button-row">
-            <button type="button" className="button primary" onClick={() => finish([])}>{c.finish}</button>
-          </div>
-        </section>
-      ))}
-
       {recipe.ingredients.length > 0 && (
         <details className="card" open={steps.length === 0}>
           <summary><h2 className="inline">{c.ingredients(servings)}</h2></summary>
@@ -275,6 +256,38 @@ function Cooking({ recipe }: { recipe: Recipe }) {
             </div>
           ))}
         </details>
+      )}
+
+      {/* In reach of a thumb at the bottom of the screen, whatever the length of the step */}
+      <div className={confirming ? 'pager' : 'pager stuck'}>
+        <button type="button" className="button" onClick={() => go(index - 1)} disabled={index === 0}>
+          <ChevronLeftIcon />{c.previous}
+        </button>
+        {last ? (
+          <button type="button" className="button primary" onClick={() => setConfirming(true)} aria-expanded={confirming}>{c.done}</button>
+        ) : (
+          <button type="button" className="button primary" onClick={() => go(index + 1)}>{c.next}<ChevronRightIcon /></button>
+        )}
+      </div>
+
+      {confirming && (
+        <div ref={finishing} className="finishing">
+          {kept.length ? (
+        <FromPantry recipe={recipe} servings={servings} locale={locale} onFinish={finish}>
+          <Leftovers value={leftovers} onChange={setLeftovers} freeze={freeze} onFreeze={setFreeze} />
+          <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
+        </FromPantry>
+      ) : (
+        <section className="card" aria-labelledby="finish">
+          <h2 id="finish" className="mt-0">{c.done}</h2>
+          <Leftovers value={leftovers} onChange={setLeftovers} freeze={freeze} onFreeze={setFreeze} />
+          <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
+          <div className="button-row">
+            <button type="button" className="button primary" onClick={() => finish([])}>{c.finish}</button>
+          </div>
+        </section>
+      )}
+        </div>
       )}
     </div>
   );
