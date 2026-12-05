@@ -1,8 +1,9 @@
 import { TasteMark } from '../components/Tastes';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ClockIcon, PlusIcon, PotIcon, SearchIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
+import { Loading } from '../components/Status';
 import { RatingBadge } from '../components/StarRating';
 import { useFormat } from '../hooks/useFormat';
 import { intlLocale } from '../lib/format';
@@ -19,6 +20,9 @@ const QUICK_MINUTES = 30;
 const LIKED_STARS = 4;
 const LONG_AGO_DAYS = 30;
 const TAG_CHIPS = 8;
+
+// The links to other sites are their own chunk: most visits never open them
+const WebLinks = lazy(() => import('./OtherSites').then((module) => ({ default: module.WebLinks })));
 
 const fold = (text: string) => text.toLocaleLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
 
@@ -45,7 +49,11 @@ export function RecipesPage() {
   const all = recipes.data;
   const tags = useMemo(() => commonTags(all ?? []), [all]);
   const today = group.data?.today;
-  const catalog = useMeta().data?.catalog !== false;
+  // The second view: new recipes of other sites, where the operator named some
+  const web = useMeta().data?.web_sources === true;
+  const [params, setParams] = useSearchParams();
+  const view = web && params.get('tab') === 'web' ? 'web' : 'own';
+  const show = (next: 'own' | 'web') => setParams(next === 'web' ? { tab: 'web' } : {}, { replace: true });
 
   // Recipe id -> what the pantry covers; in the order "what can I cook?" ranks them
   const covers = useMemo(() => new Map((suggestions.data ?? []).map((item, rank) => [item.recipe.id, { ...item.cover, rank }])), [suggestions.data]);
@@ -85,14 +93,18 @@ export function RecipesPage() {
         <Link className="button primary" to="new"><PlusIcon />{r.add}</Link>
       </div>
       <div className="button-row">
-        {catalog && <Link className="button small" to="discover"><SearchIcon />{r.discover}</Link>}
         <Link className="button small" to="import">{r.import}</Link>
       </div>
-      {state ?? (all!.length === 0 ? (
+      {web && (
+        <div className="chips segmented" role="group" aria-label={r.views}>
+          <button type="button" className="chip" aria-pressed={view === 'own'} onClick={() => show('own')}>{r.ours}</button>
+          <button type="button" className="chip" aria-pressed={view === 'web'} onClick={() => show('web')}>{r.otherSites}</button>
+        </div>
+      )}
+      {view === 'web' ? <Suspense fallback={<Loading />}><WebLinks /></Suspense> : state ?? (all!.length === 0 ? (
         <div className="card soon">
           <PotIcon />
           <p className="m-0">{r.none}</p>
-          {catalog && <p className="m-0"><Link to="discover">{r.discover}</Link></p>}
         </div>
       ) : (
         <>

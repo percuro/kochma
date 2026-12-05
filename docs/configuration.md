@@ -43,12 +43,9 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `MAX_PHOTO_KB` | `12288` (12 MB) | Largest photo accepted. The app shrinks photos before sending, so this only matters for uploads through the API. |
 | `URL_IMPORT` | on | Recipes can be read from a web address; `off` turns that off. See [Import from a web address](#import-from-a-web-address). |
 | `IMPORT_ALLOWED_HOSTS` | – | Hosts the import may fetch although they are in a private network, comma-separated. |
-| `WEB_SOURCES` | – | Sites whose newest recipes Discover lists as links, comma-separated. See [Recipes on other sites](#recipes-on-other-sites). |
+| `WEB_SOURCES` | – | Sites whose newest recipes the recipes page lists as links, comma-separated. See [Recipes on other sites](#recipes-on-other-sites). |
 | `BARCODE_LOOKUP` | on | An unknown barcode is looked up at Open Food Facts; `off` turns that off. See [Barcodes](#barcodes). |
 | `BARCODE_LOOKUP_URL` | `https://world.openfoodfacts.org` | Where barcodes are looked up: Open Food Facts or a mirror with the same API. |
-| `CATALOG` | on | The recipe catalogue that ships with the app (Wikibooks and the own collection): suggestions and search; `off` hides it. See [Discovering recipes](discover.md). |
-| `CATALOG_IMAGES` | on | Pictures of catalogue recipes, fetched from Wikimedia Commons by the server and kept; `off` shows the catalogue without pictures and the instance never contacts Wikimedia. |
-| `CATALOG_DRAFTS` | off | Own recipes not yet reviewed are shown too. For the instance that reviews them. |
 | `ANTHROPIC_API_KEY` | – (off) | Your key for the Anthropic API. With it, recipes can be read from photos and pasted texts; without it that part of the app is hidden and nothing leaves the instance. `ANTHROPIC_API_KEY_FILE` reads it from a file (e.g. a Docker secret). See [Recipes from photos and texts](#recipes-from-photos-and-texts). |
 | `AI_MODEL` | `claude-sonnet-5-5` | The model that reads. `claude-haiku-5-5` costs about a tenth per recipe and misread old handwriting in our test without saying so; `claude-opus-5-5` costs about two and a half times as much and read no better. See [Cost](#recipes-from-photos-and-texts). |
 | `AI_EFFORT` | `medium` | How much the model thinks before it answers: `low`, `medium`, `high`, `xhigh` or `max`. More costs more and takes longer. |
@@ -131,7 +128,7 @@ Because the address comes from a person, the server makes sure it cannot be used
 
 ## Recipes on other sites
 
-`WEB_SOURCES` names sites whose newest recipes Discover lists as links ([docs/discover.md](discover.md#other-sites)). Nothing is set by default.
+`WEB_SOURCES` names sites whose newest recipes the recipes page lists as links ([docs/importing.md](importing.md#from-other-sites)). Nothing is set by default.
 
 ```env
 WEB_SOURCES=chefkoch,eatsmarter,essen-und-trinken,zuckerjagdwurst,allrecipes,seriouseats
@@ -139,7 +136,7 @@ WEB_SOURCES=chefkoch,eatsmarter,essen-und-trinken,zuckerjagdwurst,allrecipes,ser
 WEB_SOURCES=chefkoch,Our blog=https://blog.example.org/feed.xml
 ```
 
-The keys are in the table in [docs/discover.md](discover.md#other-sites); `python -m app.cli.web_sources list` lists them too. Some sites block requests from servers in data centres; try each with `python -m app.cli.web_sources fetch <key>` on the server first ([which ones did](discover.md#other-sites)). An entry of your own keeps every address on the feed's host, articles included. An unknown key stops the start with a message.
+The keys are in the table in [docs/importing.md](importing.md#from-other-sites); `python -m app.cli.web_sources list` lists them too. Some sites block requests from servers in data centres; try each with `python -m app.cli.web_sources fetch <key>` on the server first ([which ones did](importing.md#from-other-sites)). An entry of your own keeps every address on the feed's host, articles included. An unknown key stops the start with a message.
 
 **Privacy:** with `WEB_SOURCES` set, the server contacts these sites by itself: a feed every 3 hours, a sitemap once a day, and up to 20 recipe pages of a sitemap a round to read their titles. It sends the same user agent as the import from a web address and nothing about the households; the requests go through the same checks against reaching into the own network (`IMPORT_ALLOWED_HOSTS` applies). Taking a recipe over is an ordinary import, so with `URL_IMPORT=off` there are no links either.
 

@@ -106,7 +106,7 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
     setMeals((current) => (current.includes(kind) ? current.filter((item) => item !== kind) : [...current, kind]));
   const [removed, setRemoved] = useState<number[]>([]);
   const [picked, setPicked] = useState<Picked[]>([]);
-  const [takeImage, setTakeImage] = useState(!!draft?.image_url || !!draft?.catalog_image);
+  const [takeImage, setTakeImage] = useState(!!draft?.image_url);
   // Photos the recipe was read from: a page of a book is rarely the picture of the dish, so none is taken unasked
   const [taken, setTaken] = useState<string[]>([]);
   const [key] = useState(newKey);
@@ -149,7 +149,6 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
         ingredients: linesFromText(fields.ingredients),
         steps: stepsFromText(fields.steps),
         version: recipe?.version ?? null,
-        ...(recipe ? {} : { catalog_id: draft?.catalog_id ?? null }),
       };
       const saved = recipe
         ? await apiFetch<Recipe>(`${base}/${recipe.id}`, { method: 'PUT', body: JSON.stringify(body) })
@@ -171,10 +170,6 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
       if (takeImage && draft?.image_url) {
         const url = draft.image_url;
         await attempt(() => apiFetch<Photo>(`${base}/${saved.id}/photos/from-url`, { method: 'POST', body: JSON.stringify({ url }) }));
-      }
-      if (takeImage && draft?.catalog_image && draft.catalog_id) {
-        const body = JSON.stringify({ catalog_id: draft.catalog_id });
-        await attempt(() => apiFetch<Photo>(`${base}/${saved.id}/photos/from-catalog`, { method: 'POST', body }));
       }
       return { saved, photoError };
     },
@@ -209,7 +204,6 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
       </p>
       <h1>{recipe ? f.editTitle : draft ? f.importedTitle : f.newTitle}</h1>
       {draft && <p className="notice info">{f.importedHint}</p>}
-      {draft?.catalog_id && draft.license && <p className="notice">{f.catalogHint(draft.license)}</p>}
       {draft && draft.warnings.length > 0 && (
         <div className="notice warn-box" role="note">
           <div>
@@ -310,10 +304,10 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
               </ul>
             </fieldset>
           )}
-          {(draft?.image_url || draft?.catalog_image) && (
+          {draft?.image_url && (
             <label className="check">
               <input type="checkbox" checked={takeImage} onChange={(e) => setTakeImage(e.target.checked)} />
-              <span>{draft.catalog_image ? f.takeCatalogImage : f.takeImage}</span>
+              <span>{f.takeImage}</span>
             </label>
           )}
           {room > 0 ? (

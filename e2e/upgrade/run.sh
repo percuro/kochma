@@ -80,11 +80,13 @@ import sys
 
 db = sqlite3.connect("file:/data/app.db?mode=ro", uri=True)
 store = "/data/upgrade-columns.json"
+# Tables an update removes on purpose: 0.8.0-rc.9 drops what was "not for us" in the recipe catalogue
+GONE = {"catalog_dismissals"}
 if sys.argv[1] == "record":
     tables = [
         name
         for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
-        if not name.startswith("sqlite_") and name != "alembic_version"
+        if not name.startswith("sqlite_") and name != "alembic_version" and name not in GONE
     ]
     columns = {table: [row[1] for row in db.execute(f'PRAGMA table_info("{table}")')] for table in tables}
     # The meals of a day may grow with an update (0.8.0-rc.2 adds breakfast and two snacks, and
@@ -168,7 +170,16 @@ if [ "$(status "/v1/groups/$gid/meal-slots")" = 200 ]; then
     \"note\": \"Auswärts\"}" >/dev/null
   api POST "/v1/groups/$gid/recipes/$recipe/cooked" '{"servings": 4, "leftovers": {"servings": 2}}' >/dev/null
 fi
-echo "pantry: $has_pantry, plan: $has_plan"
+# The recipe catalogue of 0.8 (gone since 0.8.0-rc.9): a recipe saved from it, another marked "not for us"
+has_catalog=no
+if [ "$(status "/v1/groups/$gid/discover/suggestions")" = 200 ]; then
+  has_catalog=yes
+  wikibooks=$(api GET "/v1/groups/$gid/discover/suggestions" | json '" ".join([r["id"] for r in data["recipes"] if r["id"].startswith("wb-")][:2])')
+  from_catalog=${wikibooks%% *}
+  taken=$(api POST "/v1/groups/$gid/recipes" "{\"title\": \"Aus dem Katalog\", \"catalog_id\": \"$from_catalog\"}" | json 'data["id"]')
+  api PUT "/v1/groups/$gid/discover/${wikibooks##* }/dismissed" >/dev/null
+fi
+echo "pantry: $has_pantry, plan: $has_plan, catalogue: $has_catalog"
 
 api GET "/v1/groups/$gid/export.json" | json 'json.dumps({k: len(v) for k, v in data.items() if isinstance(v, list)}, sort_keys=True)' \
   > "$WORK/export-before"
@@ -216,10 +227,15 @@ if [ "$has_pantry" = yes ]; then
 fi
 api POST "/v1/groups/$gid/pantry/purchase" '{"text": "6 Eier"}' >/dev/null
 api GET "/v1/groups/$gid/plan" >/dev/null
-# The recipe catalogue (0.8): suggestions for the old household, "not for us" is kept
-first=$(api GET "/v1/groups/$gid/discover/suggestions" | json 'data["recipes"][0]["id"]')
-api PUT "/v1/groups/$gid/discover/$first/dismissed" >/dev/null
-api GET "/v1/groups/$gid/discover/$first" | check 'data["dismissed"]' True
+# The recipe catalogue of 0.8 is gone, and what was "not for us" with it. A recipe saved from it
+# stays, with what its licence asks to be named; the links to other sites answer
+[ "$(status "/v1/groups/$gid/discover/suggestions")" = 404 ]
+api GET "/v1/groups/$gid/web/sources" | check 'isinstance(data, list)' True
+if [ "$has_catalog" = yes ]; then
+  api GET "/v1/groups/$gid/recipes/$taken" \
+    | check '(data["catalog_id"], data["source_license"], data["source_name"], bool(data["source_url"]), bool(data["source_credit"]))' \
+      "('$from_catalog', 'CC BY-SA 4.0', 'Wikibooks', True, True)"
+fi
 
 # The export still has everything (lists only grow by what the new release adds)
 api GET "/v1/groups/$gid/export.json" | json 'json.dumps({k: len(v) for k, v in data.items() if isinstance(v, list)}, sort_keys=True)' \

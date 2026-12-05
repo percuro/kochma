@@ -45,7 +45,7 @@ mkdir -m 777 "$work/mail" "$work/push"
   -e PUSH_DIR=/push -v "$work/push:/push$label" -e IMPORT_ALLOWED_HOSTS=localhost \
   -e ANTHROPIC_API_KEY=test -e ANTHROPIC_BASE_URL=http://localhost:8766 -e BARCODE_LOOKUP_URL=http://localhost:8767 \
   -e WEB_SOURCES=Testseite=http://localhost:8768/feed.xml \
-  -e CATALOG_IMAGES=off app:e2e \
+  app:e2e \
   sh -c "alembic upgrade head && exec uvicorn app.web:application --host 0.0.0.0 --port $port --proxy-headers --forwarded-allow-ips='*'" > /dev/null
 
 for _ in $(seq 1 60); do

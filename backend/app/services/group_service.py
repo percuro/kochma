@@ -15,7 +15,6 @@ from app.models.idempotency import IdempotencyKey
 from app.models.plan import MealSlot, PlanEntry
 from app.models.product import Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.recipe import (
-    CatalogDismissal,
     CookLog,
     Ingredient,
     Recipe,
@@ -175,7 +174,6 @@ def delete_group_data(db: Session, group_id: int) -> None:
     kitchen = (
         # Keys for other apps reach only this household
         ApiToken,
-        CatalogDismissal,
         WebSourceHidden,
         PlanEntry,
         MealSlot,

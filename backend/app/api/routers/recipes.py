@@ -14,7 +14,6 @@ from app.api.dependencies.clock import get_group_today
 from app.api.dependencies.group import require_member
 from app.config import APP_SLUG, get_max_photo_bytes
 from app.errors import AppError
-from app.schemas.discover import FromCatalog
 from app.schemas.kitchen import (
     AiDrafts,
     AiImport,
@@ -233,7 +232,7 @@ def add_photo(
     """Attach a photo (body: the image itself, JPEG, PNG, WebP or AVIF).
 
     ``credit``, ``license``, ``source_url``: whose picture it is, when it is not one's own (moving a
-    household keeps the credits of catalogue pictures this way)."""
+    household keeps the credits of pictures saved from Wikimedia Commons this way)."""
     given = {"credit": credit, "license": license, "source_url": source_url}
     photo, replayed = photo_service.add(ctx, recipe_id, data, key, given if any(given.values()) else None)
     _replayed(replayed, response)
@@ -244,12 +243,6 @@ def add_photo(
 def add_photo_from_url(recipe_id: int, data: PhotoFromUrl, ctx: GroupContext = Depends(require_member)):
     """Take over the photo of the page the recipe was imported from."""
     return photo_service.add_from_url(ctx, recipe_id, data.url)
-
-
-@router.post("/recipes/{recipe_id}/photos/from-catalog", response_model=PhotoRead, status_code=status.HTTP_201_CREATED)
-def add_photo_from_catalog(recipe_id: int, data: FromCatalog, ctx: GroupContext = Depends(require_member)):
-    """Take over the picture of the catalogue recipe it was saved from, with whose picture it is."""
-    return photo_service.add_from_catalog(ctx, recipe_id, data.catalog_id)
 
 
 @router.delete("/recipes/{recipe_id}/photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)

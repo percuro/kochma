@@ -9,7 +9,6 @@ from app.models.plan import MealSlot, PlanEntry
 from app.models.product import Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.push import InstanceKey, PushSubscription, SentNotification
 from app.models.recipe import (
-    CatalogDismissal,
     CookLog,
     Ingredient,
     Recipe,
@@ -30,7 +29,6 @@ __all__ = [
     "ApiToken",
     "Aisle",
     "AuditEntry",
-    "CatalogDismissal",
     "CookLog",
     "Dislike",
     "Eater",

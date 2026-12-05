@@ -1,4 +1,4 @@
-"""Links to recipes on other sites: "new on …" under Discover.
+"""Links to recipes on other sites: "new on …" on the recipes page.
 
 The operator names the sites (WEB_SOURCES); the server reads their feeds or sitemaps now and then
 and keeps the title, the address and a date of each recipe, nothing else: no text, no picture.
@@ -63,7 +63,7 @@ class Source:
     keep: str | None = None
 
 
-# Checked on 2026-12-03 (see docs/discover.md); others can be added by an operator as Name=URL
+# Checked on 2026-12-03 (see docs/importing.md); others can be added by an operator as Name=URL
 REGISTRY: dict[str, Source] = {
     source.key: source
     for source in (

@@ -1,0 +1,1085 @@
+# Food groups by name: a name, a tab, the groups it belongs to (comma-separated; none: nothing after the tab).
+# tests/test_food_groups.py asks for exactly these. A name that was put into a wrong group gets a line here.
+# What a name plainly is not: substitutes
+veganes Hack	
+veganes frisches Hack	
+veganes Hackfleisch	
+feines Sojagranulat oder 500 g veganes frisches Hack	soy
+Sojagranulat	soy
+vegetarisches Hack	
+Veggie-Hack	
+Sonnenblumenhack	
+Erbsenhack	
+Sojahack	soy
+vegane Buletten	
+vegetarische Würstchen	
+vegane Bratwurst	
+veganer Aufschnitt	
+vegetarischer Speck	
+vegetarische Speckwürfel	
+veganes Schnitzel	
+Sojaschnitzel	soy
+Soja-Schnitzel	soy
+Tofuwürstchen	soy
+Seitanbraten	gluten
+vegane Butter	
+vegane Sahne	
+veganer Käse	
+pflanzliche Sahne	
+vegane Mayonnaise	
+veganer Joghurt	
+pflanzlicher Fleischersatz	
+Fleischersatz	
+fleischlose Bolognese	
+veganes Mett	
+vegane Fischstäbchen	
+vegetarian bacon	
+vegan sausages	
+plant-based mince	
+meatless meatballs	
+meat substitute	
+ground beef substitute	
+vegan butter	
+vegan cheese	
+dairy-free cheese	
+non-dairy milk	
+egg replacer	
+Ei-Ersatz	
+vegetarische Brühe oder Hühnerbrühe	meat,poultry
+chicken or vegetable broth	meat,poultry
+vegetable or chicken broth	meat,poultry
+Butter oder Margarine	milk
+Butter/Margarine	milk
+Hackfleisch oder veganes Hack	meat
+# Meat, and what looked like it
+Hackfleisch	meat
+Hack	meat
+frisches Hack	meat
+gemischtes Hack	meat
+Rinderhack	meat,beef
+Rinderhackfleisch	meat,beef
+Schweinehack	meat,pork
+Lammhack	meat,lamb
+Putenhack	meat,poultry
+Hackbraten	meat
+Hackbällchen	meat
+Faschiertes	meat
+faschierte Laibchen	meat
+Gehacktes	meat
+Petersilie gehackt	
+gehackte Petersilie	
+gehackte Tomaten	
+gehacktes Basilikum	
+zerhackte Knoblauchzehe	garlic
+Mandeln, gehackt	nuts
+Kidneybohnen	
+Kidney-Bohnen	
+rote Kidneybohnen	
+kidney beans	
+red kidney beans	
+lamb kidneys	meat,lamb,offal
+Kalbsnieren	meat,beef,offal
+Nierenbohnen	
+minced garlic	garlic
+minced ginger	
+minced onion	onions
+minced parsley	
+minced beef	meat,beef
+minced meat	meat
+beef mince	meat,beef
+mince	meat
+fruit mince	
+mincemeat	
+Fleischtomaten	
+fleischige Tomaten	
+Fruchtfleisch	
+Kürbisfleisch	
+Kokosfleisch	
+Krebsfleisch	crustaceans
+coconut meat	
+crab meat	crustaceans
+walnut meats	nuts
+Fleischbrühe	meat
+Suppenfleisch	meat
+Fleischwurst	meat
+Fleischkäse	meat
+Leberkäse	meat,pork
+Rindfleisch	meat,beef
+Rinderbrühe	meat,beef
+Rindsuppe	meat,beef
+Rindersteak	meat,beef
+Tafelspitz	meat,beef
+Kalbsschnitzel	meat,beef
+Rinde	
+Zimtrinde	
+Zitronenrinde	
+entrindete Semmel	gluten
+Tamarindenpaste	
+Tamarinde	
+lemon rind	
+grated orange rind	
+pork rinds	meat,pork
+freshly ground black pepper	
+grinds black pepper	
+beefsteak tomatoes	
+beef broth	meat,beef
+ground beef	meat,beef
+veal	meat,beef
+oxtail	meat,beef
+Schweinefleisch	meat,pork
+Schwein	meat,pork
+Schweinebraten	meat,pork
+Schweinsbraten	meat,pork
+Schweineschmalz	meat,pork
+Butterschmalz	milk
+Gänseschmalz	meat,poultry
+Speck	meat,pork
+Speckwürfel	meat,pork
+Schinken	meat,pork
+Putenschinken	meat,poultry
+Lachsschinken	meat,pork
+Nussschinken	meat,pork
+Salami	meat,pork
+Geselchtes	meat,pork
+Käsekrainer	milk,meat,pork
+Grammeln	meat,pork
+Mett	meat,pork
+bacon	meat,pork
+ham	meat,pork
+lard	meat,pork
+pork chops	meat,pork
+Peperoni	
+grüne Pepperoni	
+pepperoni	meat,pork
+Wurst	meat
+Bratwurst	meat,pork
+Würstchen	meat
+Wiener Würstchen	meat
+Wiener	meat
+Wiener Zucker	
+Frankfurter	meat
+Frankfurter Grüne Sosse	
+Extrawurst	meat
+Steak	meat
+Blumenkohlsteak	
+Thunfischsteak	fish
+tuna steaks	fish
+salmon steaks	fish
+steak sauce	
+Schnitzel	meat
+Sellerieschnitzel	celery
+Wiener Schnitzel	meat
+Braten	meat
+Bratensosse	meat
+Rostbratenscheiben	meat
+Sauerbraten	meat
+Öl zum Braten	
+Rapsöl zum Anbraten	
+Butter zum Braten	milk
+gebratene Zwiebeln	onions
+angebratene Pilze	mushrooms
+Bratkartoffeln	
+Filet	meat
+Schweinefilet	meat,pork
+Rinderfilet	meat,beef
+Hähnchenbrustfilet	meat,poultry
+Lachsfilet	fish
+Zanderfilet	fish
+Matjesfilets	fish
+Sardellenfilets	fish
+Schollenfilet	fish
+Kabeljaufilet	fish
+Orangenfilets	
+Grapefruitfilets	
+Filet vom Zander	fish
+Gulasch	meat
+Gulaschgewürz	
+Hähnchengewürz	
+Brathähnchengewürz	
+Fischgewürz	
+Steakgewürz	
+Gyrosgewürz	
+Bratwurstgewürz	
+poultry seasoning	
+chicken seasoning	
+steak rub	
+Gewürzsalami	meat,pork
+Kotelett	meat
+Geschnetzeltes	meat
+Frikadellen	meat
+Kaninchen	meat
+venison	meat
+rabbit	meat
+sausage	meat
+meatballs	meat
+hamburger patties	meat
+hamburger buns	gluten
+# Lamb
+Lammkeule	meat,lamb
+Lammfleisch	meat,lamb
+Flammkuchen	gluten
+Flammkuchenteig	gluten
+Schafskäse	milk
+Schafmilch	milk
+Grafschafter Goldsaft	
+lamb	meat,lamb
+lamb's lettuce	
+mutton	meat,lamb
+# Poultry
+Hähnchen	meat,poultry
+Hühnerbrust	meat,poultry
+Hühnerbrühe	meat,poultry
+Hendl	meat,poultry
+Pute	meat,poultry
+Putenbrust	meat,poultry
+Ente	meat,poultry
+Entenbrust	meat,poultry
+Bratente	meat,poultry
+Orangensegmente	
+Pasta al dente	gluten
+Gans	meat,poultry
+Gänsekeule	meat,poultry
+Gänseblümchen	
+chicken breast	meat,poultry
+chicken broth	meat,poultry
+turkey	meat,poultry
+duck	meat,poultry
+goose	meat,poultry
+gooseberries	
+Hühnereier	eggs
+Wachteleier	eggs
+# Offal
+Leber	meat,offal
+Kalbsleber	meat,beef,offal
+Leberwurst	meat,offal
+Kleber	
+Lebertran	fish
+huckleberries	
+Zunge	meat,offal
+Rinderzunge	meat,beef,offal
+Seezunge	fish
+Katzenzungen	
+chicken livers	meat,poultry,offal
+beef heart	meat,beef,offal
+artichoke hearts	
+tripe	meat,offal
+Blutwurst	meat,offal
+# Fish and seafood
+Räucherlachs	fish
+Lachs	fish
+Thunfisch	fish
+Fischsauce	fish
+fish sauce	fish
+Worcestershiresauce	fish
+Sardellen	fish
+Aal	fish
+toor daal	
+Hecht	fish
+schlechte Bananen	
+tuna	fish
+cod	fish
+eel	fish
+sole	fish
+crayfish	crustaceans
+shellfish	
+cuttlefish	molluscs
+Tintenfisch	molluscs
+imitation crab meat	fish
+Surimi	fish
+Garnelen	crustaceans
+shrimp	crustaceans
+crab apples	
+Muscheln	molluscs
+Muschelnudeln	gluten
+Austern	molluscs
+Austernpilze	mushrooms
+oyster mushrooms	mushrooms
+oyster sauce	molluscs
+Schnecken	molluscs
+Zimtschnecken	
+scallops	molluscs
+scalloped potatoes	
+# Milk
+Butter	milk
+Milch	milk
+Sahne	milk
+Schlagobers	milk
+Oberschale	
+Topfen	milk
+Tropfen Zitronensaft	
+Käse	milk
+Parmesan	milk
+Grana Padano	milk
+Granatapfel	
+pomegranate	
+Buttermilch	milk
+Kokosmilch	
+Hafermilch	gluten
+Mandelmilch	nuts
+Sojamilch	soy
+Erdnussbutter	peanuts
+Kakaobutter	
+Butternut-Kürbis	
+Butterbohnen	
+Vanillepudding	milk
+Puddingpulver	
+Vanillepuddingpulver	
+Sojajoghurt	soy
+Kokosjoghurt	
+Leberkäs	meat,pork
+laktosefreie Milch	milk
+milk	milk
+cream	milk
+sour cream	milk
+cream cheese	milk
+ice cream	milk
+coconut milk	
+coconut cream	
+cream of tartar	
+creamed corn	
+creamy peanut butter	peanuts
+peanut butter	peanuts
+almond butter	nuts
+cashew butter	nuts
+butter beans	
+butternut squash	
+bean curd	
+lemon curd	milk
+custard powder	
+instant pudding mix	
+cheesecloth	
+goat cheese	milk
+yogurt	milk
+soy yogurt	soy
+# Eggs
+Ei	eggs
+Eier	eggs
+Eigelb	eggs
+Eiweiss	eggs
+Rührei	eggs
+Mayonnaise	eggs
+Reis	
+Kartoffelbrei	
+eggs	eggs
+egg yolks	eggs
+eggplant	
+egg noodles	gluten,eggs
+# Gluten
+Weizenmehl	gluten
+Mehl	gluten
+Dinkelmehl	gluten
+Mandelmehl	nuts
+Reismehl	
+Buchweizenmehl	
+Kichererbsenmehl	
+Johannisbrotkernmehl	
+Stärkemehl	
+Nudeln	gluten
+Reisnudeln	
+Glasnudeln	
+Brot	gluten
+Semmelbrösel	gluten
+Brotgewürz	
+Lebkuchengewürz	
+Gerstenmalz	gluten
+Schmalz	meat,pork
+Bund Petersilie	
+bunch of parsley	
+burger buns	gluten
+chicken broth or water	meat,poultry
+vegetable broth	
+flour	gluten
+all-purpose flour	gluten
+chickpea flour	
+buckwheat flour	
+rice noodles	
+bread	gluten
+sweetbreads	meat,offal
+pasta	gluten
+pasta sauce	
+macaroni	gluten
+# Soy, nuts, others
+Sojasauce	soy
+Tofu	soy
+Miso	soy
+Tamari	soy
+tamarind paste	
+soy sauce	soy
+Walnüsse	nuts
+Haselnüsse	nuts
+Mandeln	nuts
+Muskatnuss	
+Kokosnuss	
+Pinienkerne	
+pine nuts	
+tiger nuts	
+Erdmandeln	
+Kalbsnuss	meat,beef
+Nussbutter	milk
+walnuts	nuts
+nutmeg	
+doughnuts	
+Erdnüsse	peanuts
+Sellerie	celery
+Senf	mustard
+Sesam	sesame
+Tahin	sesame
+Champignons	mushrooms
+Steinpilze	mushrooms
+Schattenmorellen	
+morels	mushrooms
+Morello cherries	
+Trüffelpralinen	nuts
+Zwiebeln	onions
+Frühlingszwiebeln	onions
+Lauch	onions
+Schnittlauch	
+Knoblauch	garlic
+Bärlauch	garlic
+Koriander	coriander
+Oliven	olives
+Olivenöl	
+Chili	chili
+Chilischote	chili
+green chiles	chili
+chilli flakes	chili
+# Wine and spirits
+Rotwein	sulphites,alcohol
+Weisswein	sulphites,alcohol
+Wein	sulphites,alcohol
+Weintrauben	
+Weinessig	sulphites
+Weinstein	
+red wine	sulphites,alcohol
+white wine vinegar	sulphites
+kitchen twine	
+Sekt	sulphites,alcohol
+Insekten	
+Dörrpflaumen	sulphites
+Dörrfleisch	meat
+Bier	alcohol
+Bierschinken	meat,pork
+Erdbeeren	
+Himbeeren	
+Heidelbeeren	
+Wacholderbeeren	
+Lorbeerblatt	
+beer	alcohol
+root beer	
+ginger beer	
+Rum	alcohol
+Rumaroma	
+durum wheat flour	gluten
+Gin	alcohol
+extra virgin olive oil	
+natives Olivenöl extra	
+virgin olive oil	
+Whisky	alcohol
+whisked egg	eggs
+Cognac	alcohol
+Kirschwasser	alcohol
+champagne vinegar	
+Sherry	sulphites,alcohol
+# From recipes: names the earlier patterns got wrong
+ají dulce chile peppers	chili
+ancho chile	chili
+ancho chiles	chili
+beef tongue	meat,beef,offal
+big green chile	chili
+big red chilli	chili
+bird's eye chillis	chili
+bird’s eye chiles	chili
+blatt lorbeer	
+box chicken broth	meat,poultry
+box instant vanilla pudding mix	
+brindsah cheese	milk
+broth	
+broth or water	
+brust vom schwein	meat,pork
+bunch basil	
+bunch bitterleaf or spinach	
+bunch chopped broad-leaf parsley	
+bunch cilantro	coriander
+bunch coarsely chopped fresh coriander leaves	coriander
+bunch collard greens	
+bunch coriander leaves	coriander
+bunch curly parsley	
+bunch diced shallots or green onions	onions
+bunch dill	
+bunch finely-chopped cilantro	coriander
+bunch flat-leaf parsley	
+bunch fresh atama leaves	
+bunch fresh chives	
+bund basilikum	
+bund basilikum und/oder rucola	
+bund bohnenkraut	
+bund bärlauch	garlic
+bund dill	
+bund frischer dill	
+bund frischer oregano	
+bund frisches koriandergrün	coriander
+bund frühlingszwiebeln	onions
+bund gehackte glatte petersilie	
+bund glatte petersilie	
+bund grosses petersilie	
+bund junge möhren	
+bund lauchzwiebeln	onions
+dark kidney beans	
+diced green chiles	chili
+diced tomatoes with green chiles	chili
+kidney beans or great northern beans	
+no-salt-added kidney beans	
+canned chipotle chiles in adobo	chili
+canned kidney beans	
+fat-free vegetable broth	
+cartons low-sodium chicken broth	meat,poultry
+cassava flour	
+checkers custard powder	
+chicken broth cube	meat,poultry
+chile flakes	chili
+chile pepper	chili
+chile pepper or powder	chili
+chile peppers	chili
+clear broth	
+clear or brown broth	
+clove minced garlic	garlic
+cloves minced garlic	garlic
+cloves of minced garlic	garlic
+cooked mashed white or kidney beans	
+crab meat filling	crustaceans
+crushed/minced garlic	garlic
+barbecue chicken rub	
+bengal gram flour	
+besan or gram flour	
+besan/gram flour	
+clear chicken broth	meat,poultry
+country roast chicken seasoning	
+dried elbow macaroni	gluten
+dried kidney beans	
+elbow macaroni	gluten
+extra-virgin olive oil	
+fat-free low-sodium chicken broth	meat,poultry
+grated coconut meat	
+ground crayfish	crustaceans
+homemade chicken or vegetable broth	meat,poultry
+light buckwheat flour	
+low-sodium chicken bone broth	meat,poultry
+low-sodium chicken broth	meat,poultry
+millet flour	
+minced celery	celery
+minced chives	
+minced firm tofu	soy
+minced fresh parsley	
+minced onions	onions
+minced red onion	onions
+minced scallions	onions
+minced shallot	onions
+minced yellow onion	onions
+rice milk or coconut milk	
+your favorite marinara pasta sauce	
+pomegranate juice	
+pork broth	meat,pork
+stock or broth	
+tamarind extract	
+tamarind juice	
+tamarind pulp	
+tapioca flour	
+teff flour	
+tomato pasta sauce	
+vanilla soy yogurt	soy
+vegetable broth or water	
+water or low-sodium vegetable broth	
+beef broth or water	meat,beef
+beef or chicken broth	meat,beef,poultry
+beef or vegetable broth	meat,beef
+black gram flour	
+boiling-hot chicken broth	meat,poultry
+canned chicken broth	meat,poultry
+chicken broth or vegetable broth	meat,poultry
+chicken or beef broth	meat,beef,poultry
+chicken stock or broth	meat,poultry
+dried or fresh tiger nuts	
+fine cassava flour or tapioca flour	
+fish or vegetable broth	fish
+millet flour or cornmeal	
+minced fresh pineapple	
+pasteurized lump crab meat	crustaceans
+simmering hot chicken broth	meat,poultry
+soft-boiled red kidney beans	
+sorghum or millet flour	
+water or beef broth	meat,beef
+water or broth	
+water or chicken broth	meat,poultry
+water or rice milk	
+water or vegetable broth	
+deciliter of chicken broth	meat,poultry
+doppelte matjesfilets	fish
+coho or silver salmon filets	fish
+fresh tuna steaks	fish
+medium-sized eel	fish
+salmon filets	fish
+skin-on wild salmon filets	fish
+tamarind pods	
+wild salmon filets with skin	fish
+eingemachte preiselbeeren	
+eingesalzene sardellenfilets	fish
+johannisbeermarmelade oder cumberlandsosse	
+rote pfefferbeeren	
+extra-virgin or virgin olive oil	
+fischgewürze	
+all-purpose flour or durum semolina flour	gluten
+dried red kidney beans	
+dry kidney beans	
+fresh salmon filet	fish
+fresh tamarind or asam jawa tamarind paste	
+frozen cooked hamburgers	meat
+guarkernmehl	
+hackfleisch halb rind & halb schwein	meat,pork,beef
+helles buchweizenmehl	
+hirsemehl	
+maniokmehl	
+mark aus markknochen	meat
+potato flour	
+rice milk	
+roter johannisbeergelee	
+shirataki noodles	
+tamarind	
+tiefgekühlte heidelbeeren	
+gefrorene himbeeren	
+glas schattenmorellen	
+gläser preiselbeeren	
+grated lemon rind	
+grill seasoning for chicken	
+grind nutmeg	
+grinds freshly cracked black pepper	
+grinds of the black pepper	
+grounded crayfish	crustaceans
+handfuls ground crayfish	crustaceans
+hare or venison	meat
+heringsfilets	fish
+jar pasta sauce	
+kabeljaufilets	fish
+chicken gizzard	meat,poultry,offal
+diced venison	meat
+fish filets	fish
+fruit mince mixture	
+johannisbeeren	
+kosher salt and extra virgin olive oil	
+fish stock/broth	fish
+whole rabbit	meat
+any type of dried fish steak of your choice	fish
+chicken gizzards	meat,poultry,offal
+cooked lobster meat	crustaceans
+crabmeat or imitation crabmeat	crustaceans,fish
+dry elbow macaroni	gluten
+salmon filet	fish
+slightly grated crayfish	crustaceans
+lump crabmeat	crustaceans
+leicht entrindete semmeln vom vortag	gluten
+stock/broth	
+vegetable broth or beef broth	meat,beef
+liters water or broth	
+litre or more chicken broth	meat,poultry
+lorbeerblätter	
+bottled clam broth	molluscs
+brombeermarmelade	
+coconut yogurt	
+consommé or vegetable broth	
+meat broth	meat
+orange rind	
+reserved fish broth	fish
+sojamehl	soy
+waldbeerensosse	
+montreal steak seasoning	
+mortadella	meat
+chuck	meat,beef
+condensed beef broth	meat,beef
+ground chuck	meat,beef
+ground sirloin	meat
+sirloin	meat
+oxtail or marrowbone	meat,beef
+double-strength beef broth	meat,beef
+pack oxtail	meat,beef
+packets german custard powder	
+part soy cuisine-brand cream substitute	soy
+whole tamarind	
+pig ear or pork rind	meat,pork
+beef or lamb heart	meat,beef,lamb,offal
+ground chuck steak	meat,beef
+lump blue crab meat	crustaceans
+penne pasta cooked al dente and drained	gluten
+purged live craw/crayfish	crustaceans
+diameter macaroni	gluten
+crabmeat	crustaceans
+lump crab meat	crustaceans
+meaty white fish	fish
+skinless wild salmon filet	fish
+vanillepudding-pulver	
+rashers rindless smoked back bacon	meat,pork
+salmon steaks or individual fillets	fish
+schnitzel vom kalb - oder schwein	meat,pork,beef
+spoon ground crayfish	crustaceans
+spoons of extra-virgin olive oil	
+strip of lemon rind	
+strips vegetarian bacon	
+stücke kabeljaufilet	fish
+suppenknochen	meat
+eggnog	eggs
+chicken broth powder	meat,poultry
+toasted pine nuts	
+all-purpose fish seasonings	
+crab meat seasoning	
+lightly roasted creamy peanut butter	peanuts
+ripe tamarind	
+tamarind chutney	
+tamarind or pineapple juice	
+tamarind water as needed	
+creamy russian dressing	
+dried ground crayfish	crustaceans
+hp bold steak sauce	
+malt vinegar or tamarind extract	
+pasta sauce or ketchup	
+tamarind concentrate	
+tamarind water/juice	
+vanilla custard powder	
+vegan butter or margarine	
+vegetable oil or extra-virgin olive oil	
+vegetarian oyster sauce substitute	
+mayonnaise or creamy salad dressing	eggs
+pork broth or water	meat,pork
+tin butter beans or chickpeas	
+brotgewürzmischung	
+lebkuchengewürzmischung	
+trockene entrindete semmel	gluten
+water or broth for cooking	
+wrappings ground crayfish	crustaceans
+young coconut meat	
+# From recipes: a sample of every group
+bulghur wheat	gluten
+self-raising flour	gluten
+finely-crumbled cornbread	gluten
+digestive biscuits	gluten
+fine or medium couscous	gluten
+quick rolled oats	gluten
+graham crackers	gluten
+kilogramm getrockneter leichter malzextrakt	gluten
+dried bread crumbs	gluten
+pack spaghetti noodles	gluten
+plain flour	gluten
+brown bread or a roll	gluten
+wheat-free low-sodium tamari	soy
+crab	crustaceans
+crabsticks	fish
+shrimp stock	crustaceans
+garnelen bzw. shrimps	crustaceans
+peeled king prawns	crustaceans
+prawns	crustaceans
+grosse garnelen	crustaceans
+medium-sized prawns	crustaceans
+chopped shrimp	crustaceans
+size shrimp	crustaceans
+shrimp paste	crustaceans
+shrimp scampi	crustaceans
+ground raw prawn or shrimp	crustaceans
+peeled and deveined jumbo shrimp	crustaceans
+bag egg noodles	gluten,eggs
+chicken egg yolks	eggs
+diced hard-boiled egg	eggs
+standard eggs	eggs
+egg yolk	eggs
+eiklar	eggs
+fried chicken egg	eggs
+hard boiled egg	eggs
+hartgekochte eier pro person	eggs
+hard boiled eggs	eggs
+meringue nest	eggs
+small-to-medium size egg roll wrappers	eggs
+scrambled eggs	eggs
+african smoked fish	fish
+cured anchovies	fish
+halibut fillets	fish
+fisch	fish
+seelachsfilet	fish
+stockfish	fish
+lachsfilets	fish
+smoked catfish or titus fish	fish
+pint anchovy liquor	fish
+tilapia	fish
+smoked salmon filling	fish
+thai fish sauce	fish
+natural peanut butter	peanuts
+chopped unroasted peanuts	peanuts
+peanut butter or hazelnut spread	peanuts,nuts
+roasted and salted peanuts	peanuts
+shelled peanuts	peanuts
+smooth peanut butter	peanuts
+groundnuts/peanuts or groundnut paste	peanuts
+raw shelled peanuts	peanuts
+erdnussöl	peanuts
+raw peanuts	peanuts
+jar of smooth peanut butter	peanuts
+vegetable or peanut oil	peanuts
+peanut sauce	peanuts
+quarts peanut oil	peanuts
+cake tofu	soy
+hatcho miso	soy
+texturized soy protein	soy
+deep fried soybean cake	soy
+firm tofu	soy
+dried soybeans	soy
+light soy sauce	soy
+soybean oil	soy
+gluten-free baked tofu	soy
+amount of soy leaves	soy
+sweet soy sauce	soy
+miso paste	soy
+cow milk	milk
+light cream or milk	milk
+buttermilk	milk
+dl milk	milk
+cold unsalted butter	milk
+mozzarella oder ein anderer geriebener käse	milk
+verschiedene käsesorten	milk
+litre milk	milk
+whipping cream	milk
+shredded monterey jack cheese	milk
+strained plain yogurt	milk
+crème fraîche	milk
+almond oil	nuts
+almond meal	nuts
+chopped raw cashew nuts	nuts
+ground walnuts	nuts
+sliced almonds	nuts
+slivered almonds	nuts
+cashews	nuts
+gemahlene mandeln oder haselnüsse	nuts
+mandelstifte oder blättchen	nuts
+gr mandeln	nuts
+finely-chopped pistachios	nuts
+nutella and sliced banana	nuts
+pistachio nuts	nuts
+walnut oil	nuts
+a celery	celery
+celery	celery
+celery stalk	celery
+coarsely chopped celery	celery
+finely-diced celery	celery
+finely-chopped celery	celery
+knollensellerie	celery
+chopped celery	celery
+rib of celery	celery
+celery ribs	celery
+selleriestangen	celery
+stalk chopped celery including the leaves	celery
+black mustard seeds	mustard
+yellow mustard	mustard
+senfsamen	mustard
+jar of mixed pickles in mustard sauce	mustard
+mustard seeds	mustard
+mustard powder	mustard
+dijon mustard	mustard
+dry mustard	mustard
+powdered mustard	mustard
+prepared mustard	mustard
+schwarze senfkörner	mustard
+roasted sesame oil	sesame
+tahini	sesame
+toasted sesame seeds	sesame
+sonnenblumen - oder helles sesamöl	sesame
+sesame oil	sesame
+sesame crackers	gluten,sesame
+sesamöl	sesame
+sesame seeds	sesame
+dark sesame oil	sesame
+cl rotwein	sulphites,alcohol
+dry white wine or dry vermouth	sulphites,alcohol
+rice or white wine vinegar	sulphites
+white wine	sulphites,alcohol
+wein-essig	sulphites
+glas portwein	sulphites,alcohol
+glass of dry white wine	sulphites,alcohol
+madeira	sulphites,alcohol
+shaoxing rice wine	sulphites,alcohol
+pint red wine	sulphites,alcohol
+sherry trocken	sulphites,alcohol
+tasse weisswein	sulphites,alcohol
+red shaoxing rice wine	sulphites,alcohol
+boiled snails	molluscs
+clams	molluscs
+diced squid mantles	molluscs
+squid tubes	molluscs
+handvoll miesmuscheln in schalen	molluscs
+squid	molluscs
+live mussels	molluscs
+live octopus	molluscs
+snails	molluscs
+canned chopped clams	molluscs
+oysters	molluscs
+periwinkles or snail meat	molluscs
+pint oysters	molluscs
+chicken or pork	meat,pork,poultry
+cooked turkey meat	meat,poultry
+whole chicken washed and jointed	meat,poultry
+gemischtes hackfleisch	meat
+rinderhackfleisch oder gemischtes hackfleisch	meat,beef
+beef bouillon cubes	meat,beef
+mixture of lard	meat,pork
+mettenden/kochwürste	meat
+pork	meat,pork
+boneless chicken breast halves	meat,poultry
+skin-on chicken legs	meat,poultry
+oil or lard	meat,pork
+cooked bacon	meat,pork
+pork tenderloin	meat,pork
+fetten speck	meat,pork
+parmaschinken oder schinkenspeck	meat,pork
+smoked ham	meat,pork
+pork belly	meat,pork
+pork spareribs	meat,pork
+shredded cooked pork or chicken	meat,pork,poultry
+pork stock cube	meat,pork
+puerto rican salami	meat,pork
+shoulder-cut pork chops	meat,pork
+crisp fried bacon	meat,pork
+strips thickened smoked bacon	meat,pork
+bbq beef	meat,beef
+corned beef	meat,beef
+brown beef stock	meat,beef
+round/brisket of corned beef	meat,beef
+sukiyaki beef	meat,beef
+ground or shredded beef	meat,beef
+minced/ground beef or lamb	meat,beef,lamb
+beef suitable for grilling	meat,beef
+veal shoulder	meat,beef
+beef kidney suet	meat,beef,offal
+ground beef chuck	meat,beef
+beef round	meat,beef
+pork or beef	meat,pork,beef
+cheap cut of lamb or mutton	meat,lamb
+beef or lamb which has some fat	meat,beef,lamb
+lamb or ox liver	meat,lamb,offal
+mageres lammfleisch oder lammfilet	meat,lamb
+beef or lamb	meat,beef,lamb
+ground beef or lamb	meat,beef,lamb
+boneless beef or lamb cubes	meat,beef,lamb
+mutton shoulder	meat,lamb
+lammlachse	meat,lamb
+beef or mutton	meat,beef,lamb
+ground lamb	meat,lamb
+lamb steaks	meat,lamb
+leg of lamb	meat,lamb
+lamb stew meat	meat,lamb
+any kind of cooked chicken	meat,poultry
+chicken breast halves	meat,poultry
+cooked chicken	meat,poultry
+chicken stock or vegetable stock	meat,poultry
+duck giblets	meat,poultry,offal
+whole turkey	meat,poultry
+hähnchenfleisch in streifen geschnitten	meat,poultry
+chicken wings	meat,poultry
+wasser oder hühnerbrühe	meat,poultry
+ground or minced chicken	meat,poultry
+geflügel- oder gemüsebrühe	meat,poultry
+putenoberkeule	meat,poultry
+kidney	meat,offal
+grilled liver	meat,offal
+liver sauce	meat,offal
+frische rinderzunge	meat,beef,offal
+beef kidneys	meat,beef,offal
+schweineleber	meat,pork,offal
+suet from ox kidneys	meat,offal
+tripe or organ meat	meat,offal
+liver	meat,offal
+kidneys	meat,offal
+honeycomb tripe	meat,offal
+slivered blanched almonds	nuts
+pairs of giblets	meat,offal
+bottle mushroom catsup	mushrooms
+canned sliced mushrooms	mushrooms
+thinly sliced baby bella mushrooms	mushrooms
+sliced portobello mushrooms	mushrooms
+mushrooms	mushrooms
+chopped mushrooms	mushrooms
+button mushrooms	mushrooms
+straw mushrooms	mushrooms
+mushroom	mushrooms
+sliced white mushrooms	mushrooms
+white button mushroom	mushrooms
+fresh mushrooms	mushrooms
+asian shallots	onions
+chopped red onion	onions
+green onions	onions
+onion	onions
+fair-sized onions	onions
+spring onion	onions
+cipollini or yellow onions	onions
+leeks	onions
+medium-large onion	onions
+onion powder	onions
+red onion sliced	onions
+sliced scallion	onions
+stange porree	onions
+finely-chopped green onion	onions
+bear's garlic or garlic	garlic
+cloves of crushed garlic	garlic
+garlic-flavored croûtons	garlic
+garlic flakes	garlic
+granulated garlic	garlic
+knoblauch nach belieben	garlic
+garlic bulb	garlic
+medium-sized clove of garlic	garlic
+pepper and/or garlic	garlic
+chopped garlic	garlic
+garlic paste	garlic
+garlic chili sauce	garlic,chili
+finely-grated garlic	garlic
+chopped cilantro	coriander
+coriander leaves	coriander
+coarsely ground coriander seed	coriander
+drops coriander oil	coriander
+fresh cilantro leaves	coriander
+handful fresh cilantro leaves	coriander
+koriandersamen	coriander
+powdered coriander	coriander
+ground coriander	coriander
+sliced fresh coriander leaves	coriander
+coriander leaves finely chopped	coriander
+freshly-chopped green coriander	coriander
+coriander seeds or ground coriander	coriander
+black olives	olives
+chopped kalamata olives	olives
+chopped pitted salt-cured black olives	olives
+pimento-stuffed olives	olives
+pitted kalamata olives	olives
+unpitted large green spanish olives	olives
+oliven (grün und schwarz	olives
+greek olives	olives
+jar of green olives	olives
+olive	olives
+pitted black olives	olives
+ausreichend chili	chili
+chili powder	chili
+dashes tabasco sauce	chili
+fresh serrano chili peppers	chili
+green chili	chili
+habanero or serrano chile	chili
+jalapeños	chili
+paprika or cayenne pepper	chili
+reichlich frische chilischoten	chili
+jalapeño	chili
+sambal oelek chili paste	chili
+habanero chile powder	chili
+paprika or chili powder	chili
+mexikanische gewürzmischung oder chilipulver	chili
+bottles of dry red wine	sulphites,alcohol
+coffee liqueur	alcohol
+red cooking wine or beer	sulphites,alcohol
+pinot noir wine	sulphites,alcohol
+glas apfelwein	sulphites,alcohol
+glass of red wine	sulphites,alcohol
+measures of brandy	alcohol
+trockener weisswein guter qualität	sulphites,alcohol
+light rum	alcohol
+red or white wine	sulphites,alcohol
+scotch whiskey	alcohol
+dry white wine	sulphites,alcohol

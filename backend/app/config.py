@@ -441,23 +441,6 @@ def get_barcode_lookup_url() -> str:
     return (_env("BARCODE_LOOKUP_URL", "") or "https://world.openfoodfacts.org").rstrip("/")
 
 
-def catalog_enabled() -> bool:
-    """The recipe catalogue that ships with the app (Wikibooks and the project's own recipes):
-    search and suggestions. Nothing leaves the server for it; CATALOG=off hides it."""
-    return env_bool("CATALOG", True)
-
-
-def catalog_images_enabled() -> bool:
-    """Catalogue pictures are fetched from Wikimedia Commons by the server (the browser never
-    asks Wikimedia); CATALOG_IMAGES=off shows the catalogue without pictures."""
-    return catalog_enabled() and env_bool("CATALOG_IMAGES", True)
-
-
-def catalog_drafts_enabled() -> bool:
-    """Own recipes not yet reviewed are shown too (CATALOG_DRAFTS=on): for the instance that reviews them."""
-    return env_bool("CATALOG_DRAFTS", False)
-
-
 AI_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 
@@ -495,7 +478,7 @@ def get_ai_settings() -> AiSettings | None:
 
 
 def get_web_sources_value() -> str:
-    """WEB_SOURCES: the sites whose newest recipes Discover links to (see app/services/web_sources.py)."""
+    """WEB_SOURCES: the sites whose newest recipes the recipes page links to (see app/services/web_sources.py)."""
     return os.getenv("WEB_SOURCES", "")
 
 
@@ -526,9 +509,6 @@ def validate() -> None:
     get_default_timezone()
     get_registration_mode()
     get_operator_links()
-    catalog_enabled()
-    catalog_images_enabled()
-    catalog_drafts_enabled()
     for name in LIMIT_NAMES:
         get_limit(name)
     get_inactive_delete_months()

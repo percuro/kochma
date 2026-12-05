@@ -81,9 +81,6 @@ export interface Meta {
   url_import: boolean;
   /** Recipes can be read from photos and texts by a model (the operator brought a key) */
   ai_import: boolean;
-  /** The recipe catalogue that ships with the app, and whether it shows pictures */
-  catalog?: boolean;
-  catalog_images?: boolean;
   /** Links to recipes on other sites (the operator named some in WEB_SOURCES) */
   web_sources?: boolean;
   /** Login through an OIDC provider; null = not set up. label: name on the button */
@@ -296,12 +293,22 @@ export interface Eater {
   dislikes: Dislike[];
 }
 
+/** Why a product of a recipe is avoided: the avoided food groups it counts as, the avoided products it is */
+export interface TasteDetail {
+  product_id: number;
+  name: string;
+  groups: string[];
+  products: string[];
+}
+
 /** Someone a recipe does not suit, and what in it */
 export interface TasteConflict {
   eater_id: number;
   name: string;
   level: DislikeLevel;
   items: string[];
+  /** The same products with the reason (left out in lists of recipes and by older servers) */
+  details?: TasteDetail[];
 }
 
 export interface Ingredient {
@@ -384,7 +391,7 @@ export interface Recipe extends RecipeSummary {
   description: string | null;
   source_url: string | null;
   source_name: string | null;
-  /** What the licence of a catalogue recipe asks to keep: licence, whom to name, what was changed */
+  /** What the licence of a recipe saved from Wikibooks (the catalogue of 0.8) asks to keep: licence, whom to name, what was changed */
   source_license?: string | null;
   source_license_url?: string | null;
   source_credit?: string | null;
@@ -422,8 +429,6 @@ export interface RecipeWrite {
   ingredients: IngredientLine[];
   steps: string[];
   version?: number | null;
-  /** Saving a catalogue recipe: the server keeps its source and licence */
-  catalog_id?: string | null;
 }
 
 /** What a web page says about a recipe; fills the form */
@@ -441,35 +446,10 @@ export interface RecipeDraft {
   image_url: string | null;
   /** What a model could not read with certainty; shown above the form */
   warnings: string[];
-  /** From the catalogue: notes and what to do the day before, its id, whether it has a picture, its licence */
+  /** Left out by the server; an export of another app may bring them */
   notes?: string | null;
   prep_ahead?: string | null;
-  catalog_id?: string | null;
-  catalog_image?: boolean;
-  license?: string | null;
   meals?: MealKind[];
-}
-
-/** A recipe of the catalogue in a list; nothing of it is the household's until it is saved */
-export interface CatalogCard {
-  id: string;
-  title: string;
-  lang: 'de' | 'en';
-  /** "wikibooks" or "own" (the app's own collection) */
-  source: string;
-  servings: number | null;
-  minutes: number | null;
-  tags: string[];
-  meals?: MealKind[];
-  /** Translated from the English Wikibooks */
-  translated?: boolean;
-  image: boolean;
-  reviewed: boolean;
-  /** Lines (salt, pepper and water left out) that are in the pantry now, of how many */
-  have: number | null;
-  of: number | null;
-  tastes: TasteConflict[];
-  saved_recipe_id: number | null;
 }
 
 /** A recipe on another site: only its title and address; the recipe is fetched on taking it over */
@@ -505,29 +485,6 @@ export interface WebRefreshOutcome {
   ok: boolean;
   count: number;
   error: string | null;
-}
-
-export interface CatalogPage {
-  recipes: CatalogCard[];
-  more: boolean;
-}
-
-export interface CatalogRecipe extends CatalogCard {
-  description: string | null;
-  ingredients: IngredientLine[];
-  steps: string[];
-  notes: string | null;
-  prep_ahead: string | null;
-  prep_minutes: number | null;
-  cook_minutes: number | null;
-  url: string | null;
-  license: string;
-  license_url: string | null;
-  credit: string | null;
-  /** What was changed ("Aus dem Englischen übersetzt") */
-  note?: string | null;
-  image_credit: { credit: string | null; license: string | null; license_url: string | null; page: string | null } | null;
-  dismissed: boolean;
 }
 
 /** How the server will understand a line */

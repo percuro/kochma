@@ -74,6 +74,16 @@ class LineTests(unittest.TestCase):
             "salt to taste": (None, None, "salt", "to taste"),
             "2 tbsp oil for frying": (F(2), "tbsp", "oil", "for frying"),
             "parsley, to serve": (None, None, "parsley", "to serve"),
+            # Something else to take instead, with its own amount, is a note; without one it stays a name
+            "150 g feines Sojagranulat oder 500 g veganes frisches Hack": (
+                F(150),
+                "g",
+                "feines Sojagranulat",
+                "oder 500 g veganes frisches Hack",
+            ),
+            "1 Zwiebel oder 2 Schalotten, fein gewürfelt": (F(1), None, "Zwiebel", "oder 2 Schalotten, fein gewürfelt"),
+            "2 tbsp butter or 30 ml oil": (F(2), "tbsp", "butter", "or 30 ml oil"),
+            "2 EL Butter oder Margarine": (F(2), "el", "Butter oder Margarine", None),
             # Only at the end, and never the whole name
             "Zum Wohl": (None, None, "Zum Wohl", None),
             "sauce for pasta": (None, None, "sauce for pasta", None),

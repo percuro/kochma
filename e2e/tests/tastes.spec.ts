@@ -45,6 +45,40 @@ test('a child who must not eat mushrooms: recipes say so, the filter leaves them
   expect(suggestions.map((item) => item.recipe.title)).toEqual(['Tomatensuppe', 'Pilzrisotto']);
 });
 
+test('what stands in for meat is not marked as meat; a wrong guess is put right where it shows', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  const g = `/g/${group.id}`;
+  const vegan = await createRecipe(request, group.id, {
+    title: 'Vegane Buletten', servings: 10, steps: [],
+    ingredients: [{ text: '150 g feines Sojagranulat oder 500 g veganes frisches Hack' }, { text: '1 Dose Kidneybohnen' }],
+  });
+  const real = await createRecipe(request, group.id, {
+    title: 'Buletten', servings: 4, ingredients: [{ text: '500 g Rinderhack' }, { text: '1 Packung Hackschnitzel Art' }], steps: [],
+  });
+  const eaters = (await (await request.get(`/api/v1/groups/${group.id}/eaters`)).json()) as { id: number; name: string }[];
+  const set = await request.put(`/api/v1/groups/${group.id}/eaters/${eaters[0].id}/dislikes`, { data: { items: [{ food_group: 'meat' }] } });
+  expect(set.ok()).toBeTruthy();
+  const name = eaters[0].name;
+
+  // As reported: nothing in the vegan recipe is meat
+  await page.goto(`${g}/recipes/${vegan.id}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Vegane Buletten' })).toBeVisible();
+  await expect(page.getByText('mag nicht')).toBeHidden();
+  await expect(page.getByText('oder 500 g veganes frisches Hack')).toBeVisible();
+
+  // The real ones say why; a name that misleads is corrected with a tap
+  await page.goto(`${g}/recipes/${real.id}`);
+  await expect(page.getByText(`${name} mag nicht: Rinderhack (Fleisch), Hackschnitzel Art (Fleisch)`)).toBeVisible();
+  await page.getByRole('button', { name: 'Hackschnitzel Art: als was es zählt' }).click();
+  const sheet = page.getByRole('dialog', { name: '„Hackschnitzel Art“ zählt als' });
+  await expect(sheet.getByRole('button', { name: 'Fleisch', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', { name: 'Fleisch', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Speichern' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText(`${name} mag nicht: Rinderhack (Fleisch)`)).toBeVisible();
+  await expect(page.getByText('Hackschnitzel Art (Fleisch)')).toBeHidden();
+});
+
 test('a product typed by hand is kept, also one the household does not know yet', async ({ page, request }) => {
   const { group } = await createHousehold(request);
   await createRecipe(request, group.id, { title: 'Gurkensalat', servings: 2, ingredients: [{ text: '1 Gurke' }], steps: [] });

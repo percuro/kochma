@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0-rc.9 (2026-12-05)
+
+Vegan mince is not mince, and the recipe catalogue is gone.
+
+- **Dislikes and allergies read words, not letters.** "Veganes Hack" was marked for people who avoid meat, and so were "Kidneybohnen" (offal), "Fleischtomaten", "minced garlic", "coconut meat" and "Schafskäse" (lamb); "Erdbeeren" counted as alcohol and "pomegranate" as milk. The rules that sort a product into food groups are rebuilt: a name that says vegan, vegetarian, plant-based, meatless or substitute is never meat or fish (a vegan one neither milk nor eggs), seasonings are not what they are for, and "this or that" is sorted part by part. They are checked against a list of about a thousand names with the groups each must have. Products a household sorted by hand keep their groups; everything else changes at once, without anything to do.
+- **Someone who avoids a product is not shown its substitute:** avoiding "Hackfleisch" no longer marks "veganes Hackfleisch".
+- **A recipe says why, and a wrong guess is put right with a tap:** "Flo does not like: Rinderhack (meat)". Tapping the product opens "counts as" with its food groups; changing them holds for every recipe of the household.
+- **"150 g Sojagranulat oder 500 g veganes Hack":** something else to take instead, with an amount of its own, becomes a note of the line, so the product is the first one. "Butter oder Margarine" stays one name. For lines saved from now on.
+- **The recipe catalogue is removed:** the recipes from Wikibooks, their translations, the suggestions, the search and "not for us" (`CATALOG`, `CATALOG_IMAGES` and `CATALOG_DRAFTS` no longer mean anything; the image is about 19 MB smaller and the server no longer contacts Wikimedia). Recipes a household saved from it stay, with their source, authors and licence as CC BY-SA asks.
+- **From other sites** moved onto the recipes page, as its second view ("Our recipes · From other sites"), where the operator named sites with `WEB_SOURCES`. Old links to Discover lead there.
+- The API's taste conflicts (`tastes` of a recipe) carry `details`: for each product the avoided food groups it counts as and the avoided products it is taken for. `items` is unchanged.
+
 ## 0.8.0-rc.8 (2026-12-04)
 
 Brighter and friendlier.

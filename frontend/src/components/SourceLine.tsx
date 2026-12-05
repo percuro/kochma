@@ -12,13 +12,12 @@ export function SourceLine({ source, url, credit, license, licenseUrl, note }: {
 }) {
   const t = useT();
   const r = t.recipes;
-  const d = t.discover;
   const parts = [];
   if (source === 'own') parts.push(<span key="own">{r.ownCollection(APP_NAME)}</span>);
   else if (url) {
     parts.push(
       <span key="source">
-        {r.source}: <a href={url} target="_blank" rel="noopener noreferrer">{source === 'wikibooks' ? d.wikibooks : new URL(url).hostname}</a>
+        {r.source}: <a href={url} target="_blank" rel="noopener noreferrer">{source === 'wikibooks' ? r.wikibooks : new URL(url).hostname}</a>
       </span>,
     );
   }
@@ -26,7 +25,7 @@ export function SourceLine({ source, url, credit, license, licenseUrl, note }: {
     parts.push(
       <span key="credit">
         {credit}
-        {url && /wikibooks\.org\/wiki\//.test(url) && <> (<a href={`${url}?action=history`} target="_blank" rel="noopener noreferrer">{d.history}</a>)</>}
+        {url && /wikibooks\.org\/wiki\//.test(url) && <> (<a href={`${url}?action=history`} target="_blank" rel="noopener noreferrer">{r.sourceHistory}</a>)</>}
       </span>,
     );
   }

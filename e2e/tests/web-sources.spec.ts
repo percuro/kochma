@@ -58,8 +58,8 @@ test.describe('recipes on other sites', () => {
 
   test('a link is taken over into the form, saved, and then marked; a site can be hidden', async ({ page, request }) => {
     const { group } = await createHousehold(request);
-    await page.goto(`/g/${group.id}/recipes/discover`);
-    await page.getByRole('button', { name: 'Andere Seiten' }).click();
+    await page.goto(`/g/${group.id}/recipes`);
+    await page.getByRole('button', { name: 'Von anderen Seiten' }).click();
     const links = page.getByRole('list', { name: 'Andere Seiten' });
     await expect(links.getByRole('listitem')).toHaveCount(3);
     await expect(links.getByRole('listitem').first()).toContainText('Kürbissuppe mit Ingwer');
@@ -83,12 +83,12 @@ test.describe('recipes on other sites', () => {
     await page.getByRole('button', { name: 'Speichern' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Kürbissuppe mit Ingwer' })).toBeVisible();
 
-    await page.goto(`/g/${group.id}/recipes/discover?tab=web`);
+    await page.goto(`/g/${group.id}/recipes?tab=web`);
     await page.getByRole('link', { name: /Gespeichertes Rezept öffnen/ }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Kürbissuppe mit Ingwer' })).toBeVisible();
 
     // Hidden for the household: the list is empty, the sheet brings it back
-    await page.goto(`/g/${group.id}/recipes/discover?tab=web`);
+    await page.goto(`/g/${group.id}/recipes?tab=web`);
     await page.getByRole('button', { name: 'Seiten auswählen' }).click();
     const sheet = page.getByRole('dialog', { name: 'Seiten auswählen' });
     await expect(sheet).toContainText('3 Rezepte');
@@ -104,7 +104,7 @@ test.describe('recipes on other sites', () => {
 
   test('a site that refuses the server is taken over from the browser with the bookmarklet', async ({ page, request }) => {
     const { group } = await createHousehold(request);
-    await page.goto(`/g/${group.id}/recipes/discover?tab=web`);
+    await page.goto(`/g/${group.id}/recipes?tab=web`);
     await page.getByRole('button', { name: 'Übernehmen: Gugelhupf' }).click();
     await expect(page.getByRole('alert')).toContainText('lässt sich vom Server aus nicht laden');
     await page.getByRole('link', { name: 'Aus dem Browser übernehmen' }).click();
@@ -122,7 +122,7 @@ test.describe('recipes on other sites', () => {
     await page.getByRole('button', { name: 'Speichern' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Marmorgugelhupf' })).toBeVisible();
     // Saved with the address of the page: the list knows it
-    await page.goto(`/g/${group.id}/recipes/discover?tab=web`);
+    await page.goto(`/g/${group.id}/recipes?tab=web`);
     await expect(page.getByRole('list', { name: 'Andere Seiten' }).getByRole('listitem').last()).toContainText('gespeichert');
   });
 
@@ -130,9 +130,9 @@ test.describe('recipes on other sites', () => {
     test(`the list and the sheet have no accessibility violations (${scheme})`, async ({ page, request }) => {
       await page.emulateMedia({ colorScheme: scheme });
       const { group } = await createHousehold(request);
-      await page.goto(`/g/${group.id}/recipes/discover?tab=web`);
+      await page.goto(`/g/${group.id}/recipes?tab=web`);
       await expect(page.getByRole('list', { name: 'Andere Seiten' }).getByRole('listitem')).toHaveCount(3);
-      const found = await axeViolations(page, 'discover, other sites');
+      const found = await axeViolations(page, 'recipes, other sites');
       await page.getByRole('button', { name: 'Seiten auswählen' }).click();
       await expect(page.getByRole('dialog', { name: 'Seiten auswählen' })).toBeVisible();
       found.push(...(await axeViolations(page, 'choose sites')));

@@ -55,6 +55,13 @@ for (const scheme of ['light', 'dark'] as const) {
     await visit(`${g}/household/eaters`);
     await page.getByRole('button', { name: /^Was .* meidet$/ }).first().click();
     await sheet('household: what someone avoids', /meidet$/);
+    // The recipe says whom it does not suit and why; a product opens what it counts as
+    const eaters = (await (await request.get(`/api/v1/groups/${group.id}/eaters`)).json()) as { id: number }[];
+    await request.put(`/api/v1/groups/${group.id}/eaters/${eaters[0].id}/dislikes`, { data: { items: [{ food_group: 'eggs', level: 'allergy' }] } });
+    await visit(`${g}/recipes/${recipe.id}`);
+    await page.getByRole('button', { name: 'Eier: als was es zählt' }).click();
+    await sheet('recipe: what a product counts as', '„Eier“ zählt als');
+    await request.put(`/api/v1/groups/${group.id}/eaters/${eaters[0].id}/dislikes`, { data: { items: [] } });
 
     await visit(`${g}/pantry`);
     await page.getByRole('button', { name: 'Barcode scannen' }).click();

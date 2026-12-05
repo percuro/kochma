@@ -10,6 +10,7 @@ from unittest import mock
 from PIL import Image
 
 from app.config import get_photos_dir
+from app.models import Recipe
 from app.services import photo_store
 from tests.kitchen_support import SHAKSHUKA, lines, photo
 from tests.support import GroupSetupMixin
@@ -93,6 +94,39 @@ class RecipeTests(GroupSetupMixin, unittest.TestCase):
         audit = [(e["entity"], e["action"]) for e in self.alex.get(f"{self.base}/audit").json()]
         self.assertIn(("recipe", "create"), audit)
         self.assertIn(("recipe", "delete"), audit)
+
+    def test_a_recipe_saved_from_wikibooks_keeps_its_source_and_licence(self):
+        """The recipe catalogue left with 0.8.0-rc.9. What a household saved from it stays, with what
+        CC BY-SA asks to be named; a catalogue id sent by an old app is not taken any more."""
+        sent = self.alex.post(f"{self.base}/recipes", json={"title": "Buttermais", "catalog_id": "wb-de-1004"})
+        self.assertEqual(sent.status_code, 201, sent.text)
+        self.assertEqual((sent.json()["catalog_id"], sent.json()["source_license"]), (None, None))
+        recipe_id = sent.json()["id"]
+        with self.env.SessionLocal() as db:
+            row = db.get(Recipe, recipe_id)
+            row.catalog_id = "wb-de-1004"
+            row.source_url = "https://de.wikibooks.org/wiki/Kochbuch/_Buttermais"
+            row.source_name = "Wikibooks"
+            row.source_license = "CC BY-SA 4.0"
+            row.source_credit = "Wikibooks-Autorinnen und -Autoren"
+            db.commit()
+        kept = {
+            "catalog_id": "wb-de-1004",
+            "source_license": "CC BY-SA 4.0",
+            "source_license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+            "source_credit": "Wikibooks-Autorinnen und -Autoren",
+        }
+        read = self.alex.get(f"{self.base}/recipes/{recipe_id}").json()
+        self.assertEqual({key: read[key] for key in kept}, kept)
+        # Changing the recipe does not lose them
+        changed = self.alex.put(
+            f"{self.base}/recipes/{recipe_id}",
+            json={"title": "Buttermais mit Chili", "source_url": read["source_url"], "version": read["version"]},
+        ).json()
+        self.assertEqual({key: changed[key] for key in kept}, kept)
+        # And the export takes them along
+        exported = self.alex.get(f"{self.base}/export.json").json()["recipes"][0]
+        self.assertEqual((exported["catalog_id"], exported["source_license"]), ("wb-de-1004", "CC BY-SA 4.0"))
 
     def test_the_same_draft_sent_twice_is_one_recipe(self):
         headers = {"Idempotency-Key": "recipe-draft-1"}

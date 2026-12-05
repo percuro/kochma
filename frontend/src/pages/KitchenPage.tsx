@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useFeedback } from '../components/feedback-context';
+import { FoodGroupChips } from '../components/FoodGroupSheet';
 import { ChevronLeftIcon, PencilIcon, SearchIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { Tabs } from '../components/Tabs';
@@ -129,7 +130,6 @@ function ProductEditor({ product, products, groups, onClose }: {
   const t = useT();
   const s = t.shopping;
   const k = t.kitchen;
-  const names = t.tastes.groupNames;
   const { toast } = useFeedback();
   const [name, setName] = useState(product.name);
   const [chosen, setChosen] = useState<string[]>(product.food_groups);
@@ -169,13 +169,7 @@ function ProductEditor({ product, products, groups, onClose }: {
             {k.groups} {!product.food_groups_set && <span className="hint">({k.groupsSuggested})</span>}
           </legend>
           <p className="subtle small m-0">{k.groupsHint}</p>
-          <div className="chips">
-            {groups.map((group) => (
-              <button key={group.key} type="button" className="chip" aria-pressed={chosen.includes(group.key)} onClick={() => toggle(group.key)}>
-                {names[group.key] ?? group.name}
-              </button>
-            ))}
-          </div>
+          <FoodGroupChips groups={groups} chosen={chosen} onToggle={toggle} />
           {product.food_groups_set && (
             <button type="button" className="button small" disabled={setGroups.isPending}
               onClick={() => setGroups.mutate(null, { onSuccess: (value) => setChosen(value as string[]) })}>

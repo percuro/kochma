@@ -458,8 +458,6 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
   const chosen = suggestions.data?.find((item) => item.recipe.id === recipeId)?.recipe;
   // Someone cannot eat something in it: said before it is planned, and planned only on purpose
   const allergy = chosen?.tastes?.some((taste) => taste.level === 'allergy');
-  // Nothing of the household's own suits breakfast or a snack yet: the catalogue has ideas
-  const discover = meal?.kind && meal.kind !== 'main' && suggestions.data && !suggestions.data.some((item) => item.fits);
   const ready = kind === 'recipe' ? recipeId !== null : kind === 'leftovers' ? leftovers !== null
     : kind === 'product' ? productId !== null : note.trim().length > 0;
 
@@ -514,11 +512,6 @@ function AddSheet({ week, start, onClose }: { week: PlanWeek; start: Adding; onC
           <>
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={p.searchRecipes} aria-label={p.searchRecipes} />
             <p className="subtle small m-0">{meal?.kind ? p.fitsFirst(meal.name) : p.bestFirst}</p>
-            {discover && (
-              <p className="small m-0">
-                <Link to={`../recipes/discover?meal=${meal.kind}`}>{p.discoverFor(meal.name)}</Link>
-              </p>
-            )}
             {queryState([suggestions], !!suggestions.data) ?? (
               recipes.length === 0 ? <p className="empty">{p.noRecipes}</p> : (
                 <ul className="list pick-list" aria-label={p.tabRecipe}>

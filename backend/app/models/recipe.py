@@ -25,11 +25,12 @@ class Recipe(Base):
     source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     source_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     # Under which licence the recipe may be passed on ("CC BY-SA 4.0"), whom to name, and what
-    # was changed ("translated"): what the licence of a catalogue recipe asks for
+    # was changed ("translated"): what the licence of a recipe from Wikibooks asks for. Until 0.8
+    # such recipes shipped with the app as a catalogue; the ones a household saved keep these.
     source_license: Mapped[str | None] = mapped_column(String(40), nullable=True)
     source_credit: Mapped[str | None] = mapped_column(String(300), nullable=True)
     source_note: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    # The catalogue recipe it was saved from ("wb-de-11441"); suggestions leave it out
+    # The catalogue recipe it was saved from ("wb-de-11441"), kept as where it is from
     catalog_id: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     # To do the day before ("soak the beans"); the evening reminder and the plan say it
@@ -154,15 +155,3 @@ class RecipeRating(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     stars: Mapped[int] = mapped_column(Integer, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
-
-
-class CatalogDismissal(Base):
-    """A catalogue recipe the household does not want suggested again ("not for us")."""
-
-    __tablename__ = "catalog_dismissals"
-    __table_args__ = (UniqueConstraint("group_id", "catalog_id", name="uq_catalog_dismissal"),)
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
-    catalog_id: Mapped[str] = mapped_column(String(40), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())

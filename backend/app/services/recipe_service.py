@@ -309,34 +309,12 @@ def _fill(ctx: GroupContext, recipe: Recipe, data: RecipeWrite) -> None:
     recipe.tags = list(tags.values())
 
 
-def _from_catalog(recipe: Recipe, catalog_id: str) -> None:
-    """What the catalogue's licence asks to keep: where it is from, whom to name, the licence.
-    Taken from the catalogue itself, not from what the form sent."""
-    from app.services import recipe_catalog
-
-    source = recipe_catalog.get(catalog_id)
-    recipe.catalog_id = catalog_id
-    recipe.source_license = source["license"]
-    recipe.source_credit = source.get("credit")
-    # "Aus dem Englischen übersetzt"
-    recipe.source_note = source.get("note")
-    if source.get("url"):
-        recipe.source_url = source["url"]
-        recipe.source_name = "Wikibooks" if source["source"] == "wikibooks" else recipe.source_name
-    elif source["source"] == "own":
-        # The app shows its own collection under its current name (catalog_id "own-…")
-        recipe.source_url = None
-        recipe.source_name = None
-
-
 def create_recipe(ctx: GroupContext, data: RecipeWrite, key: str | None = None) -> tuple[dict, bool]:
     """Returns the recipe and whether an earlier request with ``key`` had saved it already."""
     if (earlier := idempotency.previous(ctx, key, "recipe")) is not None:
         return recipe_read(ctx, idempotency.load(ctx, earlier, get_recipe)), True
     recipe = Recipe(group_id=ctx.group.id, created_by=ctx.user.id)
     _fill(ctx, recipe, data)
-    if data.catalog_id:
-        _from_catalog(recipe, data.catalog_id)
     ctx.db.add(recipe)
     ctx.db.flush()
     record(ctx, "recipe", recipe.id, "create", {"title": recipe.title})

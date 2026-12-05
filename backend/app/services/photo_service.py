@@ -95,16 +95,6 @@ def add_from_url(ctx: GroupContext, recipe_id: int, url: str) -> dict:
     return add(ctx, recipe_id, fetched.body)[0]
 
 
-def add_from_catalog(ctx: GroupContext, recipe_id: int, catalog_id: str) -> dict:
-    """Take over the picture of the catalogue recipe the recipe was saved from, with its credit."""
-    from app.services import recipe_catalog
-
-    recipe_service.get_recipe(ctx, recipe_id)
-    data, picture = recipe_catalog.image_bytes(ctx, catalog_id)
-    credit = {"credit": picture.get("credit"), "license": picture.get("license"), "source_url": picture.get("page")}
-    return add(ctx, recipe_id, data, credit=credit)[0]
-
-
 def delete(ctx: GroupContext, recipe_id: int, photo_id: int) -> None:
     photo = get_photo(ctx, photo_id)
     if photo.recipe_id != recipe_id:

@@ -1,6 +1,6 @@
 # Importing recipes
 
-Recipes from the catalogue that ships with the app (Wikibooks and the own collection) are found under **Discover**; see [docs/discover.md](discover.md). Four more ways lead into the recipe collection. Except for the other apps, the result opens in the recipe form to be read through; nothing is saved before that.
+Four ways lead into the recipe collection. Except for the other apps, the result opens in the recipe form to be read through; nothing is saved before that. Where whoever runs the instance named sites, the recipes page also lists [new recipes of other sites](#from-other-sites) as links.
 
 ## From a web address
 
@@ -9,6 +9,27 @@ Paste the address of a recipe page. The server reads the description recipe site
 ## From a photo or a text
 
 With a key for the Anthropic API set up by whoever runs the instance: photographs of a cookbook page or a handwritten card, screenshots of a post, or a pasted text. See [Recipes from photos and texts](configuration.md#recipes-from-photos-and-texts).
+
+## From other sites
+
+When the operator names sites with `WEB_SOURCES` ([docs/configuration.md](configuration.md#recipes-on-other-sites)), the recipes page gets a second view, **From other sites**, that lists their newest recipes: the title, the site and the date, newest first, with a search in the titles and a chip for each site. **Take over** loads the recipe from its page through the ordinary [import from a web address](configuration.md#import-from-a-web-address) and opens the form, as if the address had been pasted; **View on the site** opens the page itself. A recipe the household saved from such an address says so and opens the saved one. **Choose sites** hides a site for the whole household.
+
+| Key | Site | What the server reads | Language |
+|---|---|---|---|
+| `chefkoch` | chefkoch.de | the feed "Rezept des Tages" (about 24) | German |
+| `eatsmarter` | eatsmarter.de | the feed "Rezepte des Tages" (10) | German |
+| `essen-und-trinken` | essen-und-trinken.de | the site's feed, recipes only (about 17 of 25) | German |
+| `zuckerjagdwurst` | zuckerjagdwurst.com | the sitemap, German recipes only (about 1,050) | German |
+| `allrecipes` | allrecipes.com | the publisher's feed, recipes only (about 40 of 50) | English |
+| `seriouseats` | seriouseats.com | the publisher's feed, recipes only (about 35 of 50) | English |
+
+**Only links are kept:** the title, the address and the date, which a feed or a sitemap tells anyone. Descriptions, pictures and the recipes themselves stay on the sites; their texts and photos belong to them. The list has no pictures for that reason: the server would have to copy them, or the browser fetch them from the site, which would tell the site who looks. A recipe and its photo come from the site only when someone takes it over, and then belong to the household like any recipe imported from an address; the recipe keeps its address as the source.
+
+**How often:** the server reads a feed every 3 hours and a sitemap once a day, one request per site; it does not ask on behalf of a household or a person. A feed names only its newest recipes, so a link from a feed stays 60 days after the feed last named it, and the list grows into the last weeks of each site. A sitemap names all recipes: what it no longer names goes. A sitemap names no titles; the server makes one from the address ("vegane-sommer-tartelettes" → "Vegane sommer tartelettes") and then reads the right one from the pages, 20 a round, the newest first. When a site cannot be read, its links stay; the administration (Administration → Other sites) shows when each site was last read and how, and reads all of them at once with **Read now**.
+
+**Sites that block servers:** some sites refuse requests from the addresses of hosting providers, whatever the user agent says. Measured on 4 December 2026 from a rented server: chefkoch.de refused everything (feed and pages, 403); allrecipes.com and seriouseats.com sent their feeds but refused the recipe pages, so the list fills but taking over fails; eatsmarter.de, essen-und-trinken.de and zuckerjagdwurst.com answered everything. From a home connection all six answered. The app does not disguise itself to get past such a block. When taking over fails this way, the row says so and leads to taking the recipe over **from the browser**: open it with **View on the site** and hand it to the app with a bookmarklet or an iPhone shortcut ([how](configuration.md#sites-that-refuse-the-server)); the import from a text or a screenshot works too, when the instance has a model. Try a site from your server before naming it: an administration that shows "not reachable" for a site, or the command below, tells.
+
+`python -m app.cli.web_sources fetch <key>` shows what the server would read from a site, without saving anything (`--titles 5` also reads titles from the pages of a sitemap).
 
 ## From another recipe app
 
@@ -34,3 +55,6 @@ To move a household (to your own server, or from a friend's instance to yours), 
 - The photos are read on your device and uploaded one by one, so a big archive is no problem; a broken connection does not add a photo twice. Photos cannot be added later through the import; add them to the recipes by hand if you skipped them.
 - Files of 0.5 and later can be imported. A file that refers to something it does not contain is refused, and nothing is created.
 
+## Recipes saved from Wikibooks
+
+Until 0.8.0-rc.8 the app shipped a catalogue of recipes from the cookbooks of Wikibooks. It is gone; what a household saved from it stays. Such a recipe keeps what [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) asks to be named: the page as source, "Wikibooks contributors" with a link to the page's history, the licence, and for a translated one the note that it was translated. A picture from Wikimedia Commons keeps its author, its licence and its page, shown below the photo. The recipe page shows this under the recipe and keeps it when the recipe is changed; the household export carries it along. When you pass on such a recipe, or a changed one, name the source and the licence the same way.

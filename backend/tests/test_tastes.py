@@ -107,7 +107,8 @@ class TasteTests(GroupSetupMixin, unittest.TestCase):
         # The list says whom a recipe does not suit; the recipe's page also which lines
         listed = {r["title"]: r["tastes"] for r in self.alex.get(f"{self.base}/recipes").json()}
         self.assertEqual(
-            listed["Pilzrisotto"], [{"eater_id": child["id"], "name": "Emma", "level": "dislike", "items": []}]
+            listed["Pilzrisotto"],
+            [{"eater_id": child["id"], "name": "Emma", "level": "dislike", "items": [], "details": []}],
         )
         self.assertEqual([(e["name"], e["level"]) for e in listed["Pesto"]], [("Emma", "allergy")])
         self.assertEqual([e["name"] for e in listed["Gulasch"]], ["Sam"])
@@ -127,11 +128,51 @@ class TasteTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(order[-1], "Pesto")
         self.assertEqual(set(order[1:3]), {"Gulasch", "Pilzrisotto"})
 
+    def test_what_stands_in_for_meat_is_not_avoided_as_meat(self):
+        """As reported: "Vegane Buletten" were marked for people who eat no meat."""
+        self.avoid("Sam", {"food_group": "meat"})
+        vegan = self.recipe(
+            "Vegane Buletten",
+            ["150 g feines Sojagranulat oder 500 g veganes frisches Hack", "1 Dose Kidneybohnen", "2 Zwiebeln"],
+        )
+        other = self.recipe("Veganes Chili", ["300 g veganes Hack", "200 g vegetarische Würstchen"])
+        real = self.recipe("Buletten", ["500 g Rinderhack", "1 Ei"])
+        listed = {r["title"]: r["tastes"] for r in self.alex.get(f"{self.base}/recipes").json()}
+        self.assertEqual((listed["Vegane Buletten"], listed["Veganes Chili"]), ([], []))
+        self.assertEqual([e["name"] for e in listed["Buletten"]], ["Sam"])
+        for recipe in (vegan, other):
+            self.assertEqual(self.sam.get(f"{self.base}/recipes/{recipe['id']}").json()["tastes"], [])
+        # The alternative with its own amount is a note of the line, not part of the product
+        line = self.sam.get(f"{self.base}/recipes/{vegan['id']}").json()["ingredients"][0]
+        self.assertEqual(
+            (line["product"]["name"], line["note"]), ("feines Sojagranulat", "oder 500 g veganes frisches Hack")
+        )
+        # Why the real ones are marked: the product counts as meat
+        (taste,) = self.sam.get(f"{self.base}/recipes/{real['id']}").json()["tastes"]
+        (detail,) = taste["details"]
+        self.assertEqual((detail["name"], detail["groups"], detail["products"]), ("Rinderhack", ["meat"], []))
+
+    def test_a_disliked_product_is_not_its_substitute(self):
+        self.recipe("Bolognese", ["500 g Hackfleisch"])
+        products = {p["name"]: p["id"] for p in self.alex.get(f"{self.base}/products").json()}
+        self.avoid("Sam", {"product_id": products["Hackfleisch"]})
+        vegan = self.recipe("Vegane Bolognese", ["300 g veganes Hackfleisch"])
+        mixed = self.recipe("Lasagne", ["400 g gemischtes Hackfleisch"])
+        self.assertEqual(self.sam.get(f"{self.base}/recipes/{vegan['id']}").json()["tastes"], [])
+        (taste,) = self.sam.get(f"{self.base}/recipes/{mixed['id']}").json()["tastes"]
+        self.assertEqual(taste["details"][0]["products"], ["Hackfleisch"])
+        self.assertEqual(taste["details"][0]["groups"], [])
+        # Someone who avoids the substitute itself still finds it
+        products = {p["name"]: p["id"] for p in self.alex.get(f"{self.base}/products").json()}
+        self.avoid("Alex", {"product_id": products["veganes Hackfleisch"]})
+        tastes = self.sam.get(f"{self.base}/recipes/{vegan['id']}").json()["tastes"]
+        self.assertEqual([taste["name"] for taste in tastes], ["Alex"])
+
     def test_a_product_can_be_told_its_groups(self):
         self.avoid("Sam", {"food_group": "milk", "level": "allergy"})
-        self.recipe("Kokoscurry", ["400 ml Kokosmilch", "1 Sojajoghurt"])
+        self.recipe("Kokoscurry", ["400 ml Kokosmilch", "1 Soja-Kochsahne"])
         products = {p["name"]: p for p in self.alex.get(f"{self.base}/products").json()}
-        oat = products["Sojajoghurt"]
+        oat = products["Soja-Kochsahne"]
         self.assertEqual((oat["food_groups"], oat["food_groups_set"]), (["soy", "milk"], False))
         self.assertEqual(len(self.alex.get(f"{self.base}/recipes").json()[0]["tastes"]), 1)
         # Said otherwise: it is not milk
@@ -140,7 +181,7 @@ class TasteTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(self.alex.get(f"{self.base}/recipes").json()[0]["tastes"], [])
         products = {p["name"]: p for p in self.alex.get(f"{self.base}/products").json()}
         self.assertEqual(
-            (products["Sojajoghurt"]["food_groups"], products["Sojajoghurt"]["food_groups_set"]), (["soy"], True)
+            (products["Soja-Kochsahne"]["food_groups"], products["Soja-Kochsahne"]["food_groups_set"]), (["soy"], True)
         )
         # Nothing at all is something to say too
         self.alex.put(f"{self.base}/products/{oat['id']}/food-groups", json={"food_groups": []})

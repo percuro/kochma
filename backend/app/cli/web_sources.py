@@ -1,4 +1,4 @@
-"""Read one site of WEB_SOURCES (or of the app's list) and show what Discover would link to.
+"""Read one site of WEB_SOURCES (or of the app's list) and show what the recipes page would link to.
 
 python -m app.cli.web_sources list
 python -m app.cli.web_sources fetch chefkoch

@@ -66,6 +66,15 @@ class ProductGroupsWrite(BaseModel):
     food_groups: list[str] | None = Field(max_length=40)
 
 
+class TasteDetail(BaseModel):
+    """Why a product of a recipe is avoided: the avoided food groups it counts as, the avoided products it is."""
+
+    product_id: int
+    name: str
+    groups: list[str]
+    products: list[str]
+
+
 class TasteConflict(BaseModel):
     """Someone a recipe does not suit, and why."""
 
@@ -74,3 +83,5 @@ class TasteConflict(BaseModel):
     level: Level
     # The recipe's products they avoid; empty in lists of recipes
     items: list[str]
+    # The same products with the reason; empty in lists of recipes
+    details: list[TasteDetail] = []

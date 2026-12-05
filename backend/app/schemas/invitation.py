@@ -120,8 +120,5 @@ class MetaRead(BaseModel):
     ai_import: bool = False
     # Unknown barcodes are looked up at Open Food Facts (BARCODE_LOOKUP)
     barcode_lookup: bool = True
-    # The recipe catalogue (CATALOG), with pictures (CATALOG_IMAGES)
-    catalog: bool = True
-    catalog_images: bool = True
     # Links to the newest recipes of other sites (WEB_SOURCES)
     web_sources: bool = False

@@ -15,9 +15,10 @@ import type { RecipeDraft, WebLink, WebLinkPage, WebSource } from '../lib/types'
 /**
  * Recipes on other sites: the newest titles of the sites the operator named, as links. Taking one
  * over runs the ordinary import from a web address and opens the form; nothing is saved unasked.
+ * Shown on the recipes page, as its second view.
  */
 export function WebLinks() {
-  const d = useT().discover;
+  const d = useT().web;
   const gid = useGroupId();
   const [params, setParams] = useSearchParams();
   const site = params.get('site') ?? '';
@@ -68,7 +69,7 @@ export function WebLinks() {
 }
 
 function Links({ site, query }: { site: string; query: string }) {
-  const d = useT().discover;
+  const d = useT().web;
   const gid = useGroupId();
   const params: Record<string, string> = { ...(site ? { source: site } : {}), ...(query ? { q: query } : {}) };
   const found = useInfiniteQuery({
@@ -99,7 +100,7 @@ function Links({ site, query }: { site: string; query: string }) {
 
 function LinkRow({ link }: { link: WebLink }) {
   const t = useT();
-  const d = t.discover;
+  const d = t.web;
   const f = useFormat();
   const gid = useGroupId();
   const navigate = useNavigate();
@@ -107,7 +108,7 @@ function LinkRow({ link }: { link: WebLink }) {
   const take = useMutation({
     mutationFn: () =>
       apiFetch<RecipeDraft>(`/v1/groups/${gid}/recipes/import-url`, { method: 'POST', body: JSON.stringify({ url: link.url }) }),
-    onSuccess: (draft) => navigate('../new', { relative: 'path', state: { draft, photosId: null } }),
+    onSuccess: (draft) => navigate(`/g/${gid}/recipes/new`, { state: { draft, photosId: null } }),
   });
   return (
     <li className="row wrap">
@@ -119,8 +120,8 @@ function LinkRow({ link }: { link: WebLink }) {
             {take.error instanceof ApiError && take.error.code === 'fetch_failed' ? d.webRefused : errorText(take.error)}
             {take.error instanceof ApiError && take.error.code === 'fetch_failed' && (
               <>
-                {' '}<Link to="../import?tab=url&help=browser" relative="path">{d.webFromBrowser}</Link>
-                {aiImport && <> · <Link to="../import?tab=text" relative="path">{d.webAsText}</Link></>}
+                {' '}<Link to={`/g/${gid}/recipes/import?tab=url&help=browser`}>{d.webFromBrowser}</Link>
+                {aiImport && <> · <Link to={`/g/${gid}/recipes/import?tab=text`}>{d.webAsText}</Link></>}
               </>
             )}
           </span>
@@ -128,7 +129,7 @@ function LinkRow({ link }: { link: WebLink }) {
       </span>
       <span className="button-row m-0">
         {link.saved_recipe_id !== null ? (
-          <Link className="button small" to={`../${link.saved_recipe_id}`} relative="path">
+          <Link className="button small" to={`/g/${gid}/recipes/${link.saved_recipe_id}`}>
             <span className="badge ok">{d.saved}</span> {d.webOpenSaved}
           </Link>
         ) : (
@@ -147,7 +148,7 @@ function LinkRow({ link }: { link: WebLink }) {
 
 function ChooseSites({ sources, onClose }: { sources: WebSource[]; onClose: () => void }) {
   const t = useT();
-  const d = t.discover;
+  const d = t.web;
   const gid = useGroupId();
   const queryClient = useQueryClient();
   const { toast } = useFeedback();

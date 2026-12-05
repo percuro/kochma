@@ -32,16 +32,16 @@ test('an own unit, two names for the same unit merged, and a product told its gr
     .poll(async () => ((await (await request.get(`/api/v1/groups/${group.id}/shopping`)).json()) as ShoppingList).items[0].unit?.name)
     .toBe('Stück');
 
-  // Oat yoghurt is no milk: said once, it stays so
-  await createRecipe(request, group.id, { title: 'Müsli', servings: 1, ingredients: [{ text: '1 Becher Haferjoghurt' }], steps: [] });
+  // The name says milk, the household knows better (theirs are baked without): said once, it stays so
+  await createRecipe(request, group.id, { title: 'Jause', servings: 1, ingredients: [{ text: '2 Milchbrötchen' }], steps: [] });
   await page.getByRole('tab', { name: 'Produkte' }).click();
-  await page.getByRole('button', { name: 'Haferjoghurt bearbeiten' }).click();
+  await page.getByRole('button', { name: 'Milchbrötchen bearbeiten' }).click();
   await expect(page.getByRole('button', { name: 'Milch' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Milch' }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
-  await expect(page.getByRole('button', { name: 'Haferjoghurt bearbeiten' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Milchbrötchen bearbeiten' })).toBeVisible();
   type Listed = { name: string; food_groups: string[]; food_groups_set: boolean };
-  const oat = async () =>
-    ((await (await request.get(`/api/v1/groups/${group.id}/products`)).json()) as Listed[]).find((product) => product.name === 'Haferjoghurt');
-  await expect.poll(oat).toMatchObject({ food_groups: ['gluten'], food_groups_set: true });
+  const rolls = async () =>
+    ((await (await request.get(`/api/v1/groups/${group.id}/products`)).json()) as Listed[]).find((product) => product.name === 'Milchbrötchen');
+  await expect.poll(rolls).toMatchObject({ food_groups: ['gluten'], food_groups_set: true });
 });

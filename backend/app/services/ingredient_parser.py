@@ -50,6 +50,9 @@ _PURPOSE = re.compile(
     r"|drizzling|taste|decorat(?:e|ing)))$",
     re.IGNORECASE,
 )
+# Something else to take instead, with an amount of its own ("150 g Sojagranulat oder 500 g veganes
+# Hack"): a note, or the product would be named after both. "Butter oder Margarine" stays one name.
+_ALTERNATIVE = re.compile(r"\s+((?:oder|or|bzw\.?)\s+(?:ca\.?\s+|etwa\s+|about\s+)?\d.*)$", re.IGNORECASE)
 # How recipe sites write "one or more": "Zwiebel(n)", "Zehe/n", "Zweig(e)", "clove(s)"
 _OPTIONAL_PLURAL = re.compile(r"(?<=[^\W\d_])(?:\((?:n|en|e|s|er|nen|es)\)|/(?:n|en|e|s)(?![^\W\d_]))", re.IGNORECASE)
 # "a few sprigs", "etwas Öl": no amount to count with; the word goes to the note
@@ -137,10 +140,14 @@ def parse_line(text: str, is_unit=lambda key: False) -> ParsedLine:
     line = _BRACKETS.sub("", line)
     name, _, after_comma = line.partition(",")
     name = name.strip(" .;:-–")
+    alternative = ""
+    if match := _ALTERNATIVE.search(name):
+        name, alternative = name[: match.start()].strip(" .;:-–"), match.group(1)
     purpose = ""
     if match := _PURPOSE.search(name):
         name, purpose = name[: match.start()].strip(" .;:-–"), match.group(1)
     if not name:
         # Nothing but an amount, or only a note: the line as it was written is the name
         return ParsedLine(None, None, original[:NAME_LENGTH], None)
-    return ParsedLine(amount, unit, name[:NAME_LENGTH], _join_notes([vague or "", purpose, after_comma, *notes]))
+    note = _join_notes([vague or "", purpose, alternative, after_comma, *notes])
+    return ParsedLine(amount, unit, name[:NAME_LENGTH], note)

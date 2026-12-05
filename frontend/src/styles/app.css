@@ -290,10 +290,15 @@ article > .card { margin-top: var(--space-5); }
 .taste-notice > p { flex: none; }
 .taste { display: inline-flex; align-items: baseline; gap: 0.25rem; }
 .taste.allergy { color: var(--danger-text); font-weight: 600; }
+/* A product in the notice: opens what it counts as */
+.taste-item {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 0.15em;
+}
 .taste svg { width: 0.875rem; height: 0.875rem; flex: none; align-self: center; }
 .notice .taste.allergy { color: inherit; }
 
-/* Discover, other sites: the title takes the line, the buttons wrap below it on a phone */
+/* Recipes, other sites: the title takes the line, the buttons wrap below it on a phone */
 .web-title { flex-basis: 14rem; }
 .from-browser { margin-top: var(--space-4); }
 .from-browser summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
