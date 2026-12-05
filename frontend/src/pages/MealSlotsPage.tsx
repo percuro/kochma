@@ -49,7 +49,7 @@ export function MealSlotsPage() {
 
   return (
     <>
-      <p className="m-0"><Link className="back" to=".." relative="path"><ChevronLeftIcon />{p.backToPlan}</Link></p>
+      <p className="m-0"><Link className="back" to="../../more" relative="path"><ChevronLeftIcon />{t.nav.more}</Link></p>
       <h1>{p.meals}</h1>
       {queryState([slots], !!slots.data) ?? (
         <section className="card">

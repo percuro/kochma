@@ -9,12 +9,13 @@ import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useT } from '../i18n';
 import { ApiError, apiFetch, errorText } from '../lib/api';
-import { useMeta } from '../hooks/useMeta';
+import { saveDraft, type ImportedState } from '../lib/quick-add';
+import { newKey } from '../lib/recipes';
 import type { RecipeDraft, WebLink, WebLinkPage, WebSource } from '../lib/types';
 
 /**
  * Recipes on other sites: the newest titles of the sites the operator named, as links. Taking one
- * over runs the ordinary import from a web address and opens the form; nothing is saved unasked.
+ * over reads it from its page and saves it, like a link pasted into the field above the list.
  * Shown on the recipes page, as its second view.
  */
 export function WebLinks() {
@@ -104,11 +105,18 @@ function LinkRow({ link }: { link: WebLink }) {
   const f = useFormat();
   const gid = useGroupId();
   const navigate = useNavigate();
-  const aiImport = useMeta().data?.ai_import === true;
+  const queryClient = useQueryClient();
+  // Read from its page and saved at once, like a link pasted on the recipes page
   const take = useMutation({
-    mutationFn: () =>
-      apiFetch<RecipeDraft>(`/v1/groups/${gid}/recipes/import-url`, { method: 'POST', body: JSON.stringify({ url: link.url }) }),
-    onSuccess: (draft) => navigate(`/g/${gid}/recipes/new`, { state: { draft, photosId: null } }),
+    mutationFn: async () => {
+      const draft = await apiFetch<RecipeDraft>(`/v1/groups/${gid}/recipes/import-url`, { method: 'POST', body: JSON.stringify({ url: link.url }) });
+      return { draft, ...(await saveDraft(gid, draft, newKey())) };
+    },
+    onSuccess: async ({ draft, recipe, photoError }) => {
+      const imported: ImportedState = { warnings: draft.warnings ?? [], photoFailed: photoError !== null };
+      navigate(`/g/${gid}/recipes/${recipe.id}`, { state: { imported } });
+      await queryClient.invalidateQueries({ queryKey: groupKey(gid) });
+    },
   });
   return (
     <li className="row wrap">
@@ -120,8 +128,7 @@ function LinkRow({ link }: { link: WebLink }) {
             {take.error instanceof ApiError && take.error.code === 'fetch_failed' ? d.webRefused : errorText(take.error)}
             {take.error instanceof ApiError && take.error.code === 'fetch_failed' && (
               <>
-                {' '}<Link to={`/g/${gid}/recipes/import?tab=url&help=browser`}>{d.webFromBrowser}</Link>
-                {aiImport && <> · <Link to={`/g/${gid}/recipes/import?tab=text`}>{d.webAsText}</Link></>}
+                {' '}<Link to={`/g/${gid}/recipes/import?tab=browser`}>{d.webFromBrowser}</Link>
               </>
             )}
           </span>

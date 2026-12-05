@@ -66,7 +66,8 @@ test.describe('login through OIDC (Dex)', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Abmelden' }).click();
     await page.getByRole('button', { name: 'Anmelden mit Dex' }).click();
     await dexLogin(page, 'anna@example.org');
-    await expect(page.getByRole('link', { name: 'Profil' })).toBeVisible();
+    // Signed in, in the household: the profile is under "More"
+    await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Mehr' })).toBeVisible();
     await context.close();
   });
 

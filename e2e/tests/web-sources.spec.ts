@@ -56,7 +56,7 @@ test.describe('recipes on other sites', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  test('a link is taken over into the form, saved, and then marked; a site can be hidden', async ({ page, request }) => {
+  test('a link is taken over and saved at once, and then marked; a site can be hidden', async ({ page, request }) => {
     const { group } = await createHousehold(request);
     await page.goto(`/g/${group.id}/recipes`);
     await page.getByRole('button', { name: 'Von anderen Seiten' }).click();
@@ -78,10 +78,8 @@ test.describe('recipes on other sites', () => {
     await expect(page.getByRole('alert')).toContainText('kein Rezept gefunden');
 
     await page.getByRole('button', { name: 'Übernehmen: Kürbissuppe mit Ingwer' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Rezept übernehmen' })).toBeVisible();
-    await expect(page.getByLabel('Titel')).toHaveValue('Kürbissuppe mit Ingwer');
-    await page.getByRole('button', { name: 'Speichern' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Kürbissuppe mit Ingwer' })).toBeVisible();
+    await expect(page.getByText('Gespeichert. Sieh das Rezept kurz durch.')).toBeVisible();
 
     await page.goto(`/g/${group.id}/recipes?tab=web`);
     await page.getByRole('link', { name: /Gespeichertes Rezept öffnen/ }).click();
@@ -113,14 +111,12 @@ test.describe('recipes on other sites', () => {
     expect(code.startsWith('javascript:')).toBe(true);
     await expect(page.getByLabel('JavaScript für den Kurzbefehl')).toBeVisible();
 
-    // On the site, in the browser: the bookmark runs and opens the app's form
+    // On the site, in the browser: the bookmark runs, and the app saves and opens the recipe
     await page.goto(`${SITE}/rezepte/gugelhupf`);
     await page.evaluate((script) => new Function(script)(), decodeURIComponent(code.slice('javascript:'.length)));
-    await expect(page.getByRole('heading', { level: 1, name: 'Rezept übernehmen' })).toBeVisible();
-    await expect(page.getByLabel('Titel')).toHaveValue('Marmorgugelhupf');
-    await expect(page.getByRole('textbox', { name: 'Zutaten' })).toHaveValue('250 g Butter\n4 Eier');
-    await page.getByRole('button', { name: 'Speichern' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Marmorgugelhupf' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Zutaten' }).getByRole('listitem')).toHaveText(['250 gButter', '4Eier']);
+    await expect(page.getByText('Gespeichert. Sieh das Rezept kurz durch.')).toBeVisible();
     // Saved with the address of the page: the list knows it
     await page.goto(`/g/${group.id}/recipes?tab=web`);
     await expect(page.getByRole('list', { name: 'Andere Seiten' }).getByRole('listitem').last()).toContainText('gespeichert');

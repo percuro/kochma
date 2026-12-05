@@ -29,7 +29,7 @@ async function pagesOf(page: Page) {
     `${g}/recipes/${recipe.id}/cook`,
     `${g}/recipes/new`,
     `${g}/recipes/import`,
-    `${g}/recipes/import?tab=app`,
+    `${g}/more`,
     `${g}/shopping`,
     `${g}/shopping/aisles`,
     `${g}/plan`,
@@ -95,8 +95,12 @@ test('the window title follows the page, the navigation follows the width', asyn
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, recipes);
   expect(await position()).toBe('fixed');
-  await expect(navigation.getByRole('link')).toHaveText(['Plan', 'Rezepte', 'Einkauf', 'Vorrat']);
+  await expect(navigation.getByRole('link')).toHaveText(['Plan', 'Rezepte', 'Einkauf', 'Vorrat', 'Mehr']);
   await expect(navigation.getByRole('link', { name: 'Rezepte' })).toHaveAttribute('aria-current', 'page');
+  // What "More" leads to counts as that place, also the pages of the household
+  await open(page, recipes.replace('/recipes', '/household/eaters'));
+  await expect(navigation.getByRole('link', { name: 'Mehr' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Profil' })).toHaveCount(0);
   await page.setViewportSize({ width: 1000, height: 800 });
   expect(await position()).toBe('static');
 });

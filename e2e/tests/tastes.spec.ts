@@ -9,8 +9,10 @@ test('a child who must not eat mushrooms: recipes say so, the filter leaves them
   });
   await createRecipe(request, group.id, { title: 'Tomatensuppe', servings: 4, ingredients: [{ text: '1 kg Tomaten' }], steps: [] });
 
-  await page.goto(`${g}/household`);
-  await page.getByRole('link', { name: 'Wer isst mit' }).click();
+  // "More" is a tab of its own; who eats with the household is its first line
+  await page.goto(`${g}/plan`);
+  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Mehr' }).click();
+  await page.getByRole('link', { name: /^Wer isst mit/ }).click();
   await page.getByLabel('Person ohne Zugang (z. B. ein Kind)').fill('Emma');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await page.getByRole('button', { name: 'Was Emma meidet' }).click();

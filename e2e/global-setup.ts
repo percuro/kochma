@@ -28,7 +28,8 @@ export default async function globalSetup(config: FullConfig) {
     await page.getByLabel('Passwort').fill(password);
     await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   }
-  await expect(page.getByRole('link', { name: 'Profil' })).toBeVisible();
+  // Signed in: without a household the profile icon shows, inside one the tab "More" (since 0.9)
+  await expect(page.getByRole('link', { name: 'Profil' }).or(page.getByRole('link', { name: 'Mehr' }))).toBeVisible();
   await page.context().storageState({ path: '.auth/state.json' });
   await browser.close();
 }

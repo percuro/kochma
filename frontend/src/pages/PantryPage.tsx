@@ -63,7 +63,6 @@ export function PantryPage() {
       <div className="head-row">
         <h1>{p.title}</h1>
         <span className="button-row mt-0">
-          <Link className="button small" to="places">{p.places}</Link>
           <Link className="button small" to="inventory">{p.inventory}</Link>
         </span>
       </div>

@@ -5,7 +5,7 @@ Who a household cooks for, and what each of them does not like or must not eat. 
 ## The people
 
 - **Members** eat with their household from the day they join, under their account's name. Someone who leaves no longer counts; coming back, what they avoid is still there.
-- **People without a login** (children, a partner who does not use the app) are added by name under Household → Who eats with us. Every member can add, rename and remove them and say what they avoid.
+- **People without a login** (children, a partner who does not use the app) are added by name under More → Who eats with us. Every member can add, rename and remove them and say what they avoid.
 
 ## What someone avoids
 

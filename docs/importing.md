@@ -1,18 +1,20 @@
 # Importing recipes
 
-Four ways lead into the recipe collection. Except for the other apps, the result opens in the recipe form to be read through; nothing is saved before that. Where whoever runs the instance named sites, the recipes page also lists [new recipes of other sites](#from-other-sites) as links.
+A recipe is added on the recipes page, in one field: **paste a link or a text, or choose a photo**. The app reads the recipe and saves it at once; it opens with a notice on top that says what was unclear and offers **Edit**, **Discard** (deletes it again, without asking) and **Looks right**. Nothing has to be confirmed in a form first. **By hand** opens the empty form: title, ingredients and steps on top, everything else under "More details".
 
-## From a web address
+## A link
 
-Paste the address of a recipe page. The server reads the description recipe sites publish for search engines (schema.org/Recipe) and the page's photo. See [Import from a web address](configuration.md#import-from-a-web-address) for what the server does and does not fetch.
+Paste the address of a recipe page; Enter or **Add** reads it. The server reads the description recipe sites publish for search engines (schema.org/Recipe) and takes the page's photo along. See [Import from a web address](configuration.md#import-from-a-web-address) for what the server does and does not fetch. A site that refuses the server says so; its recipe is [taken over from the browser](configuration.md#taking-a-recipe-over-from-the-browser) with a bookmark or a shortcut, which saves it the same way.
 
-## From a photo or a text
+## A photo or a text
 
-With a key for the Anthropic API set up by whoever runs the instance: photographs of a cookbook page or a handwritten card, screenshots of a post, or a pasted text. See [Recipes from photos and texts](configuration.md#recipes-from-photos-and-texts).
+With a key for the Anthropic API set up by whoever runs the instance: photographs of a cookbook page or a handwritten card, screenshots of a post, or a pasted text (a link in the text is kept as the source). Several photos chosen together count as one recipe across pages. When a photo or a text holds several recipes, the app asks which to keep, or saves all. The photo a recipe was read from is not kept; add a picture of the dish under Edit. Without a key the field takes links only, and a pasted text opens the form with its first line as the title. See [Recipes from photos and texts](configuration.md#recipes-from-photos-and-texts).
+
+What another app shares into this one (Android's share sheet, the iPhone shortcut) goes the same way: the recipe is saved and opens.
 
 ## From other sites
 
-When the operator names sites with `WEB_SOURCES` ([docs/configuration.md](configuration.md#recipes-on-other-sites)), the recipes page gets a second view, **From other sites**, that lists their newest recipes: the title, the site and the date, newest first, with a search in the titles and a chip for each site. **Take over** loads the recipe from its page through the ordinary [import from a web address](configuration.md#import-from-a-web-address) and opens the form, as if the address had been pasted; **View on the site** opens the page itself. A recipe the household saved from such an address says so and opens the saved one. **Choose sites** hides a site for the whole household.
+When the operator names sites with `WEB_SOURCES` ([docs/configuration.md](configuration.md#recipes-on-other-sites)), the recipes page gets a second view, **From other sites**, that lists their newest recipes: the title, the site and the date, newest first, with a search in the titles and a chip for each site. **Take over** loads the recipe from its page through the ordinary [import from a web address](configuration.md#import-from-a-web-address) and saves it, as if the address had been pasted into the field; **View on the site** opens the page itself. A recipe the household saved from such an address says so and opens the saved one. **Choose sites** hides a site for the whole household.
 
 | Key | Site | What the server reads | Language |
 |---|---|---|---|
@@ -32,6 +34,8 @@ When the operator names sites with `WEB_SOURCES` ([docs/configuration.md](config
 `python -m app.cli.web_sources fetch <key>` shows what the server would read from a site, without saving anything (`--titles 5` also reads titles from the pages of a sitemap).
 
 ## From another recipe app
+
+Under **More → Recipes from another app**.
 
 Choose the export file of the other app. It is read **on your device**; only the recipes you choose go to the server, one by one, each with its photo, the way they would be saved from the form. Recipes whose title is in the collection already are listed but not chosen. Stopping halfway and taking them again creates nothing twice. Ingredient lines go through the same reading as typed ones, so units and products are recognised the same way.
 

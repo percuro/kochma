@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useLocation, useNavigationType, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigationType, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../lib/types';
 import { ME_KEY, useMe } from '../hooks/useMe';
@@ -17,7 +17,7 @@ import { clearCache } from '../lib/offline-cache';
 import { unsubscribeLocally } from '../lib/push';
 import { clearActions } from '../lib/shopping-outbox';
 import { clearBookings } from '../lib/pantry-outbox';
-import { BasketIcon, BookIcon, CalendarIcon, PantryIcon, UserIcon } from './Icons';
+import { BasketIcon, BookIcon, CalendarIcon, ListIcon, PantryIcon, UserIcon } from './Icons';
 import { BrandMark } from './BrandMark';
 
 export function AppLayout() {
@@ -98,12 +98,17 @@ function SignedIn({ me }: { me: Me }) {
             <NavItem to={`/g/${gid}/recipes`} icon={<BookIcon />}>{t.nav.recipes}</NavItem>
             <NavItem to={`/g/${gid}/shopping`} icon={<BasketIcon />}>{t.nav.shopping}</NavItem>
             <NavItem to={`/g/${gid}/pantry`} icon={<PantryIcon />}>{t.nav.pantry}</NavItem>
+            {/* Everything else of the household and the account; its pages under /household count as this place */}
+            <NavItem to={`/g/${gid}/more`} icon={<ListIcon />} also={`/g/${gid}/household`}>{t.nav.more}</NavItem>
           </nav>
         )}
         <span className="spacer" />
-        <NavLink to="/profile" className="icon-button" aria-label={t.nav.profile}>
-          <UserIcon />
-        </NavLink>
+        {/* Inside a household the profile is under "More" */}
+        {!inGroup && (
+          <NavLink to="/profile" className="icon-button" aria-label={t.nav.profile}>
+            <UserIcon />
+          </NavLink>
+        )}
       </header>
       <UpdateBanner />
       <OfflineBanner />
@@ -118,13 +123,17 @@ function SignedIn({ me }: { me: Me }) {
 }
 
 /** One place of the navigation: icon and a short word; the active one gets the highlight. */
-function NavItem({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
-  return (
-    <NavLink to={to}>
+function NavItem({ to, icon, also, children }: { to: string; icon: ReactNode; also?: string; children: ReactNode }) {
+  const { pathname } = useLocation();
+  // NavLink marks its own address; a place that also covers other pages says so itself
+  const here = also !== undefined && (pathname === also || pathname.startsWith(`${also}/`));
+  const content = (
+    <>
       <span className="nav-icon">{icon}</span>
       <span className="nav-label">{children}</span>
-    </NavLink>
+    </>
   );
+  return here ? <Link to={to} className="active" aria-current="page">{content}</Link> : <NavLink to={to}>{content}</NavLink>;
 }
 
 /**

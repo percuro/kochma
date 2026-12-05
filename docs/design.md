@@ -45,3 +45,13 @@ See [accessibility.md](accessibility.md): keyboard, screen readers, contrast and
 ## The pantry: changes, not states
 
 A booking says what changed ("250 g taken"), never what the total is now. Changes add up in any order, so two people booking at the same time, or one of them offline for an hour, never overwrite each other and nothing needs merging. The only absolute statement is a stocktaking, and it carries the version it was made on: if anything was booked since, it is refused and shown instead of overwriting the booking it did not know about. Every change is a line in a journal that keeps what is needed to undo it, so undo works long after the fact and brings back an entry that was used up. Details in [pantry.md](pantry.md).
+
+## Adding a recipe: save first, read through after
+
+Until 0.9 an imported recipe opened in the form and was saved only after it had been read through: a link took the import page, a tab, the form and a button. Most imports are fine as they come, and the ones that are not are easier to judge as a recipe than as a form. So the one field on the recipes page reads a link, a text or a photo and saves the result at once. The recipe opens with what the model was unsure about on top, and the way back is as short as the way in: **Discard** deletes it without asking, because it has only just been made; **Edit** opens the form. What is sent where is said at the field itself (the server loads links; texts and photos go to the model), not on a page one has to find.
+
+The form shows what a recipe needs (title, ingredients, portions, steps) and folds the rest away while it is empty. Saving stays at the bottom of the screen, because the ingredients and steps of a real recipe are longer than a phone.
+
+## Four places and "More"
+
+The plan, the recipes, the shopping list and the pantry are what a household opens every day; they are the first four tabs. Everything else (who eats with it, meals, products and units, aisles, storage places, members, data, the profile) used to sit behind the profile icon or in a corner of one of the four pages, which meant knowing where it was. Now it is one list behind a fifth tab, one tap each, and the four pages keep only what one does there: shopping for the plan, putting away, stocktaking.

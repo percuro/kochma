@@ -9,11 +9,13 @@ import { useSession } from '../hooks/useSession';
 import { useFormat } from '../hooks/useFormat';
 import { useT } from '../i18n';
 import { useFeedback } from '../components/feedback-context';
+import { ChevronLeftIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { LinkBox } from '../components/LinkBox';
 import { useMeta } from '../hooks/useMeta';
 
 export function GroupPage() {
+  const t = useT();
   const group = useGroup();
   const state = queryState([group], !!group.data);
   if (state) return state;
@@ -21,30 +23,15 @@ export function GroupPage() {
   const isAdmin = data.my_role === 'admin';
   return (
     <>
+      <p className="m-0"><Link className="back" to="../more" relative="path"><ChevronLeftIcon />{t.nav.more}</Link></p>
       <h1>{data.name}</h1>
       <Members />
-      <Kitchen />
       {isAdmin && <Invite />}
       {isAdmin && <GroupSettings group={data} />}
       <Data groupId={data.id} />
       <AuditLog />
       {isAdmin && <DeleteGroup group={data} />}
     </>
-  );
-}
-
-/** Who eats with the household, and its products and units. */
-function Kitchen() {
-  const g = useT().group;
-  return (
-    <section className="card">
-      <h2 className="mt-0">{g.kitchen}</h2>
-      <p className="subtle small">{g.kitchenHint}</p>
-      <div className="button-row mt-0">
-        <Link className="button" to="eaters">{g.eatersLink}</Link>
-        <Link className="button" to="kitchen">{g.kitchenLink}</Link>
-      </div>
-    </section>
   );
 }
 

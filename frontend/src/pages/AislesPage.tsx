@@ -17,7 +17,7 @@ export function AislesPage() {
   const state = queryState([aisles], !!aisles.data);
   return (
     <>
-      <p className="m-0"><Link className="back" to=".." relative="path"><ChevronLeftIcon />{s.title}</Link></p>
+      <p className="m-0"><Link className="back" to="../../more" relative="path"><ChevronLeftIcon />{t.nav.more}</Link></p>
       <h1>{s.aislesTitle}</h1>
       {state ?? (
         <>

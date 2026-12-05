@@ -1,7 +1,7 @@
 import { PhotoCredit, SourceLine } from '../components/SourceLine';
 import { TasteNotice } from '../components/Tastes';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
@@ -18,6 +18,7 @@ import { ApiError, apiFetch, errorText } from '../lib/api';
 import { intlLocale } from '../lib/format';
 import { amountText, photoUrl, sections, totalMinutes } from '../lib/recipes';
 import { coverage } from '../lib/pantry';
+import type { ImportedState } from '../lib/quick-add';
 import type { Ingredient, Recipe } from '../lib/types';
 
 export function RecipePage() {
@@ -49,6 +50,8 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
   const [picking, setPicking] = useState(false);
   const [planning, setPlanning] = useState(false);
   const online = useOnline();
+  // Just saved unseen from a link, a text or a photo (QuickAdd): say so, with the way back
+  const imported = (useLocation().state as { imported?: ImportedState } | null)?.imported;
   const minutes = totalMinutes(recipe);
   // Product name -> who avoids it, for the ingredient lines
   const avoided = (name: string): string | null => {
@@ -84,6 +87,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
         <h1>{recipe.title}</h1>
         <Link className="icon-button" to="edit" aria-label={r.edit}><PencilIcon /></Link>
       </div>
+      {imported && <Imported recipe={recipe} imported={imported} />}
       {(facts.length > 0 || recipe.rating !== null) && (
         <p className="facts">
           {minutes !== null && <ClockIcon />}{facts.join(' · ')}
@@ -172,6 +176,47 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
         </p>
       )}
     </article>
+  );
+}
+
+/**
+ * A recipe that was read and saved in one step: what was unclear, and the two ways on from here.
+ * "Discard" deletes it without asking, it has only just been made.
+ */
+function Imported({ recipe, imported }: { recipe: Recipe; imported: ImportedState }) {
+  const t = useT();
+  const q = t.quickAdd;
+  const gid = useGroupId();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { toast } = useFeedback();
+  const discard = useMutation({
+    mutationFn: () => apiFetch(`/v1/groups/${gid}/recipes/${recipe.id}`, { method: 'DELETE' }),
+    onSuccess: async () => {
+      toast(q.discarded);
+      navigate(`/g/${gid}/recipes`, { replace: true });
+      await queryClient.invalidateQueries({ queryKey: groupKey(gid) });
+    },
+  });
+  return (
+    <div className="notice info imported" role="status">
+      <div>
+        <p className="m-0"><strong>{q.imported}</strong></p>
+        {imported.warnings.length > 0 && (
+          <>
+            <p className="m-0">{t.recipeForm.unclear}</p>
+            <ul className="plain-list">{imported.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+          </>
+        )}
+        {imported.photoFailed && <p className="m-0">{q.importedPhotoFailed}</p>}
+        {discard.isError && <p className="error m-0" role="alert">{errorText(discard.error)}</p>}
+        <div className="button-row">
+          <Link className="button small primary" to="edit">{q.edit}</Link>
+          <button type="button" className="button small" disabled={discard.isPending} onClick={() => discard.mutate()}>{q.discard}</button>
+          <button type="button" className="button small" onClick={() => navigate('.', { replace: true, state: null })}>{q.keep}</button>
+        </div>
+      </div>
+    </div>
   );
 }
 

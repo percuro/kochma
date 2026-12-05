@@ -11,7 +11,7 @@ test('switch the interface to English and back', async ({ page, request }) => {
 
   await page.goto(`/g/${group.id}/recipes`);
   await expect(page.getByRole('heading', { level: 1, name: 'Recipes' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Plan', 'Recipes', 'Shopping', 'Pantry']);
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Plan', 'Recipes', 'Shopping', 'Pantry', 'More']);
 
   await page.goto('/profile');
   await page.getByLabel('Language').selectOption('');

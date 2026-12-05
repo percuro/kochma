@@ -33,6 +33,7 @@ const page = {
   meals: lazyPage(() => import('../pages/MealSlotsPage'), (m) => m.MealSlotsPage),
   planShopping: lazyPage(() => import('../pages/PlanShoppingPage'), (m) => m.PlanShoppingPage),
   share: lazyPage(() => import('../pages/SharePage'), (m) => m.SharePage),
+  more: lazyPage(() => import('../pages/MorePage'), (m) => m.MorePage),
 };
 
 // Pages without the app's frame: one-time links (token in the fragment) and registration
@@ -79,6 +80,7 @@ export const router = createBrowserRouter([
               { path: 'pantry/inventory', lazy: page.inventory },
               { path: 'pantry/places', lazy: page.places },
               { path: 'pantry/:productId', lazy: page.pantryProduct },
+              { path: 'more', lazy: page.more },
               { path: 'household', lazy: page.household },
               { path: 'household/kitchen', lazy: page.kitchen },
               { path: 'household/eaters', lazy: page.eaters },

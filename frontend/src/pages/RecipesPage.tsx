@@ -1,7 +1,8 @@
 import { TasteMark } from '../components/Tastes';
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ClockIcon, PlusIcon, PotIcon, SearchIcon } from '../components/Icons';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { ClockIcon, PotIcon, SearchIcon } from '../components/Icons';
+import { QuickAdd, type Shared } from '../components/QuickAdd';
 import { queryState } from '../components/queryState';
 import { Loading } from '../components/Status';
 import { RatingBadge } from '../components/StarRating';
@@ -53,6 +54,8 @@ export function RecipesPage() {
   const web = useMeta().data?.web_sources === true;
   const [params, setParams] = useSearchParams();
   const view = web && params.get('tab') === 'web' ? 'web' : 'own';
+  // Handed over by another app, the bookmark or the shortcut (SharePage): the field takes it from here
+  const shared = (useLocation().state as { shared?: Shared } | null)?.shared;
   const show = (next: 'own' | 'web') => setParams(next === 'web' ? { tab: 'web' } : {}, { replace: true });
 
   // Recipe id -> what the pantry covers; in the order "what can I cook?" ranks them
@@ -88,13 +91,8 @@ export function RecipesPage() {
 
   return (
     <>
-      <div className="head-row">
-        <h1>{r.title}</h1>
-        <Link className="button primary" to="new"><PlusIcon />{r.add}</Link>
-      </div>
-      <div className="button-row">
-        <Link className="button small" to="import">{r.import}</Link>
-      </div>
+      <h1>{r.title}</h1>
+      <QuickAdd shared={shared} />
       {web && (
         <div className="chips segmented" role="group" aria-label={r.views}>
           <button type="button" className="chip" aria-pressed={view === 'own'} onClick={() => show('own')}>{r.ours}</button>

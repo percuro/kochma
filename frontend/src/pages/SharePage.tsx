@@ -7,7 +7,7 @@ import { readLastGroup } from '../lib/storage';
 /**
  * Where "Share" from another app lands (the web app's share target, or a shortcut that opens
  * /share?url=…, or a bookmarklet that opens /share#page=…): the link, text or page goes on to the
- * import of the household used last.
+ * recipes of the household used last, where it is read and saved like something pasted there.
  */
 export function SharePage() {
   const me = useSession();
@@ -19,5 +19,5 @@ export function SharePage() {
   // household that no longer exists says so on the page it leads to
   const target = readLastGroup() ?? me.groups[0]?.id;
   if (!target) return <Navigate to="/" replace />;
-  return <Navigate to={`/g/${target}/recipes/import`} replace state={{ shared: page ? { url: page.url, text: '', page } : sharedContent(params) }} />;
+  return <Navigate to={`/g/${target}/recipes`} replace state={{ shared: page ? { url: page.url, text: '', page } : sharedContent(params) }} />;
 }

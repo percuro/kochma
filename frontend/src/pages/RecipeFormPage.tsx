@@ -111,6 +111,12 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
   const [taken, setTaken] = useState<string[]>([]);
   const [key] = useState(newKey);
   const base = `/v1/groups/${gid}/recipes`;
+  // Title, ingredients and steps are what a recipe needs; the rest is open when it says something
+  const [more, setMore] = useState(
+    () =>
+      !!(initial.description || initial.prep || initial.cook || initial.tags || initial.notes || initial.prepAhead || initial.sourceUrl || initial.sourceName)
+      || (recipe?.meals ?? draft?.meals ?? []).length > 0 || (recipe?.photos.length ?? 0) > 0 || !!draft?.image_url || sources.length > 0,
+  );
 
   const set = (name: keyof Fields) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setFields((current) => ({ ...current, [name]: event.target.value }));
@@ -219,49 +225,15 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
             <input value={fields.title} onChange={set('title')} required maxLength={160} autoComplete="off" />
           </label>
           <label className="field">
-            <span>{f.description} <span className="hint">{f.optional}</span></span>
-            <textarea value={fields.description} onChange={set('description')} rows={2} maxLength={2000} />
-          </label>
-          <div className="grid-3">
-            <label className="field">
-              <span>{f.servings}</span>
-              <input type="number" inputMode="numeric" min={1} max={999} value={fields.servings} onChange={set('servings')} required />
-            </label>
-            <label className="field">
-              <span>{f.prep}</span>
-              <input type="number" inputMode="numeric" min={0} max={10000} value={fields.prep} onChange={set('prep')} />
-            </label>
-            <label className="field">
-              <span>{f.cookTime}</span>
-              <input type="number" inputMode="numeric" min={0} max={10000} value={fields.cook} onChange={set('cook')} />
-            </label>
-          </div>
-          <label className="field">
-            <span>{f.tags} <span className="hint">{f.tagsHint}</span></span>
-            <input value={fields.tags} onChange={set('tags')} autoComplete="off" autoCapitalize="none" />
-          </label>
-          <div className="field">
-            <span id="recipe-meals">{f.meals} <span className="hint">{f.mealsHint}</span></span>
-            <div className="chips" role="group" aria-labelledby="recipe-meals">
-              {MEAL_KINDS.map((kind) => (
-                <button key={kind} type="button" className="chip" aria-pressed={meals.includes(kind)} onClick={() => toggleMeal(kind)}>
-                  {t.plan.kinds[kind]}
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="card form">
-          <label className="field">
             <span>{r.ingredients}</span>
             <textarea value={fields.ingredients} onChange={set('ingredients')} rows={8} spellCheck={false} aria-describedby="ingredients-hint" />
             <span className="hint" id="ingredients-hint">{f.ingredientsHint}</span>
           </label>
           <IngredientPreview text={fields.ingredients} />
-        </section>
-
-        <section className="card form">
+          <label className="field servings-field">
+            <span>{f.servings}</span>
+            <input type="number" inputMode="numeric" min={1} max={999} value={fields.servings} onChange={set('servings')} required />
+          </label>
           <label className="field">
             <span>{r.steps}</span>
             <textarea value={fields.steps} onChange={set('steps')} rows={10} aria-describedby="steps-hint" />
@@ -269,80 +241,109 @@ function RecipeForm({ recipe, draft, initial, sources }: { recipe: Recipe | null
           </label>
         </section>
 
-        <section className="card form">
-          <h2 className="mt-0">{f.photos}</h2>
-          {(kept.length > 0 || picked.length > 0) && (
-            <ul className="photo-grid">
-              {kept.map((photo) => (
-                <li key={photo.id}>
-                  <img src={photoUrl(gid, photo.file, 'small')} alt="" />
-                  <button type="button" className="button small" onClick={() => setRemoved((current) => [...current, photo.id])}>{f.removePhoto}</button>
-                </li>
-              ))}
-              {picked.map((photo) => (
-                <li key={photo.key}>
-                  <img src={photo.url} alt="" />
-                  <button type="button" className="button small" onClick={() => setPicked((current) => current.filter((p) => p.key !== photo.key))}>{f.removePhoto}</button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {sources.length > 0 && (
-            <fieldset className="plain">
-              <legend>{f.sourcePhotos}</legend>
+        {/* Everything a recipe may say besides: folded while there is nothing in it */}
+        <details className="card more-fields" open={more} onToggle={(event) => setMore(event.currentTarget.open)}>
+          <summary><h2 className="inline">{f.more}</h2><span className="subtle small">{f.moreHint}</span></summary>
+          <div className="form">
+            <label className="field">
+              <span>{f.description} <span className="hint">{f.optional}</span></span>
+              <textarea value={fields.description} onChange={set('description')} rows={2} maxLength={2000} />
+            </label>
+            <div className="grid-2">
+              <label className="field">
+                <span>{f.prep}</span>
+                <input type="number" inputMode="numeric" min={0} max={10000} value={fields.prep} onChange={set('prep')} />
+              </label>
+              <label className="field">
+                <span>{f.cookTime}</span>
+                <input type="number" inputMode="numeric" min={0} max={10000} value={fields.cook} onChange={set('cook')} />
+              </label>
+            </div>
+            <label className="field">
+              <span>{f.tags} <span className="hint">{f.tagsHint}</span></span>
+              <input value={fields.tags} onChange={set('tags')} autoComplete="off" autoCapitalize="none" />
+            </label>
+            <div className="field">
+              <span id="recipe-meals">{f.meals} <span className="hint">{f.mealsHint}</span></span>
+              <div className="chips" role="group" aria-labelledby="recipe-meals">
+                {MEAL_KINDS.map((kind) => (
+                  <button key={kind} type="button" className="chip" aria-pressed={meals.includes(kind)} onClick={() => toggleMeal(kind)}>
+                    {t.plan.kinds[kind]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <h3 className="label m-0">{f.photos}</h3>
+            {(kept.length > 0 || picked.length > 0) && (
               <ul className="photo-grid">
-                {sources.map((photo, index) => (
+                {kept.map((photo) => (
+                  <li key={photo.id}>
+                    <img src={photoUrl(gid, photo.file, 'small')} alt="" />
+                    <button type="button" className="button small" onClick={() => setRemoved((current) => [...current, photo.id])}>{f.removePhoto}</button>
+                  </li>
+                ))}
+                {picked.map((photo) => (
                   <li key={photo.key}>
                     <img src={photo.url} alt="" />
-                    <label className="check">
-                      <input type="checkbox" checked={taken.includes(photo.key)} disabled={!taken.includes(photo.key) && room <= 0}
-                        onChange={(e) => setTaken((current) => (e.target.checked ? [...current, photo.key] : current.filter((key) => key !== photo.key)))} />
-                      <span>{f.takeSourcePhoto(index + 1)}</span>
-                    </label>
+                    <button type="button" className="button small" onClick={() => setPicked((current) => current.filter((p) => p.key !== photo.key))}>{f.removePhoto}</button>
                   </li>
                 ))}
               </ul>
-            </fieldset>
-          )}
-          {draft?.image_url && (
-            <label className="check">
-              <input type="checkbox" checked={takeImage} onChange={(e) => setTakeImage(e.target.checked)} />
-              <span>{f.takeImage}</span>
-            </label>
-          )}
-          {room > 0 ? (
+            )}
+            {sources.length > 0 && (
+              <fieldset className="plain">
+                <legend>{f.sourcePhotos}</legend>
+                <ul className="photo-grid">
+                  {sources.map((photo, index) => (
+                    <li key={photo.key}>
+                      <img src={photo.url} alt="" />
+                      <label className="check">
+                        <input type="checkbox" checked={taken.includes(photo.key)} disabled={!taken.includes(photo.key) && room <= 0}
+                          onChange={(e) => setTaken((current) => (e.target.checked ? [...current, photo.key] : current.filter((key) => key !== photo.key)))} />
+                        <span>{f.takeSourcePhoto(index + 1)}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            )}
+            {draft?.image_url && (
+              <label className="check">
+                <input type="checkbox" checked={takeImage} onChange={(e) => setTakeImage(e.target.checked)} />
+                <span>{f.takeImage}</span>
+              </label>
+            )}
+            {room > 0 ? (
+              <label className="field">
+                <span>{f.addPhoto}</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic" multiple onChange={pick} />
+              </label>
+            ) : <p className="subtle small m-0">{f.photoLimit(MAX_PHOTOS_PER_RECIPE)}</p>}
             <label className="field">
-              <span>{f.addPhoto}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic" multiple onChange={pick} />
-            </label>
-          ) : <p className="subtle small m-0">{f.photoLimit(MAX_PHOTOS_PER_RECIPE)}</p>}
-        </section>
-
-        <section className="card form">
-          <label className="field">
-            <span>{r.notes} <span className="hint">{f.optional}</span></span>
-            <textarea value={fields.notes} onChange={set('notes')} rows={3} maxLength={10000} />
-          </label>
-          <label className="field">
-            <span>{f.prepAhead} <span className="hint">{f.optional}</span></span>
-            <input value={fields.prepAhead} onChange={set('prepAhead')} maxLength={300} placeholder={f.prepAheadPlaceholder} />
-            <span className="hint">{f.prepAheadHint}</span>
-          </label>
-          <div className="grid-2">
-            <label className="field">
-              <span>{f.sourceUrl} <span className="hint">{f.optional}</span></span>
-              <input type="url" inputMode="url" value={fields.sourceUrl} onChange={set('sourceUrl')} maxLength={500} placeholder="https://" autoComplete="off" />
+              <span>{r.notes} <span className="hint">{f.optional}</span></span>
+              <textarea value={fields.notes} onChange={set('notes')} rows={3} maxLength={10000} />
             </label>
             <label className="field">
-              <span>{f.sourceName} <span className="hint">{f.optional}</span></span>
-              <input value={fields.sourceName} onChange={set('sourceName')} maxLength={120} autoComplete="off" />
+              <span>{f.prepAhead} <span className="hint">{f.optional}</span></span>
+              <input value={fields.prepAhead} onChange={set('prepAhead')} maxLength={300} placeholder={f.prepAheadPlaceholder} />
+              <span className="hint">{f.prepAheadHint}</span>
             </label>
+            <div className="grid-2">
+              <label className="field">
+                <span>{f.sourceUrl} <span className="hint">{f.optional}</span></span>
+                <input type="url" inputMode="url" value={fields.sourceUrl} onChange={set('sourceUrl')} maxLength={500} placeholder="https://" autoComplete="off" />
+              </label>
+              <label className="field">
+                <span>{f.sourceName} <span className="hint">{f.optional}</span></span>
+                <input value={fields.sourceName} onChange={set('sourceName')} maxLength={120} autoComplete="off" />
+              </label>
+            </div>
           </div>
-        </section>
+        </details>
 
         {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
         {remove.isError && <p className="error" role="alert">{errorText(remove.error)}</p>}
-        <div className="button-row mt-0">
+        <div className="button-row form-actions">
           <button type="submit" className="button primary" disabled={save.isPending}>{save.isPending ? f.saving : t.common.save}</button>
           <Link className="button" to={recipe ? `/g/${gid}/recipes/${recipe.id}` : `/g/${gid}/recipes`}>{t.common.cancel}</Link>
           {recipe && (

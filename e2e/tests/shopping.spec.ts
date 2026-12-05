@@ -130,7 +130,8 @@ test('aisles in the order of the shop, and two names for one product', async ({ 
   await createRecipe(request, group.id, { title: 'Zwiebelkuchen', ingredients: [{ text: '1 kg Zwiebeln' }] });
   await addToList(request, group.id, '2 Zwiebel');
   await page.goto(`/g/${group.id}/shopping`);
-  await page.getByRole('link', { name: 'Abteilungen' }).click();
+  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Mehr' }).click();
+  await page.getByRole('link', { name: /^Abteilungen im Geschäft/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Abteilungen und Produkte' })).toBeVisible();
 
   const aisles = page.locator('section', { has: page.getByRole('heading', { name: 'Abteilungen' }) }).getByRole('listitem');

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0-rc.1 (2026-12-05)
+
+Shorter ways: a recipe is added in one step, and everything else of a household is behind one tab.
+
+- **Adding a recipe:** the recipes page has one field. Paste a link or a text, or choose photos, and the recipe is read and **saved at once**; it opens with a notice that says what was unclear and offers Edit, Discard (deletes it again) and "Looks right". Before, a link took the import page, a tab, the form and saving. "By hand" opens the empty form. Several recipes in one text or photo ask which to keep, or save all.
+- **Sharing into the app, the bookmark and the iPhone shortcut** go the same way: the recipe is saved and opens. A post shared with its caption is read from the caption.
+- **From other sites:** "Take over" saves the recipe directly.
+- **The recipe form is shorter:** title, ingredients, portions and steps; description, times, tags, photos, notes and source are under "More details", open when they hold something. Save stays in reach at the bottom of the screen.
+- **A fifth tab, "More":** who eats with the household, meals, products and units, aisles, storage places, stocktaking, importing from another app, members and data, other households, the profile and logging out, one tap each. The profile icon is gone inside a household; the links to settings left the corners of Plan, Shopping and Pantry.
+- **The import page** keeps what the field does not do: the export of another recipe app and taking a page over from the browser. Old links to its tabs lead to the field.
+- Reading a recipe from a photo no longer offers that photo as the recipe's picture (a page of a book is rarely the dish); add one under Edit.
+
 ## 0.8.0-rc.9 (2026-12-05)
 
 Vegan mince is not mince, and the recipe catalogue is gone.

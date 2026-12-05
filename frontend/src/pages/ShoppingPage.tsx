@@ -91,10 +91,7 @@ export function ShoppingPage() {
   const state = queryState([query], !!items);
   return (
     <>
-      <div className="head-row">
-        <h1>{s.title}</h1>
-        <Link className="button" to="aisles">{s.aisles}</Link>
-      </div>
+      <h1>{s.title}</h1>
       <form className="add-row" onSubmit={add}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={s.placeholder} aria-label={s.addLabel}
           maxLength={300} autoComplete="off" enterKeyHint="done" />

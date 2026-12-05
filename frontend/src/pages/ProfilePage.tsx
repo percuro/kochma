@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, errorText } from '../lib/api';
 import type { Me } from '../lib/types';
@@ -14,6 +14,7 @@ import { useCallbackParams } from '../hooks/useCallbackParams';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { callbackErrorText } from '../lib/oidc';
 import { LegalLinks } from '../components/LegalLinks';
+import { Logout } from '../components/Logout';
 import { setAppearance, storedAppearance, type Appearance } from '../lib/appearance';
 import { OwnSecurityLog } from './SecurityLog';
 
@@ -137,30 +138,5 @@ function ProfileForm({ me }: { me: Me }) {
       {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
       <button type="submit" className="button" disabled={save.isPending || !changed}>{t.common.save}</button>
     </form>
-  );
-}
-
-function Logout() {
-  const t = useT();
-  const { confirm } = useFeedback();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const logout = useMutation({
-    mutationFn: () => apiFetch<void>('/v1/auth/logout', { method: 'POST' }),
-    onSuccess: () => {
-      window.dispatchEvent(new Event('app:logout'));
-      queryClient.clear();
-      queryClient.setQueryData(ME_KEY, null);
-      navigate('/');
-    },
-  });
-  const onLogout = async () => {
-    if (await confirm(t.auth.confirmLogout, { confirmLabel: t.auth.logout })) logout.mutate();
-  };
-  return (
-    <div className="button-row">
-      <button type="button" className="button" onClick={onLogout} disabled={logout.isPending}>{t.auth.logout}</button>
-      {logout.isError && <p className="error" role="alert">{errorText(logout.error)}</p>}
-    </div>
   );
 }

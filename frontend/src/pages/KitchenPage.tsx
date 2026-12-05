@@ -24,10 +24,11 @@ const useUnitList = () => useGroupQuery<UnitListed[]>('/units');
 
 /** Products and units of a household, kept in order: names, aisles, food groups, merging duplicates. */
 export function KitchenPage() {
-  const k = useT().kitchen;
+  const t = useT();
+  const k = t.kitchen;
   return (
     <>
-      <p className="m-0"><Link className="back" to=".." relative="path"><ChevronLeftIcon />{k.back}</Link></p>
+      <p className="m-0"><Link className="back" to="../../more" relative="path"><ChevronLeftIcon />{t.nav.more}</Link></p>
       <h1>{k.title}</h1>
       <Tabs id="kitchen" tabs={TABS} labels={k.tabs} label={k.tabsLabel}>
         {(tab) => (tab === 'products' ? <ProductsTab /> : <UnitsTab />)}

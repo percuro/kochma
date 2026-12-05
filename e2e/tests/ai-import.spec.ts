@@ -69,56 +69,61 @@ test.describe('recipes from photos and texts', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  test('a photo of a cookbook page becomes a draft; the page can be the recipe\'s picture', async ({ page, request, browser }) => {
+  test('a photo of a cookbook page becomes a recipe at once; what was unclear stands on it', async ({ page, request, browser }) => {
     const { group } = await createHousehold(request);
     const png = await samplePhoto(browser);
     await page.goto(`/g/${group.id}/recipes`);
-    await page.getByRole('link', { name: 'Importieren' }).click();
-    await page.getByRole('button', { name: 'Foto', exact: true }).click();
-    await expect(page.getByText('gehen zum Lesen an Anthropic')).toBeVisible();
-    expect(await axeViolations(page, 'import by photo')).toEqual([]);
+    // Where photos and texts go is said where they are given
+    await expect(page.getByText('Text und Fotos liest ein Modell von Anthropic')).toBeVisible();
+    expect(await axeViolations(page, 'recipes with the field to add one')).toEqual([]);
 
-    await page.getByLabel('Fotos aufnehmen oder auswählen').setInputFiles({ name: 'seite.png', mimeType: 'image/png', buffer: png });
-    await expect(page.getByRole('img', { name: 'Foto 1' })).toBeVisible();
     const before = requests.length;
-    await page.getByRole('button', { name: 'Rezept erkennen' }).click();
-
-    await expect(page.getByRole('heading', { level: 1, name: 'Rezept übernehmen' })).toBeVisible();
-    await expect(page.getByLabel('Titel')).toHaveValue('Marillenknödel');
-    await expect(page.getByRole('textbox', { name: 'Zutaten' })).toHaveValue('Für den Teig:\n500 g Topfen\n150 g Zucker\n12 Marillen');
-    await expect(page.getByLabel('Name der Quelle')).toHaveValue('Die gute Küche, S. 212');
-    // What the model was not sure about stands above the form
-    await expect(page.getByRole('note')).toContainText('Menge Zucker schwer lesbar: 150 g oder 180 g');
-    expect(await axeViolations(page, 'form with a draft from a photo')).toEqual([]);
+    await page.getByLabel('Fotos mit dem Rezept auswählen').setInputFiles({ name: 'seite.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByRole('heading', { level: 1, name: 'Marillenknödel' })).toBeVisible();
+    // What the model was not sure about stands on the saved recipe, with the ways on
+    const notice = page.getByRole('status').filter({ hasText: 'Gespeichert. Sieh das Rezept kurz durch.' });
+    await expect(notice).toContainText('Menge Zucker schwer lesbar: 150 g oder 180 g');
+    await expect(notice.getByRole('link', { name: 'Bearbeiten' })).toBeVisible();
+    expect(await axeViolations(page, 'a recipe just read from a photo')).toEqual([]);
     // The picture went out as a JPEG the server made, to the model of the instance
     expect(requests.slice(before)).toEqual([{ model: 'claude-sonnet-5-5', images: ['image/jpeg:/9j/'], text: 'The photos above are the material.', effort: 'medium' }]);
-    // Nothing is saved until the form is
-    expect(await (await request.get(`/api/v1/groups/${group.id}/recipes`)).json()).toEqual([]);
-
-    await page.getByLabel('Foto 1 als Rezeptbild übernehmen').check();
-    await page.getByRole('button', { name: 'Speichern' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Marillenknödel' })).toBeVisible();
-    const cover = page.getByRole('img', { name: 'Foto: Marillenknödel' });
-    await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(640);
     await expect(page.getByRole('region', { name: 'Zutaten' }).getByRole('listitem')).toHaveText(['500 gTopfen', '150 gZucker', '12Marillen']);
+    const saved = (await (await request.get(`/api/v1/groups/${group.id}/recipes`)).json()) as { id: number; title: string }[];
+    expect(saved.map((recipe) => recipe.title)).toEqual(['Marillenknödel']);
+    const full = (await (await request.get(`/api/v1/groups/${group.id}/recipes/${saved[0].id}`)).json()) as { source_name: string };
+    expect(full.source_name).toBe('Die gute Küche, S. 212');
+
+    // "Looks right" puts the notice away
+    await notice.getByRole('button', { name: 'Passt so' }).click();
+    await expect(notice).toBeHidden();
   });
 
-  test('a pasted text with several recipes offers a choice; one without a recipe says so', async ({ page, request }) => {
+  test('a pasted text with several recipes asks which to keep; one without a recipe says so', async ({ page, request }) => {
     const { group } = await createHousehold(request);
-    await page.goto(`/g/${group.id}/recipes/import?tab=text`);
-    const text = page.getByLabel('Text mit dem Rezept');
-    await text.fill('NICHTS als ein schönes Bild');
-    await page.getByRole('button', { name: 'Rezept erkennen' }).click();
+    await page.goto(`/g/${group.id}/recipes`);
+    const field = page.getByRole('textbox', { name: 'Link oder Text mit einem Rezept' });
+    await field.fill('NICHTS als ein schönes Bild');
+    await page.getByRole('button', { name: 'Hinzufügen' }).click();
     await expect(page.getByRole('alert')).toContainText('Darin wurde kein Rezept gefunden');
 
-    await text.fill('ZWEI Rezepte: Marillenknödel und Feta-Pasta …');
-    await page.getByLabel('Link zum Beitrag').fill('https://www.instagram.com/reel/Cabc123/');
-    await page.getByRole('button', { name: 'Rezept erkennen' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Mehrere Rezepte gefunden' })).toBeVisible();
-    await page.getByRole('button', { name: /Feta-Pasta/ }).click();
-    await expect(page.getByLabel('Titel')).toHaveValue('Feta-Pasta');
-    await expect(page.getByLabel('Quelle (Webadresse)')).toHaveValue('https://www.instagram.com/reel/Cabc123/');
-    await expect(page.getByRole('note')).toHaveCount(0);
+    // A link in the text is kept as the source
+    await field.fill('ZWEI Rezepte: Marillenknödel und Feta-Pasta …\nhttps://www.instagram.com/reel/Cabc123/');
+    await page.getByRole('button', { name: 'Hinzufügen' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Mehrere Rezepte gefunden' });
+    await expect(sheet).toBeVisible();
+    expect(await axeViolations(page, 'several recipes found')).toEqual([]);
+    await sheet.getByRole('button', { name: /Feta-Pasta/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Feta-Pasta' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'www.instagram.com' })).toHaveAttribute('href', 'https://www.instagram.com/reel/Cabc123/');
+    expect(((await (await request.get(`/api/v1/groups/${group.id}/recipes`)).json()) as unknown[]).length).toBe(1);
+
+    // Or all of them at once
+    await page.goto(`/g/${group.id}/recipes`);
+    await field.fill('ZWEI Rezepte noch einmal');
+    await page.getByRole('button', { name: 'Hinzufügen' }).click();
+    await sheet.getByRole('button', { name: 'Alle 2 speichern' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole('list', { name: 'Rezepte' }).getByRole('link')).toHaveCount(3);
   });
 
   test('a shared Instagram link asks for the text instead of fetching the page', async ({ page, request }) => {
@@ -128,17 +133,22 @@ test.describe('recipes from photos and texts', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeVisible();
     await page.waitForLoadState('networkidle');
     // What "Share" in another app hands over: mostly a text with the link in it
-    await page.goto('/share?text=' + encodeURIComponent('Schau mal https://www.instagram.com/reel/Cabc123/'));
-    await expect(page).toHaveURL(new RegExp(`/g/${group.id}/recipes/import`));
+    // (the stand-in finds NICHTS in it, as a model would in "look at this")
+    await page.goto('/share?text=' + encodeURIComponent('NICHTS als: Schau mal https://www.instagram.com/reel/Cabc123/'));
+    await expect(page).toHaveURL(new RegExp(`/g/${group.id}/recipes$`));
     await expect(page.getByRole('status').filter({ hasText: 'nur in ihrer eigenen App' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Text', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByLabel('Link zum Beitrag')).toHaveValue('https://www.instagram.com/reel/Cabc123/');
-    expect(await axeViolations(page, 'import by text')).toEqual([]);
+    expect(await axeViolations(page, 'a shared post that needs its text')).toEqual([]);
 
-    // The same when the link is typed into the web address field
-    await page.getByRole('button', { name: 'Webadresse' }).click();
-    await page.getByLabel('Adresse der Seite mit dem Rezept').fill('https://www.instagram.com/p/Cxyz/');
-    await page.getByRole('button', { name: 'Rezept laden' }).click();
-    await expect(page.getByLabel('Link zum Beitrag')).toHaveValue('https://www.instagram.com/p/Cxyz/');
+    // The caption pasted next is read, with the post as its source
+    await page.getByRole('textbox', { name: 'Link oder Text mit einem Rezept' }).fill('Marillenknödel wie von Oma: 500 g Topfen …');
+    await page.getByRole('button', { name: 'Hinzufügen' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Marillenknödel' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Die gute Küche, S. 212' })).toHaveAttribute('href', 'https://www.instagram.com/reel/Cabc123/');
+
+    // The same when the link is typed into the field
+    await page.goto(`/g/${group.id}/recipes`);
+    await page.getByRole('textbox', { name: 'Link oder Text mit einem Rezept' }).fill('https://www.instagram.com/p/Cxyz/');
+    await page.getByRole('button', { name: 'Hinzufügen' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'nur in ihrer eigenen App' })).toBeVisible();
   });
 });

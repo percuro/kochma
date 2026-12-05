@@ -24,7 +24,7 @@ export function EatersPage() {
   const state = queryState([eaters, groups], !!eaters.data && !!groups.data);
   return (
     <>
-      <p className="m-0"><Link className="back" to=".." relative="path"><ChevronLeftIcon />{e.back}</Link></p>
+      <p className="m-0"><Link className="back" to="../../more" relative="path"><ChevronLeftIcon />{t.nav.more}</Link></p>
       <h1>{e.title}</h1>
       <p className="subtle">{e.intro}</p>
       {state ?? (

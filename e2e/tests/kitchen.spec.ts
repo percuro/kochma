@@ -4,8 +4,8 @@ import { addToList, createHousehold, createRecipe } from './helpers';
 test('an own unit, two names for the same unit merged, and a product told its groups', async ({ page, request }) => {
   const { group } = await createHousehold(request);
   const g = `/g/${group.id}`;
-  await page.goto(`${g}/household`);
-  await page.getByRole('link', { name: 'Produkte und Einheiten' }).click();
+  await page.goto(`${g}/more`);
+  await page.getByRole('link', { name: /^Produkte und Einheiten/ }).click();
   await expect(page.getByRole('heading', { name: 'Produkte und Einheiten', level: 1 })).toBeVisible();
 
   // A unit of the household's own, then a line that uses it

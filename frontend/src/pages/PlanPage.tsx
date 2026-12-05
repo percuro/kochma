@@ -198,7 +198,6 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
         {!thisWeek && <button type="button" className="button small" onClick={() => goTo(null)}>{p.thisWeek}</button>}
         <span className="spacer" />
         <Link className="button small" to={`shopping?start=${shopFrom}&end=${addDays(data.start, 6)}`}>{p.shop}</Link>
-        <Link className="button small" to="meals">{p.meals}</Link>
       </div>
       {!online && <p className="notice info" role="status">{p.offline}</p>}
       <div className="cols">

@@ -82,7 +82,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByText('Milch')).toBeVisible();
     await check('shopping: put away what was ticked');
 
-    await visit(`/share?text=${encodeURIComponent('Linsensuppe https://example.org/linsensuppe')}`);
+    // A shared post: the platform gives no text, the field says what to do (nothing is fetched)
+    await visit(`/share?url=${encodeURIComponent('https://www.instagram.com/reel/Cabc123/')}`);
+    await expect(page.getByRole('status').filter({ hasText: 'nur in ihrer eigenen App' })).toBeVisible();
     await check('share');
 
     await visit('/g/999999/plan');

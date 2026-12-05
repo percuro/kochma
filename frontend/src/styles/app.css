@@ -320,3 +320,29 @@ article > .card { margin-top: var(--space-5); }
 .levels .chip.allergy[aria-pressed='true'] { background: var(--danger-bg); color: var(--danger-text); border-color: currentColor; }
 /* A button beside a field keeps the width of its text */
 .add-row > .button { flex: none; }
+
+/* ---------- Adding a recipe in one step (0.9) ---------- */
+/* The one field: a single line for a link, growing with a pasted text */
+.quick-add { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+.quick-add textarea { min-height: var(--tap); resize: none; }
+.quick-add .button-row { margin: 0; }
+/* The recipe that was just saved unseen: its notice carries the ways on */
+.imported .button-row { margin: var(--space-2) 0 0; }
+
+/* The recipe form: saving stays in reach, above the navigation of a phone */
+.form-actions {
+  position: sticky; bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); z-index: 2;
+  margin: 0 calc(-1 * var(--gutter)); padding: var(--space-3) var(--gutter);
+  background: var(--bg); border-top: 1px solid var(--border);
+}
+@media (min-width: 52.5rem) { .form-actions { bottom: 0; } }
+/* What a recipe may say besides its title, ingredients and steps: folded while empty */
+details.more-fields > .form { margin-top: var(--space-3); }
+.servings-field { max-width: 8rem; }
+details.more-fields > summary { flex-wrap: wrap; }
+
+/* ---------- "More": the places behind the fifth tab, one line each ---------- */
+.more-list .row > svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--muted); }
+.more-list .main > span { display: block; }
+.more-list .meta { white-space: normal; }
+details.more-fields > summary .subtle { font-weight: 400; }

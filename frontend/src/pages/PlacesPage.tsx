@@ -44,7 +44,7 @@ export function PlacesPage() {
 
   return (
     <>
-      <p className="m-0"><Link className="back" to=".." relative="path"><ChevronLeftIcon />{p.backToPantry}</Link></p>
+      <p className="m-0"><Link className="back" to="../../more" relative="path"><ChevronLeftIcon />{t.nav.more}</Link></p>
       <h1>{p.places}</h1>
       {queryState([places], !!places.data) ?? (
         <section className="card">
