@@ -60,6 +60,7 @@ ROUTES = {
     ("DELETE", "/v1/groups/{group_id}/locations/{location_id}"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/shopping/{item_id}"): (404, {"checked": True}),
     ("DELETE", "/v1/groups/{group_id}/shopping/{item_id}"): (404, None),
+    ("DELETE", "/v1/groups/{group_id}/recipes/{recipe_id}/cook-notes/{cook_log_id}"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, {"servings": 9}),
     ("DELETE", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, None),
     ("POST", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}/done"): (404, None),
@@ -132,6 +133,9 @@ GROUP_ROUTES = [
     ("GET", "/plan", None),
     ("POST", "/plan/entries", {"day": "2026-11-24", "kind": "note", "note": "x"}),
     ("GET", "/plan/suggestions", None),
+    ("POST", "/plan/proposal", {"start": "2026-11-23", "end": "2026-11-29", "slot_ids": [1]}),
+    ("POST", "/plan/proposal/repeat", {"source": "2026-11-16", "start": "2026-11-23", "end": "2026-11-29"}),
+    ("POST", "/plan/proposal/wish", {"text": "leicht"}),
     ("POST", "/plan/shopping/preview", {"start": "2026-11-23", "end": "2026-11-29"}),
     ("POST", "/plan/shopping", {"lines": []}),
     ("GET", "/meal-slots", None),
@@ -188,6 +192,8 @@ class IsolationTest(unittest.TestCase):
             json={"units": [{"unit_id": pack["id"], "amount": "1000"}]},
         )
         stock = self.bert.get(f"{self.base}/pantry/products/{flour['product_id']}").json()
+        # A note from cooking the recipe
+        cooked = self.bert.post(f"{self.base}/recipes/{recipe['id']}/cooked", json={"note": "Weniger Salz"}).json()
         # The meal plan: an entry in one of the meals
         slot = self.bert.get(f"{self.base}/meal-slots").json()[0]
         planned = self.bert.post(
@@ -213,6 +219,7 @@ class IsolationTest(unittest.TestCase):
             "unit_id": pack["id"],
             "product_id": item["product"]["id"],
             "recipe_id": recipe["id"],
+            "cook_log_id": cooked["cook_notes"][0]["id"],
             "photo_id": added["id"],
             "file": added["file"],
             "item_id": item["id"],

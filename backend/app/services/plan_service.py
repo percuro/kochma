@@ -10,6 +10,7 @@ the cooking mode (recipe_service.mark_cooked), eating leftovers or something fro
 takes it out.
 """
 
+import random
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -210,6 +211,288 @@ def suggestions(ctx: GroupContext, servings: int | None, today: date, slot_id: i
             )
         )
     return [item for _, item in sorted(ranked, key=lambda pair: pair[0])]
+
+
+# ---------- Suggest a week ----------
+
+# The longest stretch one proposal fills
+PROPOSAL_DAYS = 14
+# Closer than this to the day it was last cooked or is planned, a recipe is held back
+REPEAT_DAYS = 14
+# Not cooked for this long, a recipe says so
+LONG_AGO_DAYS = 28
+QUICK_MINUTES = 30
+LONG_MINUTES = 60
+# How much chance moves a recipe: enough that another ``seed`` gives another week among near equals,
+# too little to put a recipe nobody likes before one that uses up the spinach
+JITTER = 0.75
+
+
+@dataclass
+class _Candidate:
+    recipe: Recipe
+    summary: dict
+    cover: Cover
+    # The meals it suits; a recipe that says nothing counts as a main meal
+    kinds: list[str]
+    # How many people do not like it (nobody is allergic: those recipes are no candidates)
+    dislikes: int
+    minutes: int | None
+    tags: set[str]
+    # The days it is on the plan, in and around the stretch
+    planned: list[date]
+
+
+def _proposal_range(start: date, end: date) -> None:
+    if end < start or (end - start).days >= PROPOSAL_DAYS:
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "range_invalid",
+            f"A proposal covers at most {PROPOSAL_DAYS} days",
+            max=PROPOSAL_DAYS,
+        )
+
+
+def _known(ctx: GroupContext, today: date, ids: Iterable[int] | None = None):
+    """Every recipe (or those of ``ids``) with its summary as the lists show it, and what judges it:
+    yields (recipe, summary); ``found`` and ``soon`` are what ``cover`` needs."""
+    found = stock_service.holdings(ctx)
+    soon = _soon(found, today)
+    cooked = recipe_service._cooked(ctx)
+    ratings = recipe_service._ratings(ctx)
+    tastes = taste_service.conflicts(ctx, items=False)
+    recipes = []
+    for recipe in _recipes(ctx, ids).values():
+        summary = {
+            **recipe_service._summary(recipe, cooked),
+            **recipe_service.rating_fields(ratings.get(recipe.id, []), ctx.user.id),
+            "tastes": tastes.get(recipe.id, []),
+        }
+        recipes.append((recipe, summary))
+    return recipes, found, soon, bool(tastes), bool(cooked)
+
+
+def _judge(
+    c: _Candidate,
+    day: date,
+    first: date,
+    near_tags: list[set[str]],
+    used_soon: set[str],
+    wished: bool,
+    picky: bool,
+    history: bool,
+    chance: float,
+) -> tuple[float, list[dict]]:
+    """How well a recipe suits a day of the proposal, and the reasons it gives for itself."""
+    score = chance
+    reasons: list[dict] = []
+    if wished:
+        score += 3
+        reasons.append({"code": "wished"})
+    # What runs out soon is used up once, and best early in the week
+    fresh = [name for name in c.cover.uses_soon if name not in used_soon]
+    if fresh:
+        score += min(len(fresh), 2) * (1.0 if (day - first).days <= 2 else 0.5)
+        reasons.append({"code": "uses_soon", "names": fresh})
+    lacking = c.cover.missing + c.cover.short
+    if lacking == 0 and c.cover.unknown == 0 and c.recipe.ingredients:
+        score += 1.5
+        reasons.append({"code": "all_there"})
+    else:
+        score -= 0.3 * min(lacking, 5)
+    # Not rated counts as in the middle
+    rating = c.summary["rating"]
+    score += (rating or 3) - 3
+    if rating is not None and rating >= 4:
+        reasons.append({"code": "liked", "rating": rating})
+    last = c.summary["last_cooked_on"]
+    nearest = min((abs((day - other).days) for other in [*c.planned, *([last] if last else [])]), default=None)
+    if nearest is not None and nearest < REPEAT_DAYS:
+        # Held back, not ruled out: a household with five recipes still gets a week
+        score -= 3 * (1 - nearest / REPEAT_DAYS)
+    elif last is None:
+        score += 0.5
+        if history:
+            reasons.append({"code": "never"})
+    else:
+        gap = (day - last).days
+        score += min(gap / 60, 1.0)
+        if gap >= LONG_AGO_DAYS:
+            reasons.append({"code": "long_ago", "days": gap})
+    if day.weekday() < 5 and c.minutes is not None:
+        if c.minutes <= QUICK_MINUTES:
+            score += 0.5
+            reasons.append({"code": "quick", "minutes": c.minutes})
+        elif c.minutes > LONG_MINUTES:
+            score -= 0.5
+    # Not pasta two days running
+    if any(c.tags & tags for tags in near_tags):
+        score -= 0.5
+    score -= 1.5 * c.dislikes
+    if picky and not c.dislikes:
+        reasons.append({"code": "suits_all"})
+    return score, reasons
+
+
+def _proposed(day: date, slot_id: int | None, summary: dict, servings: int, judged: Cover, reasons: list[dict]) -> dict:
+    return {
+        "day": day,
+        "slot_id": slot_id,
+        "recipe": summary,
+        "servings": servings,
+        "cover": judged.read(),
+        "reasons": reasons,
+        "kept": False,
+    }
+
+
+def propose(
+    ctx: GroupContext,
+    start: date,
+    end: date,
+    slot_ids: list[int],
+    today: date,
+    servings: int | None = None,
+    seed: int = 0,
+    keep: list[dict] | None = None,
+    skip: Iterable[int] = (),
+    prefer: Iterable[int] = (),
+    avoid: Iterable[int] = (),
+) -> dict:
+    """ "Suggest a week": a recipe for every free meal of ``slot_ids`` from ``start`` to ``end``
+    (today at the earliest). Saves nothing; what is taken over is planned like anything else.
+
+    A recipe someone is allergic to is never proposed, nor one that is on the plan in these days
+    already, and none twice. Among the rest each day takes what suits it best: what uses up food that
+    runs out soon (early in the week first), what the pantry covers, what the household likes, what
+    was not cooked for long, what is quick on a working day, what differs from the day before; a
+    recipe someone does not like or that was cooked or is planned within two weeks is held back.
+    Every proposal says why (``reasons``).
+
+    The same ``seed`` gives the same week. ``keep`` holds proposals that stay as they are
+    ({day, slot_id, recipe_id}) and ``skip`` recipes not wanted, so "another one" for a day sends
+    the rest as ``keep``, the rejected ones as ``skip`` and the next ``seed``. ``prefer`` and
+    ``avoid`` carry a wish (plan_ai): preferred recipes move forward, avoided ones are left out.
+
+    The pantry is judged as it is today: that Monday's dinner uses the eggs Wednesday's counts on
+    shows when shopping for the plan."""
+    _proposal_range(start, end)
+    slots = sorted(
+        {slot_id: get_slot(ctx, slot_id) for slot_id in slot_ids}.values(), key=lambda slot: (slot.position, slot.id)
+    )
+    around = _entries_between(ctx, start - timedelta(days=REPEAT_DAYS), end + timedelta(days=REPEAT_DAYS))
+    taken = {(entry.day, entry.slot_id) for entry in around if entry.slot_id is not None}
+    planned: dict[int, list[date]] = {}
+    for entry in around:
+        if entry.kind == KIND_RECIPE and entry.recipe_id is not None:
+            planned.setdefault(entry.recipe_id, []).append(entry.day)
+
+    recipes, found, soon, picky, history = _known(ctx, today)
+    candidates: dict[int, _Candidate] = {}
+    for recipe, summary in recipes:
+        allergies, dislikes = taste_service.weight(summary["tastes"])
+        if allergies:
+            continue
+        candidates[recipe.id] = _Candidate(
+            recipe=recipe,
+            summary=summary,
+            cover=cover(found, recipe, servings or recipe.servings, soon),
+            kinds=summary["meals"] or [MEAL_MAIN],
+            dislikes=dislikes,
+            minutes=(recipe.prep_minutes or 0) + (recipe.cook_minutes or 0) or None,
+            tags={tag.casefold() for tag in summary["tags"]},
+            planned=planned.get(recipe.id, []),
+        )
+
+    first = max(start, today)
+    days = [first + timedelta(days=offset) for offset in range((end - first).days + 1)]
+    out = set(skip) | set(avoid)
+    wished = set(prefer)
+    picks: dict[tuple[date, int], dict] = {}
+    tags_on: dict[date, list[set[str]]] = {}
+    used: set[int] = set()
+    used_soon: set[str] = set()
+
+    def near(day: date) -> list[set[str]]:
+        return [tags for offset in (-1, 0, 1) for tags in tags_on.get(day + timedelta(days=offset), [])]
+
+    def take(day: date, slot_id: int, c: _Candidate, reasons: list[dict], kept: bool) -> None:
+        picks[(day, slot_id)] = {
+            **_proposed(day, slot_id, c.summary, servings or c.recipe.servings, c.cover, reasons),
+            "kept": kept,
+        }
+        tags_on.setdefault(day, []).append(c.tags)
+        used.add(c.recipe.id)
+        used_soon.update(c.cover.uses_soon)
+
+    def judge(c: _Candidate, day: date, slot_id: int) -> tuple[float, list[dict]]:
+        # A random number of its own per recipe, day and meal: keeping one day does not move the others
+        chance = random.Random(f"{seed}:{c.recipe.id}:{day.isoformat()}:{slot_id}").random() * JITTER
+        return _judge(c, day, first, near(day), used_soon, c.recipe.id in wished, picky, history, chance)
+
+    wanted_slots = {slot.id for slot in slots}
+    for item in keep or []:
+        spot = (item["day"], item["slot_id"])
+        c = candidates.get(item["recipe_id"])
+        if c is None or c.recipe.id in used or spot in taken or spot in picks:
+            continue
+        if item["day"] not in days or item["slot_id"] not in wanted_slots:
+            continue
+        take(*spot, c, judge(c, *spot)[1], True)
+
+    still_open: list[dict] = []
+    for day in days:
+        for slot in slots:
+            if (day, slot.id) in taken or (day, slot.id) in picks:
+                continue
+            best: tuple[float, str, _Candidate, list[dict]] | None = None
+            for c in candidates.values():
+                if c.recipe.id in used or c.recipe.id in out:
+                    continue
+                if slot.kind is not None and slot.kind not in c.kinds:
+                    continue
+                if any(start <= other <= end for other in c.planned):
+                    continue
+                score, reasons = judge(c, day, slot.id)
+                title = c.recipe.title.casefold()
+                if best is None or (score, best[1]) > (best[0], title):
+                    best = (score, title, c, reasons)
+            if best is None:
+                still_open.append({"day": day, "slot_id": slot.id})
+            else:
+                take(day, slot.id, best[2], best[3], False)
+
+    order = {slot.id: index for index, slot in enumerate(slots)}
+    items = [picks[spot] for spot in sorted(picks, key=lambda spot: (spot[0], order[spot[1]]))]
+    return {"start": start, "end": end, "items": items, "open": still_open}
+
+
+def repeat(ctx: GroupContext, source: date, start: date, end: date, today: date) -> dict:
+    """ "Repeat a week": the recipes of the week of ``source``, each on its weekday and in its meal
+    between ``start`` and ``end`` (today at the earliest), where that meal is still free. In the
+    shape of a proposal; saves nothing. Leftovers, notes and things from the pantry are not repeated."""
+    _proposal_range(start, end)
+    shift = monday(start) - monday(source)
+    first = max(start, today)
+    past = _entries_between(ctx, monday(source), monday(source) + timedelta(days=WEEK - 1))
+    wanted = [entry for entry in past if entry.kind == KIND_RECIPE and entry.recipe_id is not None]
+    taken = {(entry.day, entry.slot_id) for entry in _entries_between(ctx, start, end) if entry.slot_id is not None}
+    recipes, found, soon, _, _ = _known(ctx, today, {entry.recipe_id for entry in wanted})
+    known = {recipe.id: (recipe, summary) for recipe, summary in recipes}
+    items = []
+    for entry in wanted:
+        day = entry.day + shift
+        if not first <= day <= end or (day, entry.slot_id) in taken or entry.recipe_id not in known:
+            continue
+        recipe, summary = known[entry.recipe_id]
+        portions = entry.servings or recipe.servings
+        items.append(
+            _proposed(
+                day, entry.slot_id, summary, portions, cover(found, recipe, portions, soon), [{"code": "repeated"}]
+            )
+        )
+    items.sort(key=lambda item: item["day"])
+    return {"start": start, "end": end, "items": items, "open": []}
 
 
 # ---------- Tomorrow ----------

@@ -1,6 +1,8 @@
 """Units and products of a household, kept in order: own units, renaming, merging, deleting."""
 
+import json
 import unittest
+from datetime import date
 
 from tests.support import GroupSetupMixin
 
@@ -163,3 +165,49 @@ class LeftoverProductTests(GroupSetupMixin, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CookNoteTests(GroupSetupMixin, unittest.TestCase):
+    def setUp(self):
+        super().setUp()
+        body = {"title": "Gulasch", "servings": 4, "ingredients": [], "steps": []}
+        self.recipe = self.alex.post(f"{self.base}/recipes", json=body).json()
+        self.path = f"{self.base}/recipes/{self.recipe['id']}"
+
+    def cooked(self, client, on: date, **body) -> dict:
+        today, self.env.today = self.env.today, on
+        response = client.post(f"{self.path}/cooked", json=body)
+        self.env.today = today
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def test_a_note_from_cooking_stays_with_the_recipe_the_latest_first(self):
+        self.assertEqual(self.recipe["cook_notes"], [])
+        self.cooked(self.alex, date(2026, 11, 1), note="  Weniger   Salz ")
+        self.cooked(self.sam, date(2026, 11, 10))
+        answer = self.cooked(self.sam, date(2026, 11, 20), note="10 Minuten länger schmoren")
+        self.assertEqual(
+            [(note["cooked_on"], note["name"], note["note"]) for note in answer["cook_notes"]],
+            [("2026-11-20", "Sam", "10 Minuten länger schmoren"), ("2026-11-01", "Alex", "Weniger Salz")],
+        )
+        self.assertEqual(self.alex.get(self.path).json()["cook_notes"], answer["cook_notes"])
+        self.assertEqual(self.alex.post(f"{self.path}/cooked", json={"note": "x" * 301}).status_code, 422)
+
+    def test_a_note_can_be_removed_and_the_cooking_stays(self):
+        note = self.cooked(self.alex, date(2026, 11, 1), note="Weniger Salz")["cook_notes"][0]
+        self.assertEqual(self.sam.delete(f"{self.path}/cook-notes/{note['id']}").status_code, 204)
+        recipe = self.alex.get(self.path).json()
+        self.assertEqual((recipe["cook_notes"], recipe["cooked_count"]), ([], 1))
+        self.assertEqual(self.sam.delete(f"{self.path}/cook-notes/{note['id']}").status_code, 404)
+        self.assertEqual(self.sam.delete(f"{self.base}/recipes/99999/cook-notes/{note['id']}").status_code, 404)
+
+    def test_notes_move_with_the_household(self):
+        self.cooked(self.alex, date(2026, 11, 1), note="Weniger Salz")
+        export = self.alex.get(f"{self.base}/export.json").json()
+        self.assertEqual(export["cook_log"][0]["note"], "Weniger Salz")
+        imported = self.alex.post("/v1/groups/import", content=json.dumps(export).encode()).json()
+        recipes = self.alex.get(f"/v1/groups/{imported['group_id']}/recipes").json()
+        moved = self.alex.get(f"/v1/groups/{imported['group_id']}/recipes/{recipes[0]['id']}").json()
+        self.assertEqual(
+            [(note["cooked_on"], note["note"]) for note in moved["cook_notes"]], [("2026-11-01", "Weniger Salz")]
+        )

@@ -111,7 +111,7 @@ def household(ctx: GroupContext) -> dict:
                 for item in items
             ],
             "cook_log": [
-                {"recipe_id": row.recipe_id, "cooked_on": row.cooked_on, "servings": row.servings}
+                {"recipe_id": row.recipe_id, "cooked_on": row.cooked_on, "servings": row.servings, "note": row.note}
                 for row in ctx.db.scalars(select(CookLog).where(CookLog.group_id == gid).order_by(CookLog.id))
             ],
             "shopping_list": shopping_service.list_items(ctx)["items"],

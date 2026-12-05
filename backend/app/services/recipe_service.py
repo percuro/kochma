@@ -19,7 +19,7 @@ from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.auth_service import utcnow
 from app.services.catalog_ids import license_url
-from app.services.catalog_service import Kitchen, unit_read
+from app.services.catalog_service import Kitchen, product_ref, unit_read
 from app.services.ingredient_parser import name_key
 from app.services.quantity import limited
 
@@ -71,6 +71,35 @@ def _ratings(ctx: GroupContext, recipe_id: int | None = None) -> dict[int, list[
     for rid, user_id, name, stars in ctx.db.execute(query):
         result.setdefault(rid, []).append({"user_id": user_id, "name": name, "stars": stars})
     return result
+
+
+# How many notes from cooking a recipe shows
+COOK_NOTES = 10
+
+
+def cook_notes(ctx: GroupContext, recipe_id: int) -> list[dict]:
+    """What the cooks noted after cooking the recipe ("less salt next time"), the latest first."""
+    rows = ctx.db.execute(
+        select(CookLog.id, CookLog.cooked_on, CookLog.note, User.display_name)
+        .join(User, User.id == CookLog.user_id)
+        .where(CookLog.group_id == ctx.group.id, CookLog.recipe_id == recipe_id, CookLog.note.is_not(None))
+        .order_by(CookLog.cooked_on.desc(), CookLog.id.desc())
+        .limit(COOK_NOTES)
+    )
+    return [{"id": row[0], "cooked_on": row[1], "note": row[2], "name": row[3]} for row in rows]
+
+
+def delete_cook_note(ctx: GroupContext, recipe_id: int, cook_log_id: int) -> None:
+    """The note goes; that the recipe was cooked that day stays."""
+    log = ctx.db.scalar(
+        select(CookLog).where(
+            CookLog.id == cook_log_id, CookLog.recipe_id == recipe_id, CookLog.group_id == ctx.group.id
+        )
+    )
+    if log is None or log.note is None:
+        raise AppError(status.HTTP_404_NOT_FOUND, "cook_note_not_found", "Note not found")
+    log.note = None
+    ctx.db.commit()
 
 
 def rating_fields(ratings: list[dict], user_id: int) -> dict:
@@ -134,6 +163,7 @@ def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None, ta
         "source_note": recipe.source_note,
         "catalog_id": recipe.catalog_id,
         "notes": recipe.notes,
+        "cook_notes": cook_notes(ctx, recipe.id),
         "prep_ahead": recipe.prep_ahead,
         "ingredients": [
             {
@@ -141,7 +171,7 @@ def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None, ta
                 "section": ingredient.section,
                 "amount": ingredient.amount,
                 "unit": unit_read(ingredient.unit),
-                "product": {"id": ingredient.product.id, "name": ingredient.product.name},
+                "product": product_ref(ingredient.product),
                 "note": ingredient.note,
                 "stock": stock_service.ingredient_stock(stock.get(ingredient.product_id), ingredient),
             }
@@ -360,9 +390,11 @@ def mark_cooked(
     key: str | None = None,
     leftovers: stock_service.Leftovers | None = None,
     plan_entry_id: int | None = None,
+    note: str | None = None,
 ) -> dict:
     """Note that the recipe was cooked; ``used`` is what it took from the pantry and ``leftovers`` what
-    went back into it, booked as one batch. ``plan_entry_id``: the entry of the meal plan it was cooked for."""
+    went back into it, booked as one batch. ``plan_entry_id``: the entry of the meal plan it was cooked
+    for. ``note``: what the cook wants to remember for next time."""
     recipe = get_recipe(ctx, recipe_id)
     if idempotency.previous(ctx, key, "cooked") is not None:
         return {**recipe_read(ctx, recipe), "batch": None, "short": []}
@@ -370,7 +402,9 @@ def mark_cooked(
 
     # Cooked on a device without a connection, the entry may have been removed in the meantime: cooked all the same
     entry = plan_service.find_entry(ctx, plan_entry_id) if plan_entry_id is not None else None
-    log = CookLog(group_id=ctx.group.id, recipe_id=recipe.id, user_id=ctx.user.id, cooked_on=today, servings=servings)
+    log = CookLog(
+        group_id=ctx.group.id, recipe_id=recipe.id, user_id=ctx.user.id, cooked_on=today, servings=servings, note=note
+    )
     ctx.db.add(log)
     booked = stock_service.cooked(ctx, recipe, used or [], leftovers, today)
     ctx.db.flush()

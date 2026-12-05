@@ -203,10 +203,10 @@ class TasteTests(GroupSetupMixin, unittest.TestCase):
         tastes = self.alex.get(f"{self.base}/recipes/{salad['id']}").json()["tastes"]
         self.assertEqual([(t["name"], t["items"]) for t in tastes], [("Sam", ["Gurke"])])
         # Merged into another name, the dislike goes along
-        self.alex.post(f"{self.base}/shopping", json={"text": "Gurken"})
-        cucumbers = next(p for p in self.alex.get(f"{self.base}/products").json() if p["name"] == "Gurken")
+        self.alex.post(f"{self.base}/shopping", json={"text": "Salatgurken"})
+        cucumbers = next(p for p in self.alex.get(f"{self.base}/products").json() if p["name"] == "Salatgurken")
         self.alex.post(f"{self.base}/products/{cucumber['id']}/merge", json={"into": cucumbers["id"]})
-        self.assertEqual(self.eater("Sam")["dislikes"][0]["name"], "Gurken")
+        self.assertEqual(self.eater("Sam")["dislikes"][0]["name"], "Salatgurken")
         # Wrong ways to say it
         sam_id = self.eater("Sam")["id"]
         for items, code in (

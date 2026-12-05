@@ -9,17 +9,17 @@ import { PlanRecipeSheet } from '../components/PlanRecipeSheet';
 import { RatingBadge, StarRating } from '../components/StarRating';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
-import { groupKey, useGroupId } from '../hooks/useGroupData';
+import { groupKey, useGroupId, useGroupMutation } from '../hooks/useGroupData';
 import { useRecipe } from '../hooks/useKitchen';
 import { useOnline } from '../hooks/useOnline';
 import { useRating } from '../hooks/usePantry';
 import { useT } from '../i18n';
 import { ApiError, apiFetch, errorText } from '../lib/api';
 import { intlLocale } from '../lib/format';
-import { amountText, photoUrl, sections, totalMinutes } from '../lib/recipes';
-import { coverage } from '../lib/pantry';
+import { amountText, ingredientName, photoUrl, sections, totalMinutes } from '../lib/recipes';
+import { coverage, daysUntil } from '../lib/pantry';
 import type { ImportedState } from '../lib/quick-add';
-import type { Ingredient, Recipe } from '../lib/types';
+import type { CookNote, Ingredient, Recipe } from '../lib/types';
 
 export function RecipePage() {
   const t = useT();
@@ -136,7 +136,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
                     <li key={item.id} className="row">
                       <span className="amount">{amountText(item, locale, servings, recipe.servings)}</span>
                       <span className="main">
-                        <span className="title">{item.product.name}</span>
+                        <span className="title">{ingredientName(item, servings, recipe.servings)}</span>
                         {item.note && <span className="meta">, {item.note}</span>}
                         {avoided(item.product.name) && <span className="meta taste">{r.avoidedBy(avoided(item.product.name)!)}</span>}
                       </span>
@@ -166,6 +166,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
 
       {/* Rated after cooking (the cooking view asks); here to look up or change */}
       <Ratings recipe={recipe} locale={locale} />
+      <CookNotes recipe={recipe} />
       {recipe.notes && (
         <section className="card">
           <h2 className="mt-0">{r.notes}</h2>
@@ -246,6 +247,44 @@ function Ratings({ recipe, locale }: { recipe: Recipe; locale: string }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** What the cooks wrote down after cooking ("less salt"): the latest in sight, older ones folded. */
+function CookNotes({ recipe }: { recipe: Recipe }) {
+  const t = useT();
+  const r = t.recipes;
+  const format = useFormat();
+  const online = useOnline();
+  const { toast } = useFeedback();
+  const remove = useGroupMutation<number>('DELETE', (noteId) => `/recipes/${recipe.id}/cook-notes/${noteId}`);
+  const notes = recipe.cook_notes ?? [];
+  if (notes.length === 0) return null;
+  const row = (note: CookNote) => {
+    const date = format.shortDate(note.cooked_on, daysUntil(note.cooked_on));
+    return (
+      <li key={note.id} className="row">
+        <span className="main">
+          <span className="title">{note.note}</span>
+          <span className="meta">{r.cookNoteBy(date, note.name)}</span>
+        </span>
+        <button type="button" className="button small" disabled={!online || remove.isPending} aria-label={r.removeNote(date)}
+          onClick={() => remove.mutate(note.id, { onSuccess: () => toast(r.noteRemoved) })}>{t.common.delete}</button>
+      </li>
+    );
+  };
+  return (
+    <section className="card" aria-labelledby="cook-notes">
+      <h2 id="cook-notes" className="mt-0">{r.cookNotes}</h2>
+      <ul className="list">{row(notes[0])}</ul>
+      {notes.length > 1 && (
+        <details>
+          <summary>{r.olderNotes(notes.length - 1)}</summary>
+          <ul className="list">{notes.slice(1).map(row)}</ul>
+        </details>
+      )}
+      {remove.isError && <p className="error" role="alert">{errorText(remove.error)}</p>}
+    </section>
   );
 }
 

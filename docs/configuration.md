@@ -49,7 +49,7 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_API_KEY_FILE` | – (off) | Your key for the Anthropic API. With it, recipes can be read from photos and pasted texts; without it that part of the app is hidden and nothing leaves the instance. `ANTHROPIC_API_KEY_FILE` reads it from a file (e.g. a Docker secret). See [Recipes from photos and texts](#recipes-from-photos-and-texts). |
 | `AI_MODEL` | `claude-sonnet-5-5` | The model that reads. `claude-haiku-5-5` costs about a tenth per recipe and misread old handwriting in our test without saying so; `claude-opus-5-5` costs about two and a half times as much and read no better. See [Cost](#recipes-from-photos-and-texts). |
 | `AI_EFFORT` | `medium` | How much the model thinks before it answers: `low`, `medium`, `high`, `xhigh` or `max`. More costs more and takes longer. |
-| `AI_IMPORTS_PER_DAY` | `30` | Imports with the model per household within 24 hours, so a mistake cannot become expensive. `0` = unlimited. |
+| `AI_IMPORTS_PER_DAY` | `30` | Requests to the model per household within 24 hours (imports, and wishes for a suggested week), so a mistake cannot become expensive. `0` = unlimited. |
 | `DEMO_MODE` | `off` | `on` makes the instance a public demo: one shared account, two sample households, reset every full hour. Only on a new, empty volume; see [A public demo](#a-public-demo). |
 | `FRONTEND_DIST` | `/app/frontend` in the image | Directory with the built frontend. Unset: API only (development with Vite). |
 
@@ -117,6 +117,14 @@ iOS lists only native apps under "Share". A shortcut fills the gap; each person 
 The page takes whatever was shared and treats it like something pasted into the field on the recipes page: a link is read from its page and saved (for a TikTok post, from its caption); a post shared with its caption is read from the caption, with the post as its source; where the platform gives nothing, the app asks for the caption or screenshots. Without a key for the model, sharing still works for recipe sites.
 
 The shortcut opens the address in Safari, not in the app on the home screen: the two keep separate logins, so log in once in Safari as well. The recipe is saved in the household used last in Safari and opens there. To put something on the shopping list from Siri without Safari, use a key for other apps ([docs/api.md](api.md#iphone-put-it-on-the-list)).
+
+### A wish for the week
+
+With the same key, "Suggest" on the meal plan takes a wish in words ([Suggest a week](meal-plan.md#suggest-a-week)). The week is still chosen by fixed rules on the instance; the model only says which recipes the wish asks for and which it speaks against.
+
+- **What leaves the instance:** the wish as typed, and of every recipe of the household its title, tags, the names of up to 15 ingredients, its time, the meals it suits, the household's mean rating and the days since it was last cooked. No names of people, no amounts, no steps, nothing from the pantry, and not who is allergic to what. The instance keeps the count of tokens (`ai_usage`, with `kind = 'wish'`), not the wish.
+- **Cost:** by tokens, and it grows with the number of recipes. Three requests in December 2026 with Sonnet 5.5 and `AI_EFFORT=medium` for a household with eight recipes used about 2,000 input tokens and 100 to 400 output tokens each: under one US cent. Each further recipe adds roughly 85 input tokens, so a household with a hundred recipes should come to about 2 to 3 cents a wish; that figure is estimated from the three requests, not measured.
+- A wish counts towards `AI_IMPORTS_PER_DAY`. In a demo (`DEMO_MODE`) the field is not shown.
 
 ## Import from a web address
 

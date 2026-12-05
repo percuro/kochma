@@ -2,6 +2,19 @@
 
 From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.1.0-rc.1 (2026-12-06)
+
+The week in one go. The first of five steps towards 1.1; what 1.0 promised stays as it is.
+
+- **Suggest a week:** "Suggest" on the plan proposes a recipe for each free meal of the week shown, for the meals you choose. Fixed rules decide, the same every time: never what someone is allergic to or what is planned already; forward what uses up food that runs out soon, what the pantry covers, what the household rated well, what was not cooked for long and, on working days, what is quick; back what was on the table lately and what somebody does not like. Each recipe says what spoke for it. Swap any of them, leave a day free, then take the week over; nothing is saved before. See [Suggest a week](docs/meal-plan.md#suggest-a-week).
+- **A wish in words** (with a key for the Anthropic API): "light and quick this week", "no meat". A model names the recipes the wish asks for and those it speaks against; the rules still plan, and an allergy cannot be overruled. It sees titles, tags, ingredient names, times, ratings and when a recipe was last cooked, no people and no amounts. Under one US cent for a small collection; a wish counts towards `AI_IMPORTS_PER_DAY`. See [A wish for the week](docs/configuration.md#a-wish-for-the-week).
+- **Repeat a week:** the recipes of one of the last four weeks on the same weekdays, where the meal is still free.
+- **A note from cooking:** at "done", a line for next time. It stays with the recipe, the latest on top, and cooking mode shows it before the first step. Works without a connection like the rest of cooking.
+- **One apple, three apples:** a line that names a product of the household in the other number means that product ("3 Äpfel" is the recipe's "Apfel"; German and English endings, with an umlaut where German has one). Lines show the form that suits their amount. Products from before that are such a pair are marked "Twice" under Products and units and merge with one tap. See [The pantry](docs/pantry.md).
+- The message of the daily limit speaks of requests to the model instead of recipes read.
+- For other apps: recipes and shopping list lines carry `singular` and `plural` in `product` where known (new, optional); the household export carries them and the notes from cooking (`household-export/1`, new optional fields). New routes (`…/plan/proposal`, `…/plan/proposal/repeat`, `…/plan/proposal/wish`, `…/recipes/{id}/cook-notes/{id}`) are internal.
+- Database migration `0013`.
+
 ## 1.0.0-rc.2 (2026-12-05)
 
 Calmer pages: the same app with less on the screen.

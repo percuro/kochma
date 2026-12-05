@@ -48,6 +48,8 @@ class DemoCooked:
     day: int
     leftovers: int = 0
     planned: bool = False
+    # What the cook wrote down for next time
+    note: str | None = None
 
 
 @dataclass(frozen=True)
@@ -308,7 +310,7 @@ GERMAN = DemoHousehold(
         DemoPlanned(day=5, meal="main", recipe="tray"),
     ),
     cooked=(
-        DemoCooked("dal", day=-12),
+        DemoCooked("dal", day=-12, note="Eine Limette mehr, dafür weniger Salz"),
         DemoCooked("tray", day=-8),
         DemoCooked("pancakes", day=-2, planned=True),
         DemoCooked("goulash", day=-1, leftovers=2, planned=True),
@@ -558,7 +560,7 @@ ENGLISH = DemoHousehold(
         DemoPlanned(day=5, meal="main", recipe="tray"),
     ),
     cooked=(
-        DemoCooked("dal", day=-12),
+        DemoCooked("dal", day=-12, note="One more lime, and less salt"),
         DemoCooked("tray", day=-8),
         DemoCooked("pancakes", day=-2, planned=True),
         DemoCooked("goulash", day=-1, leftovers=2, planned=True),

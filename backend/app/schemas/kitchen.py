@@ -104,6 +104,10 @@ class AisleOrder(BaseModel):
 class ProductRead(BaseModel):
     id: int
     name: str
+    singular: str | None = None
+    plural: str | None = None
+    # Another product that is this one in the other number ("Äpfel" next to "Apfel"): the two can be merged
+    same_as: int | None = None
     aisle_id: int | None
     # Recipes that use it
     recipes: int = 0
@@ -153,6 +157,9 @@ class ProductMerge(BaseModel):
 class ProductRef(BaseModel):
     id: int
     name: str
+    # Both forms once the household wrote both ("Apfel", "Äpfel"): a line with an amount shows the one that suits it
+    singular: str | None = None
+    plural: str | None = None
 
 
 class IngredientStock(BaseModel):
@@ -273,6 +280,16 @@ class RatingRead(BaseModel):
     stars: int
 
 
+class CookNote(BaseModel):
+    """What a cook noted after cooking the recipe."""
+
+    # The entry of the cooking log it belongs to
+    id: int
+    cooked_on: date
+    note: str
+    name: str
+
+
 class RecipeRead(RecipeSummary):
     description: str | None
     source_url: str | None
@@ -284,6 +301,8 @@ class RecipeRead(RecipeSummary):
     source_note: str | None = None
     catalog_id: str | None = None
     notes: str | None
+    # Notes from cooking it, the latest first
+    cook_notes: list[CookNote] = Field(default_factory=list)
     prep_ahead: str | None
     ingredients: list[IngredientRead]
     steps: list[str]
@@ -419,6 +438,10 @@ class Cooked(BaseModel):
     leftovers: LeftoversWrite | None = None
     # Cooked for this entry of the meal plan: the entry is done
     plan_entry_id: int | None = None
+    # For next time: "less salt", "ten minutes longer"
+    note: str | None = Field(default=None, max_length=300)
+
+    _note = field_validator("note")(_cleaned)
 
 
 class Short(BaseModel):

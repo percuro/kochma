@@ -11,7 +11,8 @@ import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
 import { intlLocale } from '../lib/format';
 import { inCart } from '../lib/pantry';
-import { amountText, ingredientLine } from '../lib/recipes';
+import { parseFraction } from '../lib/fraction';
+import { amountText, ingredientLine, productName } from '../lib/recipes';
 import { actionError, isLocal, removeAction, retryAction, type QueuedAction, type ShoppingAction } from '../lib/shopping-outbox';
 import type { Aisle, ShoppingItem } from '../lib/types';
 
@@ -174,7 +175,7 @@ function ItemRow({ item, act, onEdit }: { item: ShoppingItem; act: (action: Shop
         <input type="checkbox" checked={item.checked} disabled={local}
           onChange={(e) => act({ kind: 'check', itemId: item.id, checked: e.target.checked })} />
         <span className="main">
-          <span className="title">{item.product.name}</span>
+          <span className="title">{productName(item.product, parseFraction(item.amount), item.unit)}</span>
           {details && <span className="meta">{details}</span>}
         </span>
         {amount && <span className="amount">{amount}</span>}

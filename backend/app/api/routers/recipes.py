@@ -179,7 +179,15 @@ def mark_cooked(
     data = data or Cooked()
     used = [stock_service.Used(**fields_of(item)) for item in data.used]
     leftovers = stock_service.Leftovers(**fields_of(data.leftovers)) if data.leftovers else None
-    return recipe_service.mark_cooked(ctx, recipe_id, today, data.servings, used, key, leftovers, data.plan_entry_id)
+    return recipe_service.mark_cooked(
+        ctx, recipe_id, today, data.servings, used, key, leftovers, data.plan_entry_id, data.note
+    )
+
+
+@router.delete("/recipes/{recipe_id}/cook-notes/{cook_log_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_cook_note(recipe_id: int, cook_log_id: int, ctx: GroupContext = Depends(require_member)):
+    """Remove a note from cooking; that the recipe was cooked that day stays."""
+    recipe_service.delete_cook_note(ctx, recipe_id, cook_log_id)
 
 
 @router.get("/recipes/{recipe_id}/consumption", response_model=list[Suggestion])

@@ -245,6 +245,85 @@ class SuggestionRead(BaseModel):
     fits: bool = False
 
 
+class ProposalKeep(BaseModel):
+    day: date
+    slot_id: int
+    recipe_id: int
+
+
+class ProposalWrite(BaseModel):
+    start: date
+    end: date
+    # The meals to fill
+    slot_ids: list[int] = Field(min_length=1, max_length=12)
+    # Left out: each recipe's own portions
+    servings: int | None = Field(default=None, ge=1, le=999)
+    # The same seed gives the same week
+    seed: int = Field(default=0, ge=0, le=1_000_000)
+    # Proposals that stay as they are, and recipes not wanted ("another one")
+    keep: list[ProposalKeep] = Field(default_factory=list, max_length=100)
+    skip: list[int] = Field(default_factory=list, max_length=500)
+    # A wish (POST …/plan/proposal/wish): recipes to put forward and to leave out
+    prefer: list[int] = Field(default_factory=list, max_length=500)
+    avoid: list[int] = Field(default_factory=list, max_length=500)
+
+
+class RepeatWrite(BaseModel):
+    # Any day of the week to repeat
+    source: date
+    start: date
+    end: date
+
+
+class ReasonRead(BaseModel):
+    """Why a recipe is proposed: wished (asked for), uses_soon (``names`` run out soon), all_there
+    (nothing to buy), liked (``rating``), long_ago (``days`` since it was cooked), never (not cooked
+    yet), quick (``minutes``), suits_all (nobody dislikes it), repeated (from the repeated week)."""
+
+    code: Literal["wished", "uses_soon", "all_there", "liked", "long_ago", "never", "quick", "suits_all", "repeated"]
+    names: list[str] | None = None
+    days: int | None = None
+    minutes: int | None = None
+    rating: float | None = None
+
+
+class ProposedRead(BaseModel):
+    day: date
+    slot_id: int | None
+    recipe: RecipeSummary
+    servings: int
+    cover: CoverRead
+    reasons: list[ReasonRead]
+    # Sent as ``keep`` and still there
+    kept: bool = False
+
+
+class OpenMeal(BaseModel):
+    day: date
+    slot_id: int
+
+
+class Proposal(BaseModel):
+    start: date
+    end: date
+    items: list[ProposedRead]
+    # Free meals no recipe was left for
+    open: list[OpenMeal]
+
+
+class WishWrite(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+class WishRead(BaseModel):
+    """What a wish means for this household's recipes; goes into the proposal as ``prefer``/``avoid``."""
+
+    prefer: list[int]
+    avoid: list[int]
+    # One sentence of the model on how it read the wish, in the wish's language
+    note: str | None = None
+
+
 class ShoppingRange(BaseModel):
     start: date
     end: date

@@ -76,6 +76,8 @@ class ProductUnitFile(_Row):
 class ProductFile(_Row):
     id: int
     name: str = Field(min_length=1, max_length=120)
+    singular: str | None = Field(default=None, max_length=120)
+    plural: str | None = Field(default=None, max_length=120)
     # Said by the household (else they come from the name again)
     food_groups_set: bool = False
     food_groups: list[str] = Field(default_factory=list, max_length=40)
@@ -142,6 +144,7 @@ class CookFile(_Row):
     recipe_id: int
     cooked_on: date
     servings: int | None = Field(default=None, ge=1, le=999)
+    note: str | None = Field(default=None, max_length=300)
 
 
 class RatingFile(_Row):

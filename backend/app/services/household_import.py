@@ -256,6 +256,8 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             group_id=gid,
             name=clean(row.name),
             name_key=key,
+            singular=clean(row.singular) if row.singular else None,
+            plural=clean(row.plural) if row.plural else None,
             aisle_id=getattr(ids.get("aisle", row.aisle_id, f"products[{index}].aisle_id"), "id", None),
             tracked=row.tracked,
             presence_only=row.presence_only,
@@ -363,7 +365,14 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
     for index, row in enumerate(data.cook_log):
         recipe = ids.get("recipe", row.recipe_id, f"cook_log[{index}].recipe_id", False)
         db.add(
-            CookLog(group_id=gid, recipe_id=recipe.id, user_id=user.id, cooked_on=row.cooked_on, servings=row.servings)
+            CookLog(
+                group_id=gid,
+                recipe_id=recipe.id,
+                user_id=user.id,
+                cooked_on=row.cooked_on,
+                servings=row.servings,
+                note=clean(row.note) if row.note else None,
+            )
         )
 
     entries: dict[int, StockEntry] = {}

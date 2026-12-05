@@ -16,6 +16,22 @@ What the household eats when, planned from its recipes and from what is in the p
 
 Every recipe ranked by the pantry: what suits everyone who eats with the household comes first (a recipe someone is allergic to comes last, one someone does not like a little further back; see [Who eats with us](tastes.md)), then nothing missing, then little missing. Among equals, the recipe that uses up something running out soon comes first, then the one not cooked for longest. The plan's "plan a recipe" list is in this order, and the recipe list has the filter "cookable from the pantry".
 
+## Suggest a week
+
+"Suggest" on the plan fills the free meals of the week shown (from today on) with a recipe each, for the meals of the day you choose; dinner to start with, and the device remembers the choice. Nothing is saved until you take the week over: before that, any recipe can be swapped for another one or its day left free. What is planned already stays, whatever it is.
+
+The choice follows fixed rules, the same every time, and needs no model:
+
+- **Never:** a recipe someone who eats with the household is allergic to, one planned already between the first and the last day, the same recipe twice, and a recipe that does not suit the meal (a recipe that names no meals counts as a main meal).
+- **Forward:** what uses up something that runs out soon (early in the week, and each such product once), what the pantry covers entirely, what the household rated well, what was never cooked or not for a long time, and on Monday to Friday what takes half an hour at most.
+- **Back:** what was cooked or is planned within the last two weeks (the nearer, the further back; with few recipes it still comes rather than leaving a day empty), what somebody does not like, what takes more than an hour on a working day, and a recipe that shares its tags with the day before or after.
+
+Each proposed recipe says what spoke for it ("uses up spinach · last cooked 5 weeks ago · suits everyone"). The pantry is judged as it is today: two recipes of the week may count on the same eggs, and shopping for the plan adds up what is really needed. When fewer recipes suit than there are meals, the rest stays open and the sheet says so.
+
+**A wish in words** (only on an instance with a key for the Anthropic API): "light and quick this week", "no meat", "something with the pumpkin". A model reads the wish against the household's recipes and names which of them the wish asks for and which it speaks against; the rules above then choose as always, with those moved forward and these left out. It does not plan, and it cannot overrule an allergy. What it understood stands above the proposal in one sentence. What goes to Anthropic, and what it costs: [A wish for the week](configuration.md#a-wish-for-the-week).
+
+**Repeat a week:** the same sheet offers the four weeks before the one shown. The recipes of the chosen week come on their weekdays and in their meals, with the portions they had, where that meal is still free. Leftovers, free entries and things from the pantry are not repeated.
+
 ## Shopping for the plan
 
 "Shop" on the plan chooses days (today until the end of the week to start with) and lists what the planned recipes need, added up per product and converted where the units allow, minus what is in the pantry and minus what is on the shopping list already (still to buy, or bought and not put away yet). Each line can be left out or its amount changed. The recipes put on the list are marked and not offered again; changing the portions of an entry offers it again.
@@ -29,6 +45,8 @@ A snack is mostly not a recipe: an apple, a yoghurt, a handful of nuts. "From th
 ## Cooking from the plan, and leftovers
 
 Cooking from the plan marks the entry eaten. At "done" in cooking mode, besides what the recipe used, the portions left over can be given: they go into the pantry as leftovers of the recipe (counted in portions, in the fridge, keeping for three days unless the product's settings say otherwise). Undoing the cooking takes back both what it took and what it left.
+
+At "done" there is also a line for next time ("less salt", "ten minutes longer"). The note stays with the recipe, the latest on top with who cooked and when, and cooking mode shows the last one before the first step. A note can be removed on the recipe page; that the recipe was cooked that day stays.
 
 Leftovers can be planned like a recipe ("Leftovers: pumpkin risotto", tomorrow's lunch). Marking them eaten takes the planned portions out of the pantry. Leftovers are not a product to type or to buy: a typed line never means them, and they never go on the shopping list.
 
@@ -54,4 +72,4 @@ The weeks that were opened can be read without a connection. Changing the plan n
 
 ## What it keeps
 
-The household export holds the meals with their kind and every entry of the plan, with what is cooked ahead for which meal and the amount of something from the pantry.
+The household export holds the meals with their kind and every entry of the plan, with what is cooked ahead for which meal and the amount of something from the pantry, and the notes from cooking with the day each was written. A proposal is not kept: it is worked out when asked for.

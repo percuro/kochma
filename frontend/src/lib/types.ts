@@ -248,9 +248,22 @@ export interface Aisle {
   position: number;
 }
 
+/** A product as a line names it. */
+export interface ProductRef {
+  id: number;
+  name: string;
+  /** Both forms once the household wrote both ("Apfel", "Äpfel"); else null */
+  singular?: string | null;
+  plural?: string | null;
+}
+
 export interface Product {
   id: number;
   name: string;
+  singular?: string | null;
+  plural?: string | null;
+  /** Another product that is this one in the other number ("Äpfel" next to "Apfel") */
+  same_as?: number | null;
   aisle_id: number | null;
   /** Recipes that use it */
   recipes: number;
@@ -318,7 +331,7 @@ export interface Ingredient {
   section: string | null;
   amount: Amount | null;
   unit: Unit | null;
-  product: { id: number; name: string };
+  product: ProductRef;
   note: string | null;
   /** What the pantry has of the product; null when it does not keep count of it */
   stock?: IngredientStock | null;
@@ -389,6 +402,15 @@ export interface Rating {
   stars: number;
 }
 
+export interface CookNote {
+  /** The entry of the cooking log */
+  id: number;
+  cooked_on: string;
+  note: string;
+  /** Who cooked */
+  name: string;
+}
+
 export interface Recipe extends RecipeSummary {
   description: string | null;
   source_url: string | null;
@@ -400,6 +422,8 @@ export interface Recipe extends RecipeSummary {
   source_note?: string | null;
   catalog_id?: string | null;
   notes: string | null;
+  /** What the cooks noted after cooking it, the latest first */
+  cook_notes?: CookNote[];
   prep_ahead: string | null;
   ingredients: Ingredient[];
   steps: string[];
@@ -501,7 +525,7 @@ export interface ParsedLine {
 
 export interface ShoppingItem {
   id: number;
-  product: { id: number; name: string };
+  product: ProductRef;
   aisle_id: number | null;
   amount: Amount | null;
   unit: Unit | null;
@@ -730,6 +754,41 @@ export interface CookSuggestion {
   cover: Cover;
   /** Suits the meal it was asked for */
   fits?: boolean;
+}
+
+/** Why a recipe is proposed for a day. */
+export interface ProposalReason {
+  code: 'wished' | 'uses_soon' | 'all_there' | 'liked' | 'long_ago' | 'never' | 'quick' | 'suits_all' | 'repeated';
+  names?: string[] | null;
+  days?: number | null;
+  minutes?: number | null;
+  rating?: number | null;
+}
+
+export interface Proposed {
+  day: string;
+  slot_id: number | null;
+  recipe: RecipeSummary;
+  servings: number;
+  cover: Cover;
+  reasons: ProposalReason[];
+  kept?: boolean;
+}
+
+/** A week as the app would plan it; nothing of it is saved yet. */
+export interface Proposal {
+  start: string;
+  end: string;
+  items: Proposed[];
+  /** Free meals no recipe was left for */
+  open: { day: string; slot_id: number }[];
+}
+
+/** What a wish in words means for the household's recipes. */
+export interface Wish {
+  prefer: number[];
+  avoid: number[];
+  note: string | null;
 }
 
 export interface PlanNeed {

@@ -63,3 +63,13 @@ While cooking nobody changes to the shopping list, and a wet thumb that hits the
 ## Choosing without pickers
 
 A date field on a phone opens a picker over the sheet it sits in, and a select opens a wheel: two taps and a change of context for "tomorrow, dinner". Where the choices are few and known, they are shown as chips in one row that scrolls sideways: the next seven days, the household's meals. The date field is still there, behind "Other day". What confirms a sheet sticks to its foot, so a long list in the sheet does not push it out of sight.
+
+## The week is suggested by rules, a model only reads the wish
+
+Other apps hand the week to a model. Here the proposal comes from rules that can be read in a few lines and give the same week for the same kitchen: what the app knows is exact (the pantry, the dates, who is allergic to what, when a recipe was last cooked), and a rule that says "never what someone is allergic to" holds every time, while a model asked nicely holds most of the time. It also means the feature works on every instance, without a key and without a cent.
+
+What rules cannot do is read "light and quick this week". That one step goes to a model where the instance has a key, and only that step: it answers with two lists of the household's own recipes (asked for, spoken against) and one sentence, and the rules plan with them. It never sees who eats with the household, and it cannot put a recipe on the table that the rules would not.
+
+## One product, two word forms
+
+"1 Apfel" and "3 Äpfel" were two products, so the pantry's apples did not cover the recipe's apple. A dictionary would settle it and would be wrong for the next household's dialect; so the app only ever joins a name with a product the household already has, by the endings of the last word, and a list of pairs that must stay apart ("Kohl" and "Kohle") is part of the tests. The product keeps the name it was first written with: nobody finds their "Erdäpfel" renamed.

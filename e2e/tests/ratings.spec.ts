@@ -43,3 +43,30 @@ test('say how it was at the end of cooking', async ({ page, request }) => {
   const saved = await (await request.get(`/api/v1/groups/${group.id}/recipes/${recipe.id}`)).json();
   expect([saved.my_rating, saved.cooked_count]).toEqual([5, 1]);
 });
+
+test('write down at the end of cooking what to do differently next time', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  const recipe = await createRecipe(request, group.id);
+  await page.goto(`/g/${group.id}/recipes/${recipe.id}/cook`);
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: 'Weiter' }).click();
+  await page.getByRole('button', { name: 'Fertig gekocht' }).click();
+  await page.getByLabel('Für das nächste Mal (freiwillig)').fill('Weniger Kreuzkümmel');
+  expect(await axeViolations(page, 'end of cooking with a note')).toEqual([]);
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+
+  // The note stays with the recipe ...
+  const notes = page.getByRole('region', { name: 'Vom Kochen' });
+  await expect(notes.getByRole('listitem')).toContainText(['Weniger Kreuzkümmel']);
+  await expect(notes).toContainText('Erika');
+  expect(await axeViolations(page, 'a recipe with a note from cooking')).toEqual([]);
+  // ... and is read before cooking it again
+  await page.getByRole('link', { name: 'Kochen' }).click();
+  await expect(page.getByText(/^Zuletzt notiert \(.+\): Weniger Kreuzkümmel$/)).toBeVisible();
+  await page.getByRole('link', { name: 'Kochen beenden' }).click();
+  // Removed, the cooking still counts
+  await notes.getByRole('button', { name: /^Löschen: Notiz vom / }).click();
+  await expect(notes).toBeHidden();
+  const saved = await (await request.get(`/api/v1/groups/${group.id}/recipes/${recipe.id}`)).json();
+  expect([saved.cook_notes, saved.cooked_count]).toEqual([[], 1]);
+});

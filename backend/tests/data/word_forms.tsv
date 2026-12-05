@@ -1,0 +1,66 @@
+# Singular and plural of product names: two names, a tab between them, a tab, then "same" or "two".
+# tests/test_word_forms.py asks for exactly this. A pair that was wrongly taken for one thing (or
+# wrongly kept apart) gets a line here; "two" pairs that fit the endings also go into _TWO_THINGS.
+# German: endings
+Tomate	Tomaten	same
+Zwiebel	Zwiebeln	same
+Kartoffel	Kartoffeln	same
+Pilz	Pilze	same
+Brot	Brote	same
+Ei	Eier	same
+Champignon	Champignons	same
+Avocado	Avocados	same
+Kürbis	Kürbisse	same
+Gurke	Gurken	same
+Nudel	Nudeln	same
+Windel	Windeln	same
+Batterie	Batterien	same
+# German: an umlaut in the stem
+Apfel	Äpfel	same
+Erdapfel	Erdäpfel	same
+Nuss	Nüsse	same
+Walnuss	Walnüsse	same
+Wurst	Würste	same
+Saft	Säfte	same
+Blatt	Blätter	same
+Lorbeerblatt	Lorbeerblätter	same
+Glas	Gläser	same
+Huhn	Hühner	same
+Kloß	Klöße	same
+Müllsack	Müllsäcke	same
+Taschentuch	Taschentücher	same
+# Only the last word changes
+rote Zwiebel	rote Zwiebeln	same
+getrocknete Tomate	getrocknete Tomaten	same
+Cherry-Tomate	Cherry-Tomaten	same
+rote Zwiebel	gelbe Zwiebeln	two
+# English
+apple	apples	same
+tomato	tomatoes	same
+potato	potatoes	same
+berry	berries	same
+anchovy	anchovies	same
+bay leaf	bay leaves	same
+knife	knives	same
+bell pepper	bell peppers	same
+garlic clove	garlic cloves	same
+egg yolk	egg yolks	same
+# Written the same, or not related
+Apfel	Apfel	two
+Apfel	Apfelsaft	two
+Reis	Mais	two
+Brot	Brötchen	two
+Zwiebel	Zwiebelpulver	two
+# Short stems take no ending
+Ei	Eis	two
+Öl	Öle	two
+# Fit the endings and are two things
+Kohl	Kohle	two
+Topf	Topfen	two
+Kraut	Kräuter	two
+Butt	Butter	two
+Kirsch	Kirsche	two
+Korn	Körner	two
+mint	mints	two
+pepper	peppers	two
+clove	cloves	two

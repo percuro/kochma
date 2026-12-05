@@ -1,4 +1,5 @@
-import type { MealSlot, PlanEntry } from './types';
+import type { Messages } from '../i18n/de';
+import type { MealSlot, PlanEntry, PlanWeek, ProposalReason } from './types';
 
 const DAY_MS = 86_400_000;
 
@@ -76,4 +77,38 @@ export function nextFreeSlot(entries: PlanEntry[], slots: MealSlot[], day: strin
 /** Days between two calendar days: ``to`` minus ``from``. */
 export function daysBetween(from: string, to: string): number {
   return Math.round((toTime(to) - toTime(from)) / DAY_MS);
+}
+
+/** The first day a proposal fills: today in this week, the Monday of a later one; null when the week is over. */
+export function proposalStart(week: Pick<PlanWeek, 'start' | 'today'>): string | null {
+  if (addDays(week.start, 6) < week.today) return null;
+  return week.start < week.today ? week.today : week.start;
+}
+
+/** The meals a proposal fills to start with: the last main meal of the day (dinner), else the last meal. */
+export function startingMeals(slots: MealSlot[]): number[] {
+  const main = slots.filter((slot) => slot.kind === 'main');
+  const meal = main[main.length - 1] ?? slots[slots.length - 1];
+  return meal ? [meal.id] : [];
+}
+
+/** How many reasons a proposed recipe shows. */
+const REASONS_SHOWN = 3;
+
+/** Why a recipe is proposed, in words: "uses up spinach", "last cooked 5 weeks ago", "suits everyone". */
+export function reasonTexts(reasons: ProposalReason[], p: Messages['plan'], locale: string): string[] {
+  const texts = reasons.map((reason) => {
+    switch (reason.code) {
+      case 'wished': return p.reasonWished;
+      case 'uses_soon': return p.usesSoon((reason.names ?? []).join(', '));
+      case 'all_there': return p.allThere;
+      case 'liked': return p.reasonLiked((reason.rating ?? 0).toLocaleString(locale, { maximumFractionDigits: 1 }));
+      case 'long_ago': return p.reasonLongAgo(reason.days ?? 0);
+      case 'never': return p.reasonNever;
+      case 'quick': return p.reasonQuick(reason.minutes ?? 0);
+      case 'suits_all': return p.reasonSuitsAll;
+      default: return '';
+    }
+  });
+  return texts.filter(Boolean).slice(0, REASONS_SHOWN);
 }

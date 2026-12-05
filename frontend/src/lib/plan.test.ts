@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, byDay, daysBetween, lacking, mondayOf, nextFreeSlot, nextToday, slotName, weekDays, weekdayShort, weekRange } from './plan';
+import {
+  addDays, byDay, daysBetween, lacking, mondayOf, nextFreeSlot, nextToday, proposalStart, reasonTexts, slotName, startingMeals, weekDays, weekdayShort, weekRange,
+} from './plan';
 import type { PlanEntry } from './types';
 
 const entry = (fields: Partial<PlanEntry>): PlanEntry => ({
@@ -69,5 +71,43 @@ describe('entries', () => {
     expect(lacking({ cover })).toBe(2);
     expect(lacking({ cover: { ...cover, missing: 0, short: 0 } })).toBeNull();
     expect(lacking({ cover: null })).toBeNull();
+  });
+});
+
+describe('suggesting a week', () => {
+  const slots = [
+    { id: 1, name: 'Frühstück', position: 0, kind: 'breakfast' as const },
+    { id: 2, name: 'Mittagessen', position: 1, kind: 'main' as const },
+    { id: 3, name: 'Abendessen', position: 2, kind: 'main' as const },
+    { id: 4, name: 'Jause', position: 3, kind: 'snack' as const },
+  ];
+
+  it('starts today in this week, on Monday in a later one, and not at all in a week that is over', () => {
+    expect(proposalStart({ start: '2026-11-23', today: '2026-11-25' })).toBe('2026-11-25');
+    expect(proposalStart({ start: '2026-11-30', today: '2026-11-25' })).toBe('2026-11-30');
+    expect(proposalStart({ start: '2026-11-23', today: '2026-11-29' })).toBe('2026-11-29');
+    expect(proposalStart({ start: '2026-11-16', today: '2026-11-25' })).toBeNull();
+  });
+
+  it('fills dinner to start with', () => {
+    expect(startingMeals(slots)).toEqual([3]);
+    expect(startingMeals(slots.slice(0, 1))).toEqual([1]);
+    expect(startingMeals([])).toEqual([]);
+  });
+
+  it('says why a recipe is proposed, the three first reasons', async () => {
+    const { de } = await import('../i18n/de');
+    const texts = reasonTexts(
+      [
+        { code: 'uses_soon', names: ['Spinat', 'Rahm'] },
+        { code: 'liked', rating: 4.5 },
+        { code: 'long_ago', days: 35 },
+        { code: 'suits_all' },
+      ],
+      de.plan,
+      'de-AT',
+    );
+    expect(texts).toEqual(['verbraucht Spinat, Rahm', '★ 4,5', 'zuletzt vor 5 Wochen']);
+    expect(reasonTexts([{ code: 'repeated' }, { code: 'never' }, { code: 'quick', minutes: 25 }], de.plan, 'de-AT')).toEqual(['noch nie gekocht', 'schnell (25 min)']);
   });
 });

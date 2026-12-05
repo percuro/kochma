@@ -1,8 +1,8 @@
-import { useMemo, useState, type DragEvent, type FormEvent } from 'react';
+import { lazy, Suspense, useMemo, useState, type DragEvent, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
-import { BasketIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon, PotIcon } from '../components/Icons';
+import { BasketIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon, PotIcon, WeekIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { DayPick, MealPick } from '../components/DayMealPick';
 import { Sheet } from '../components/Sheet';
@@ -20,11 +20,14 @@ import { parseFraction, showAmount } from '../lib/fraction';
 import { intlLocale } from '../lib/format';
 import { daysUntil, stockText } from '../lib/pantry';
 import {
-  addDays, byDay, dayOfMonth, daysBetween, lacking, mondayOf, nextFreeSlot, nextToday, slotName, weekDays, weekdayLong, weekdayShort,
+  addDays, byDay, dayOfMonth, daysBetween, lacking, mondayOf, nextFreeSlot, nextToday, proposalStart, slotName, weekDays, weekdayLong, weekdayShort,
   weekRange,
 } from '../lib/plan';
 import { newKey, totalMinutes } from '../lib/recipes';
 import type { Expiring, LeftoversInPantry, MealSlot, Pantry, PlanEntry, PlanKind, PlanWeek, TomorrowNote } from '../lib/types';
+
+// Loaded when a week is to be suggested: it needs a connection anyway
+const ProposeSheet = lazy(() => import('../components/ProposeSheet').then((module) => ({ default: module.ProposeSheet })));
 
 const fold = (text: string) => text.toLocaleLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
 
@@ -86,6 +89,7 @@ export function PlanPage() {
   const data = week.data;
   const [adding, setAdding] = useState<Adding | null>(null);
   const [acting, setActing] = useState<PlanEntry | null>(null);
+  const [proposing, setProposing] = useState(false);
 
   const goTo = (start: string | null) => setParams(start ? { week: start } : {}, { replace: true });
   const state = queryState([week], !!data);
@@ -95,8 +99,9 @@ export function PlanPage() {
       <h1 className="sr-only">{p.title}</h1>
       {state ?? (
         <PlanWeekView data={data!} locale={locale} online={online} goTo={goTo}
-          onAdd={(day, slotId) => setAdding({ day, slotId })} onEntry={setActing} />
+          onAdd={(day, slotId) => setAdding({ day, slotId })} onEntry={setActing} onPropose={() => setProposing(true)} />
       )}
+      {proposing && data && <Suspense fallback={null}><ProposeSheet week={data} onClose={() => setProposing(false)} /></Suspense>}
       {adding && data && <AddSheet week={data} start={adding} onClose={() => setAdding(null)} />}
       {acting && data && <EntrySheet week={data} entry={acting} online={online} onClose={() => setActing(null)} />}
     </>
@@ -166,13 +171,14 @@ function useDragToDay(data: PlanWeek, online: boolean, locale: string) {
   };
 }
 
-function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
+function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }: {
   data: PlanWeek;
   locale: string;
   online: boolean;
   goTo: (start: string | null) => void;
   onAdd: (day: string, slotId: number | null) => void;
   onEntry: (entry: PlanEntry) => void;
+  onPropose: () => void;
 }) {
   const p = useT().plan;
   const days = weekDays(data.start);
@@ -203,6 +209,8 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry }: {
           <button type="button" className="icon-button" onClick={() => goTo(addDays(data.start, 7))} aria-label={p.nextWeek}><ChevronRightIcon /></button>
         </nav>
         {!thisWeek && <button type="button" className="button small" onClick={() => goTo(null)}>{p.thisWeek}</button>}
+        {/* A week that is over has nothing left to suggest */}
+        {proposalStart(data) && <button type="button" className="button small" disabled={!online} onClick={onPropose}><WeekIcon />{p.propose}</button>}
         <Link className="button small" to={`shopping?start=${shopFrom}&end=${addDays(data.start, 6)}`}><BasketIcon />{p.shop}</Link>
       </div>
       {!online && <p className="notice info" role="status">{p.offline}</p>}

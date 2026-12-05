@@ -20,14 +20,14 @@ from app.models.shopping import ShoppingItem
 from app.services import idempotency, units
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
-from app.services.catalog_service import Kitchen, unit_read
+from app.services.catalog_service import Kitchen, product_ref, unit_read
 from app.services.quantity import limited
 
 
 def item_read(item: ShoppingItem) -> dict:
     return {
         "id": item.id,
-        "product": {"id": item.product.id, "name": item.product.name},
+        "product": product_ref(item.product),
         "aisle_id": item.product.aisle_id,
         "amount": item.amount,
         "unit": unit_read(item.unit),

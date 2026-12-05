@@ -159,7 +159,7 @@ def _fill(ctx: GroupContext, data: DemoHousehold, today: date) -> None:
         leftovers = None
         if cooked.leftovers:
             leftovers = stock_service.Leftovers(servings=cooked.leftovers, best_before=day(cooked.day + 3))
-        recipe_service.mark_cooked(ctx, recipe_id, day(cooked.day), None, [], None, leftovers, entry_id)
+        recipe_service.mark_cooked(ctx, recipe_id, day(cooked.day), None, [], None, leftovers, entry_id, cooked.note)
 
     for planned in data.plan:
         if planned.leftovers_of is None:

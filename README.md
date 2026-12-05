@@ -4,7 +4,7 @@
 
 A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a shopping list and a pantry that know about each other. Plan the week from your recipes, get a shopping list that leaves out what is already there, tick things off in the shop without a connection, and let cooking take from the pantry what the recipe used.
 
-> Status: **1.0, stable.** What other apps use (the day at a glance and the shopping list with a key), the settings, the export of a household and the data volume stay compatible until 2.0; see [Stability](docs/api.md#stability).
+> Status: **1.1 in the making** (release candidates) on top of **1.0, stable.** What other apps use (the day at a glance and the shopping list with a key), the settings, the export of a household and the data volume stay compatible until 2.0; see [Stability](docs/api.md#stability).
 
 ## What is there
 
@@ -12,11 +12,12 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - **Adding a recipe in one step:** paste the address of a recipe page into the one field on the recipes page; the recipe is read and saved at once, and changing or discarding it is one tap away. The server reads the page itself; no outside service is involved.
 - **Import from other recipe apps:** the export of Paprika, Nextcloud Cookbook, Mealie or Tandoor, read on your device, with photos. See [docs/importing.md](docs/importing.md).
 - **From a photo or a text** (optional, with your own key for the Anthropic API): choose a photo of a cookbook page or a handwritten card, screenshots of a post, or paste its caption into the same field. A model transcribes instead of guessing and says what it could not read. Without a key this part is hidden and nothing leaves your server.
-- **Cooking mode:** one step at a time in large type on the whole screen, the screen stays on, times in the text become timers, ingredients for the portions you cook to tick off. At the end, say how it was: everyone rates for themselves, and the list finds what the household likes.
+- **Cooking mode:** one step at a time in large type on the whole screen, the screen stays on, times in the text become timers, ingredients for the portions you cook to tick off. At the end, say how it was: everyone rates for themselves, and the list finds what the household likes. A line for next time ("less salt") stays with the recipe and is shown before you cook it again.
 - **Photos**, stored as files next to the database, without the position data a phone puts into them.
 - **A shopping list for the whole household:** sorted by the aisles of your shop, amounts of the same thing added up, filled from recipes with a tap. It keeps working without a connection and catches up afterwards; what someone else ticks appears within seconds; a line changed on two devices is never overwritten silently.
 - **A pantry that counts exactly:** what is there, where and until when, in exact amounts. Put the shopping away with a tap, let cooking book out what the recipe used, take stock per shelf, undo any step. Below its minimum a product goes on the shopping list by itself, and each ingredient of a recipe says whether it is there. Works without a connection like the list. Scan a barcode to book a pack in: each code is taught once, with a suggestion from Open Food Facts. See [docs/pantry.md](docs/pantry.md).
 - **A meal plan that knows the pantry:** a week of recipes, leftovers, something from the pantry (an apple as a snack) and free entries in your own meals of the day (breakfast, two snacks, lunch and dinner to start with, recipes that suit a meal first), moved by dragging or from a sheet. Each planned recipe says what is missing; "what can I cook?" ranks recipes by what is there and uses up what runs out soon; one button puts what the chosen days need on the list, minus the pantry and what is listed already. Cooking from the plan keeps the leftovers to plan for another day. Cook ahead on Sunday for the meals of the week, and freeze the rest. See [docs/meal-plan.md](docs/meal-plan.md).
+- **A week in one go:** "Suggest" fills the free meals of the week from your own recipes by fixed rules: nothing someone is allergic to, what runs out soon first, what the pantry covers, what you rated well, what was not on the table for a while. Each recipe says why it is there; swap one, leave a day free, then take the week over. Or repeat an earlier week. With a key for the Anthropic API, a wish in your own words ("light and quick this week") moves recipes forward or out; the rules still plan.
 - **Who eats with you:** members and people without a login (children), each with what they do not like or are allergic to, by food group (the 14 EU allergens, mushrooms, meat …) or product. Recipes say whom they do not suit, the list filters for "suits everyone", suggestions put such recipes further back, and planning one someone is allergic to asks first. See [docs/tastes.md](docs/tastes.md).
 - **Reminders on your phone** (optional, per person): in the morning what runs out, in the evening what to thaw, soak or still buy for tomorrow.
 - **Households with roles:** every person has their own login; admins invite others with a one-time link. A person can be in several households. A household moves to another instance with its export.
@@ -31,7 +32,8 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 
 ## Roadmap
 
-- **1.0** (this release): a stable API and export format, a demo mode, checks with a screen reader
+- **1.0:** a stable API and export format, a demo mode, checks with a screen reader
+- **1.1** (in the making, one release candidate per step): a week suggested in one go, a note from cooking, "Apfel" and "Äpfel" as one product (rc.1) · several shops with their own order of aisles, and things bought regularly (rc.2) · the plan as a calendar feed, printing, a recipe shared by link (rc.3) · nutrition values from the German food composition table BLS (rc.4) · prices, what a recipe and a week cost, a budget (rc.5)
 - **Later:** ideas and wishes are collected in the issues; nothing is promised yet
 
 ## Documentation

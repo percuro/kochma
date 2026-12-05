@@ -9,9 +9,9 @@ import { useRecipe } from '../hooks/useKitchen';
 import { useBook } from '../hooks/usePantry';
 import { useT } from '../i18n';
 import { intlLocale } from '../lib/format';
-import { amountText, clock, findDurations, sections, type Duration } from '../lib/recipes';
+import { amountText, clock, findDurations, ingredientName, sections, type Duration } from '../lib/recipes';
 import { parseFraction, scale, writeAmount } from '../lib/fraction';
-import { coverage, isAmount } from '../lib/pantry';
+import { coverage, daysUntil, isAmount } from '../lib/pantry';
 import type { UsedLine } from '../lib/pantry-outbox';
 import type { Ingredient, Recipe } from '../lib/types';
 
@@ -140,6 +140,7 @@ function Cooking({ recipe }: { recipe: Recipe }) {
     if (confirming) finishing.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [confirming]);
   const [stars, setStars] = useState<number | null>(null);
+  const [note, setNote] = useState('');
   const book = useBook();
   const { timers, now, start, remove } = useTimers();
   const heading = useRef<HTMLParagraphElement>(null);
@@ -182,12 +183,19 @@ function Cooking({ recipe }: { recipe: Recipe }) {
       used,
       leftovers: leftovers > 0 ? { servings: leftovers, ...(freeze > 0 ? { freeze: Math.min(freeze, leftovers) } : {}) } : null,
       plan_entry_id: planEntry,
+      ...(note.trim() ? { note: note.trim() } : {}),
     });
     if (stars !== null) book({ kind: 'rate', recipe_id: recipe.id, stars });
     toast(c.enjoy);
     navigate(planEntry ? '../../../plan' : '..', { relative: 'path' });
   };
   const kept = recipe.ingredients.filter((item) => item.stock);
+  const lastNote = recipe.cook_notes?.[0] ?? null;
+  const noteField = (
+    <label>{c.note}
+      <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} placeholder={c.notePlaceholder} />
+    </label>
+  );
 
   const toggle = (itemId: number) =>
     setUsed((current) => {
@@ -203,6 +211,8 @@ function Cooking({ recipe }: { recipe: Recipe }) {
         <h1 className="m-0">{recipe.title}</h1>
         <Link className="button small" to=".." relative="path" aria-label={c.leave}>{c.leaveShort}</Link>
       </header>
+      {/* What the cook wrote down last time is read before starting */}
+      {lastNote && <p className="notice info cook-note">{c.lastNote(format.shortDate(lastNote.cooked_on, daysUntil(lastNote.cooked_on)), lastNote.note)}</p>}
 
       {timers.length > 0 && (
         <ul className="timers" aria-label={c.timers}>
@@ -246,7 +256,7 @@ function Cooking({ recipe }: { recipe: Recipe }) {
                       <input type="checkbox" checked={used.has(item.id)} onChange={() => toggle(item.id)} />
                       <span className="amount">{amountText(item, locale, servings, recipe.servings)}</span>
                       <span className="main">
-                        <span className="title">{item.product.name}</span>
+                        <span className="title">{ingredientName(item, servings, recipe.servings)}</span>
                         {item.note && <span className="meta">, {item.note}</span>}
                       </span>
                     </label>
@@ -276,12 +286,14 @@ function Cooking({ recipe }: { recipe: Recipe }) {
         <FromPantry recipe={recipe} servings={servings} locale={locale} onFinish={finish}>
           <Leftovers value={leftovers} onChange={setLeftovers} freeze={freeze} onFreeze={setFreeze} />
           <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
+          {noteField}
         </FromPantry>
       ) : (
         <section className="card" aria-labelledby="finish">
           <h2 id="finish" className="mt-0">{c.done}</h2>
           <Leftovers value={leftovers} onChange={setLeftovers} freeze={freeze} onFreeze={setFreeze} />
           <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
+          {noteField}
           <div className="button-row">
             <button type="button" className="button primary" onClick={() => finish([])}>{c.finish}</button>
           </div>

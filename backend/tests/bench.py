@@ -147,12 +147,13 @@ def fill(env: ApiTestEnvironment, scale: float) -> tuple[object, str, int]:
     return alex, base, recipe_ids[len(recipe_ids) // 2]
 
 
-def measure(client, path: str, rounds: int) -> tuple[float, float, int]:
+def measure(client, path: str, rounds: int, body: dict | None = None) -> tuple[float, float, int]:
+    """Times a GET, or with ``body`` a POST that saves nothing."""
     times = []
     size = 0
     for _ in range(rounds):
         started = time.perf_counter()
-        response = client.get(path)
+        response = client.get(path) if body is None else client.post(path, json=body)
         times.append((time.perf_counter() - started) * 1000)
         assert response.status_code == 200, (path, response.text)
         size = len(response.content)
@@ -193,6 +194,13 @@ def main() -> None:
             for name, path in pages.items():
                 median, slowest, size = measure(client, path, args.rounds)
                 print(f"{name:<18}{median:>10.1f}{slowest:>10.1f}{size / 1024:>9.1f}")
+            # "Suggest a week" (from 1.1 on): a free week ahead, every meal of the day
+            slots = [slot["id"] for slot in client.get(f"{base}/meal-slots").json()]
+            start = env.today + timedelta(days=35 - env.today.weekday())
+            asked = {"start": start.isoformat(), "end": (start + timedelta(days=6)).isoformat(), "slot_ids": slots}
+            if client.post(f"{base}/plan/proposal", json=asked).status_code == 200:
+                median, slowest, size = measure(client, f"{base}/plan/proposal", args.rounds, asked)
+                print(f"{'week proposal':<18}{median:>10.1f}{slowest:>10.1f}{size / 1024:>9.1f}")
         finally:
             env.close()
 

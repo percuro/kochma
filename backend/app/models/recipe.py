@@ -136,6 +136,8 @@ class CookLog(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     cooked_on: Mapped[date] = mapped_column(Date, nullable=False)
     servings: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # What the cook wants to remember for next time ("less salt")
+    note: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
 

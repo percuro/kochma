@@ -72,6 +72,10 @@ class Product(Base):
     name_key: Mapped[str] = mapped_column(String(120), nullable=False)
     aisle_id: Mapped[int | None] = mapped_column(ForeignKey("aisles.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+    # "Apfel" and "Äpfel" once the household wrote both (app.services.word_forms): a line shows the
+    # form that suits its amount. ``name`` stays how the product was first written.
+    singular: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    plural: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
     # ----- Pantry -----
     # Whether the pantry keeps count of it: None = not asked yet, False = never (water, ice cubes)

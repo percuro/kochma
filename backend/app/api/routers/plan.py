@@ -5,6 +5,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.dependencies.clock import get_group_today
+from app.api.dependencies.demo import NOT_IN_DEMO
 from app.api.dependencies.group import require_member
 from app.schemas.kitchen import fields_of
 from app.schemas.plan import (
@@ -16,6 +17,9 @@ from app.schemas.plan import (
     PlanShoppingAdded,
     PlanToShopping,
     PrepWrite,
+    Proposal,
+    ProposalWrite,
+    RepeatWrite,
     ShoppingPreview,
     ShoppingRange,
     SlotOrder,
@@ -25,8 +29,10 @@ from app.schemas.plan import (
     SuggestionRead,
     Today,
     Week,
+    WishRead,
+    WishWrite,
 )
-from app.services import plan_service
+from app.services import plan_ai, plan_service
 from app.services.access import GroupContext
 from app.services.idempotency import idempotency_key
 
@@ -101,6 +107,39 @@ def suggestions(
 ):
     """ "What can I cook?": every recipe, the ones the pantry covers best first."""
     return plan_service.suggestions(ctx, servings, today, slot_id)
+
+
+@router.post("/plan/proposal", response_model=Proposal)
+def propose(data: ProposalWrite, ctx: GroupContext = Depends(require_member), today: date = Depends(get_group_today)):
+    """ "Suggest a week": a recipe for every free meal of these days, with its reasons. Saves nothing."""
+    return plan_service.propose(
+        ctx,
+        data.start,
+        data.end,
+        data.slot_ids,
+        today,
+        servings=data.servings,
+        seed=data.seed,
+        keep=[item.model_dump() for item in data.keep],
+        skip=data.skip,
+        prefer=data.prefer,
+        avoid=data.avoid,
+    )
+
+
+@router.post("/plan/proposal/repeat", response_model=Proposal)
+def repeat_week(data: RepeatWrite, ctx: GroupContext = Depends(require_member), today: date = Depends(get_group_today)):
+    """ "Repeat a week": the recipes of an earlier week on the same weekdays, where the meal is free. Saves nothing."""
+    return plan_service.repeat(ctx, data.source, data.start, data.end, today)
+
+
+@router.post("/plan/proposal/wish", response_model=WishRead, dependencies=NOT_IN_DEMO)
+def read_wish(data: WishWrite, ctx: GroupContext = Depends(require_member), today: date = Depends(get_group_today)):
+    """A wish for the proposal in the person's own words, read by a model against the household's
+    recipes: which of them it asks for (``prefer``) and speaks against (``avoid``), to send along
+    with the proposal. Only on an instance with a key for the model; counts towards the household's
+    daily limit."""
+    return plan_ai.wish(ctx, data.text, today)
 
 
 @router.post("/plan/shopping/preview", response_model=ShoppingPreview)

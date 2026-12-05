@@ -1,7 +1,7 @@
 /** Recipes for display: lines, times, photos, and the times a step mentions. */
 import { apiRequest, apiUrl } from './api';
 import { parseFraction, scale, showAmount, valueOf, writeAmount, type Fraction } from './fraction';
-import type { Ingredient, Photo, Unit } from './types';
+import type { Ingredient, Photo, ProductRef, Unit } from './types';
 
 /** The colour of a recipe's tile without a photo: one of four, the same for a recipe every time. */
 export function tintOf(key: string | number): number {
@@ -27,6 +27,15 @@ export function unitName(unit: Unit | null, amount: Fraction | null): string {
   return unit.plural && amount && valueOf(amount) > 1 ? unit.plural : unit.name;
 }
 
+/**
+ * The product as the line needs it: "1 Apfel", "3 Äpfel", "500 g Äpfel". Only where the household
+ * wrote both forms; without an amount, and for every other product, the name as it was first written.
+ */
+export function productName(product: ProductRef, amount: Fraction | null, unit: Unit | null): string {
+  if (!amount || !product.singular || !product.plural) return product.name;
+  return !unit && valueOf(amount) <= 1 ? product.singular : product.plural;
+}
+
 /** "200 g" / "1 ½ EL" / "" for an ingredient, scaled from ``base`` to ``servings`` portions. */
 export function amountText(
   item: Pick<Ingredient, 'amount' | 'unit'>,
@@ -43,8 +52,16 @@ export function amountText(
 /** The line as it is typed and as the server reads it back: "200 g Mehl, gesiebt". */
 export function ingredientLine(item: Pick<Ingredient, 'amount' | 'unit' | 'product' | 'note'>, locale: string): string {
   const amount = parseFraction(item.amount);
-  const head = [amount ? writeAmount(amount, locale) : '', unitName(item.unit, amount), item.product.name].filter(Boolean).join(' ');
+  const head = [amount ? writeAmount(amount, locale) : '', unitName(item.unit, amount), productName(item.product, amount, item.unit)]
+    .filter(Boolean)
+    .join(' ');
   return item.note ? `${head}, ${item.note}` : head;
+}
+
+/** The product of an ingredient for the portions shown. */
+export function ingredientName(item: Pick<Ingredient, 'amount' | 'unit' | 'product'>, servings = 1, base = 1): string {
+  const amount = parseFraction(item.amount);
+  return productName(item.product, amount ? scale(amount, servings, base) : null, item.unit);
 }
 
 /** Ingredients under their headings, in the order of the recipe. */

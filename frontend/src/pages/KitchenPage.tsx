@@ -52,7 +52,12 @@ function Products({ products, aisles, groups }: { products: Product[]; aisles: A
   const s = t.shopping;
   const k = t.kitchen;
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'noAisle' | 'unused'>('all');
+  const [chosen, setFilter] = useState<'all' | 'noAisle' | 'unused' | 'twice'>('all');
+  // "Apfel" next to "Äpfel": products from before the app took the two for one
+  const twice = products.some((product) => product.same_as != null);
+  // Once the last pair is merged, its filter goes, and with it what it hid
+  const filter = chosen === 'twice' && !twice ? 'all' : chosen;
+  const filters: (readonly ['noAisle' | 'unused' | 'twice', string])[] = [['noAisle', k.noAisleFilter], ['unused', k.unusedFilter], ...(twice ? [['twice', k.twiceFilter] as const] : [])];
   const [editing, setEditing] = useState<number | null>(null);
   const shown = useMemo(() => {
     const word = search.trim().toLocaleLowerCase();
@@ -60,7 +65,8 @@ function Products({ products, aisles, groups }: { products: Product[]; aisles: A
       (product) =>
         (!word || product.name.toLocaleLowerCase().includes(word))
         && (filter !== 'noAisle' || product.aisle_id === null)
-        && (filter !== 'unused' || product.recipes === 0),
+        && (filter !== 'unused' || product.recipes === 0)
+        && (filter !== 'twice' || product.same_as != null),
     );
   }, [products, search, filter]);
   return (
@@ -73,7 +79,7 @@ function Products({ products, aisles, groups }: { products: Product[]; aisles: A
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={s.searchProducts} aria-label={s.searchProducts} />
           </label>
           <div className="chips scroll" role="group" aria-label={t.recipes.filter}>
-            {([['noAisle', k.noAisleFilter], ['unused', k.unusedFilter]] as const).map(([value, label]) => (
+            {filters.map(([value, label]) => (
               <button key={value} type="button" className="chip" aria-pressed={filter === value}
                 onClick={() => setFilter(filter === value ? 'all' : value)}>{label}</button>
             ))}
@@ -83,7 +89,8 @@ function Products({ products, aisles, groups }: { products: Product[]; aisles: A
               editing === product.id ? (
                 <ProductEditor key={product.id} product={product} products={products} groups={groups} onClose={() => setEditing(null)} />
               ) : (
-                <ProductRow key={product.id} product={product} aisles={aisles} onEdit={() => setEditing(product.id)} />
+                <ProductRow key={product.id} product={product} aisles={aisles} onEdit={() => setEditing(product.id)}
+                  twin={products.find((other) => other.id === product.same_as)?.name} />
               ),
             )}
           </ul>
@@ -98,12 +105,12 @@ function groupList(product: Product, names: Record<string, string>): string {
   return product.food_groups.map((key) => names[key] ?? key).join(', ');
 }
 
-function ProductRow({ product, aisles, onEdit }: { product: Product; aisles: Aisle[]; onEdit: () => void }) {
+function ProductRow({ product, aisles, onEdit, twin }: { product: Product; aisles: Aisle[]; onEdit: () => void; twin?: string }) {
   const t = useT();
   const s = t.shopping;
   const move = useGroupMutation<number | null>('PATCH', () => `/products/${product.id}`, (aisleId) => ({ aisle_id: aisleId }));
   const groups = groupList(product, t.tastes.groupNames);
-  const meta = [product.recipes > 0 ? s.inRecipes(product.recipes) : null, groups || null].filter(Boolean).join(' · ');
+  const meta = [product.recipes > 0 ? s.inRecipes(product.recipes) : null, groups || null, twin ? s.sameAs(twin) : null].filter(Boolean).join(' · ');
   return (
     <li className="row wrap">
       <span className="main">
@@ -139,7 +146,10 @@ function ProductEditor({ product, products, groups, onClose }: {
   const setGroups = useGroupMutation<string[] | null>('PUT', () => `/products/${product.id}/food-groups`, (value) => ({ food_groups: value }));
   const merge = useGroupMutation<number>('POST', () => `/products/${product.id}/merge`, (id) => ({ into: id }));
   const remove = useGroupMutation<void>('DELETE', () => `/products/${product.id}`);
-  const failed = [rename, setGroups, merge, remove].find((mutation) => mutation.isError);
+  // The same thing in the other number: it comes into this product, which stays
+  const twin = products.find((other) => other.id === product.same_as);
+  const join = useGroupMutation<number>('POST', (id) => `/products/${id}/merge`, () => ({ into: product.id }));
+  const failed = [rename, setGroups, merge, join, remove].find((mutation) => mutation.isError);
   const groupsChanged = chosen.length !== product.food_groups.length || chosen.some((key) => !product.food_groups.includes(key));
   const done = (message: string) => () => {
     toast(message);
@@ -161,6 +171,14 @@ function ProductEditor({ product, products, groups, onClose }: {
   return (
     <li className="row edit-row">
       <form className="form" onSubmit={(event) => void submit(event)}>
+        {twin && (
+          <div className="notice info">
+            <p className="mt-0">{s.sameAsHint(twin.name)}</p>
+            <button type="button" className="button small" disabled={join.isPending} onClick={() => join.mutate(twin.id, { onSuccess: done(s.merged) })}>
+              {s.mergeWith(twin.name)}
+            </button>
+          </div>
+        )}
         <label className="field">
           <span>{t.common.name}</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoFocus />

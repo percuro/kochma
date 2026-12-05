@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addToList, confirmDialog, createHousehold, createRecipe, joinByInvite, shoppingList } from './helpers';
+import { addToList, axeViolations, confirmDialog, createHousehold, createRecipe, joinByInvite, shoppingList } from './helpers';
 
 test('type what is missing, tick it in the shop, clear what is done', async ({ page, request }) => {
   const { group } = await createHousehold(request);
@@ -128,7 +128,7 @@ test('a line changed on another device is not overwritten without asking', async
 test('aisles in the order of the shop, and two names for one product', async ({ page, request }) => {
   const { group } = await createHousehold(request);
   await createRecipe(request, group.id, { title: 'Zwiebelkuchen', ingredients: [{ text: '1 kg Zwiebeln' }] });
-  await addToList(request, group.id, '2 Zwiebel');
+  await addToList(request, group.id, '2 Speisezwiebel');
   await page.goto(`/g/${group.id}/shopping`);
   await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Mehr' }).click();
   await page.getByRole('link', { name: /^Abteilungen im Geschäft/ }).click();
@@ -146,11 +146,11 @@ test('aisles in the order of the shop, and two names for one product', async ({ 
   await confirmDialog(page, 'Entfernen');
   await expect(aisles).toHaveCount(10);
 
-  // "Zwiebel" and "Zwiebeln" are one thing: the products are kept in order under the household
+  // "Speisezwiebel" and "Zwiebeln" are one thing: the products are kept in order under the household
   await page.getByRole('link', { name: 'Produkte und Einheiten' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Produkte und Einheiten' })).toBeVisible();
   await page.getByLabel('Abteilung von Zwiebeln').selectOption({ label: 'Obst und Gemüse' });
-  await page.getByRole('button', { name: 'Zwiebel bearbeiten', exact: true }).click();
+  await page.getByRole('button', { name: 'Speisezwiebel bearbeiten', exact: true }).click();
   await page.getByLabel('Zusammenführen mit').selectOption({ label: 'Zwiebeln' });
   await page.getByRole('button', { name: 'Zusammenführen', exact: true }).click();
   const products = page.getByRole('tabpanel').getByRole('listitem');
@@ -158,4 +158,20 @@ test('aisles in the order of the shop, and two names for one product', async ({ 
   await expect(products).toContainText('Zwiebeln');
   const [item] = await shoppingList(request, group.id);
   expect([item.product.name, item.aisle_id !== null]).toEqual(['Zwiebeln', true]);
+
+  // A product that is another one in the other number (left from before, or renamed into it) says so
+  await addToList(request, group.id, 'Lauch');
+  await page.reload();
+  await page.getByRole('button', { name: 'Lauch bearbeiten', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Zwiebel');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(products.filter({ hasText: 'gibt es auch als „Zwiebeln“' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Doppelt' }).click();
+  await expect(products).toHaveCount(2);
+  expect(await axeViolations(page, 'products that are there twice')).toEqual([]);
+  await page.getByRole('button', { name: 'Zwiebel bearbeiten', exact: true }).click();
+  await page.getByRole('button', { name: 'Mit „Zwiebeln“ zusammenführen' }).click();
+  await expect(products).toHaveCount(1);
+  const names = (await (await request.get(`/api/v1/groups/${group.id}/products`)).json()) as { name: string; singular: string; plural: string }[];
+  expect(names.map((product) => [product.name, product.singular, product.plural])).toEqual([['Zwiebel', 'Zwiebel', 'Zwiebeln']]);
 });

@@ -10,7 +10,7 @@ from app.models.plan import MealSlot, PlanEntry
 from app.models.product import KIND_COUNT, Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.recipe import Ingredient
 from app.models.shopping import ShoppingItem
-from app.services import taste_service, unit_catalog
+from app.services import taste_service, unit_catalog, word_forms
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.ingredient_parser import ParsedLine, clean, name_key, parse_line, unit_key
@@ -106,6 +106,10 @@ class Kitchen:
         for unit in self._units:
             self._index(unit)
         self._products: dict[str, Product] = {}
+        # Read on first need: name_key -> id of the household's products, and every name that could
+        # be the plural of one -> the name_key it would be the plural of (word_forms)
+        self._keys: dict[str, int] | None = None
+        self._plural_of: dict[str, str] = {}
 
     def _index(self, unit: Unit) -> None:
         self._by_name[unit.name_key] = unit
@@ -147,25 +151,67 @@ class Kitchen:
     def parse(self, text: str) -> ParsedLine:
         return parse_line(text, self.knows_unit)
 
-    def existing_product(self, name: str) -> Product | None:
-        key = name_key(name)
-        if key not in self._products:
-            found = self.ctx.db.scalar(
-                select(Product).where(Product.group_id == self.ctx.group.id, Product.name_key == key)
+    def _other_form(self, key: str) -> tuple[Product, bool] | None:
+        """The household's product that the name ``key`` is the plural (True) or the singular
+        (False) of: "Äpfel" finds "Apfel"."""
+        for known, product in self._products.items():
+            if word_forms.same(key, known):
+                return product, word_forms.is_plural_of(key, known)
+        if self._keys is None:
+            rows = self.ctx.db.execute(
+                select(Product.name_key, Product.id).where(
+                    Product.group_id == self.ctx.group.id, Product.leftover_recipe_id.is_(None)
+                )
             )
-            if found is None:
-                return None
+            self._keys = {known: product_id for known, product_id in rows}
+            for known in sorted(self._keys):
+                for plural in word_forms.plural_keys(known):
+                    self._plural_of.setdefault(plural, known)
+        if (singular := self._plural_of.get(key)) is not None:
+            return self.ctx.db.get(Product, self._keys[singular]), True
+        for plural in sorted(word_forms.plural_keys(key)):
+            if plural in self._keys:
+                return self.ctx.db.get(Product, self._keys[plural]), False
+        return None
+
+    def _find(self, name: str) -> tuple[Product, bool | None] | None:
+        """The product a name means, and whether the name is its plural (True), its singular (False)
+        or how the product itself is written (None)."""
+        key = name_key(name)
+        if key in self._products:
+            return self._products[key], None
+        found = self.ctx.db.scalar(
+            select(Product).where(Product.group_id == self.ctx.group.id, Product.name_key == key)
+        )
+        if found is not None:
             self._products[key] = found
-        return self._products[key]
+            return found, None
+        return self._other_form(key)
+
+    def existing_product(self, name: str) -> Product | None:
+        """The product of that name, also written in the other number ("Äpfel" for "Apfel"); changes nothing."""
+        found = self._find(name)
+        return found[0] if found is not None else None
 
     def product(self, name: str) -> Product:
-        """The product of that name; a new name is a new product."""
-        product = self.existing_product(name)
-        if product is None:
+        """The product of that name; a new name is a new product. A name that is the plural or the
+        singular of a product means that product, which remembers both forms from then on."""
+        found = self._find(name)
+        if found is None:
             product = Product(group_id=self.ctx.group.id, name=clean(name), name_key=name_key(name))
             self.ctx.db.add(product)
             self._products[product.name_key] = product
+            return product
+        product, is_plural = found
+        if is_plural is not None and product.singular is None and product.plural is None:
+            written = clean(name)
+            product.singular, product.plural = (product.name, written) if is_plural else (written, product.name)
         return product
+
+
+def product_ref(product: Product) -> dict:
+    """A product where a line shows it with an amount: its name and, when known, both of its forms."""
+    return {"id": product.id, "name": product.name, "singular": product.singular, "plural": product.plural}
 
 
 def unit_read(unit: Unit | None) -> dict | None:
@@ -419,6 +465,8 @@ def product_read(product: Product, recipes: int = 0) -> dict:
     return {
         "id": product.id,
         "name": product.name,
+        "singular": product.singular,
+        "plural": product.plural,
         "aisle_id": product.aisle_id,
         "recipes": recipes,
         "tracked": product.tracked,
@@ -446,8 +494,18 @@ def list_products(ctx: GroupContext) -> list[dict]:
         )
     )
     groups = taste_service.groups_of(ctx, products)
+    # "Apfel" and "Äpfel" as two products (from before the two were told to be one): each names the other
+    by_key = {product.name_key: product.id for product in products}
+    twin: dict[int, int] = {}
+    for product in products:
+        for plural in sorted(word_forms.plural_keys(product.name_key)):
+            if plural in by_key:
+                twin.setdefault(product.id, by_key[plural])
+                twin.setdefault(by_key[plural], product.id)
     return [
-        product_read(product, uses.get(product.id, 0)) | {"food_groups": groups[product.id]} for product in products
+        product_read(product, uses.get(product.id, 0))
+        | {"food_groups": groups[product.id], "same_as": twin.get(product.id)}
+        for product in products
     ]
 
 
@@ -467,6 +525,9 @@ def update_product(ctx: GroupContext, product_id: int, fields: dict) -> dict:
                 other_id=other.id,
                 name=other.name,
             )
+        if key != product.name_key:
+            # Another name: what was known of its singular and plural no longer holds
+            product.singular = product.plural = None
         product.name, product.name_key = clean(fields["name"]), key
     if "aisle_id" in fields:
         product.aisle_id = None if fields["aisle_id"] is None else get_aisle(ctx, fields["aisle_id"]).id
@@ -518,6 +579,10 @@ def merge_product(ctx: GroupContext, product_id: int, into_id: int) -> dict:
         ctx.db.execute(update(model).where(model.product_id == product.id).values(product_id=into.id))
     if into.aisle_id is None:
         into.aisle_id = product.aisle_id
+    if into.singular is None and into.plural is None and word_forms.same(product.name_key, into.name_key):
+        # "Apfel" merged into "Äpfel": the product keeps both forms for its lines
+        forms = (into.name, product.name) if word_forms.is_plural_of(product.name_key, into.name_key) else None
+        into.singular, into.plural = forms or (product.name, into.name)
     record(ctx, "product", into.id, "merge", {"from": product.name, "into": into.name})
     ctx.db.delete(product)
     ctx.db.commit()

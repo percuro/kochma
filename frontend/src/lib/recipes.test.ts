@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { linesFromText, minutesFromText, stepsFromText, tagsFromText, textFromIngredients, textFromLines } from './recipe-form';
-import { amountText, clock, findDurations, fitWithin, ingredientLine, totalMinutes } from './recipes';
+import { amountText, clock, findDurations, fitWithin, ingredientLine, ingredientName, productName, totalMinutes } from './recipes';
 import type { Ingredient, Unit } from './types';
 
 const unit = (name: string, plural: string | null = null): Unit => ({ id: 1, name, plural, kind: 'count', factor: null });
@@ -78,5 +78,32 @@ describe('cooking', () => {
   it('fits a photo into the size that is sent', () => {
     expect(fitWithin(4000, 3000)).toEqual({ width: 2000, height: 1500 });
     expect(fitWithin(800, 600)).toEqual({ width: 800, height: 600 });
+  });
+});
+
+describe('one apple, three apples', () => {
+  const apple = { id: 1, name: 'Äpfel', singular: 'Apfel', plural: 'Äpfel' };
+  const g = { id: 1, name: 'g', plural: null } as never;
+
+  it('names a product by the amount of the line', () => {
+    expect(productName(apple, { n: 1, d: 1 }, null)).toBe('Apfel');
+    expect(productName(apple, { n: 1, d: 2 }, null)).toBe('Apfel');
+    expect(productName(apple, { n: 3, d: 2 }, null)).toBe('Äpfel');
+    expect(productName(apple, { n: 3, d: 1 }, null)).toBe('Äpfel');
+    // Weighed, it is the plural; without an amount, the name as it was first written
+    expect(productName(apple, { n: 500, d: 1 }, g)).toBe('Äpfel');
+    expect(productName(apple, null, null)).toBe('Äpfel');
+  });
+
+  it('leaves a product alone that has one form', () => {
+    expect(productName({ id: 2, name: 'Reis' }, { n: 1, d: 1 }, null)).toBe('Reis');
+    expect(productName({ id: 3, name: 'Eier', singular: null, plural: null }, { n: 1, d: 1 }, null)).toBe('Eier');
+  });
+
+  it('follows the portions shown', () => {
+    const line = { amount: '2', unit: null, product: apple };
+    expect(ingredientName(line, 4, 4)).toBe('Äpfel');
+    expect(ingredientName(line, 2, 4)).toBe('Apfel');
+    expect(ingredientLine({ ...line, amount: '1', note: 'geschält' }, 'de-AT')).toBe('1 Apfel, geschält');
   });
 });

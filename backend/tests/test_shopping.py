@@ -152,9 +152,10 @@ class CatalogTests(GroupSetupMixin, unittest.TestCase):
     def test_two_names_for_one_thing_are_merged(self):
         recipe = {"title": "Zwiebelkuchen", "ingredients": [{"text": "1 kg Zwiebeln"}]}
         self.alex.post(f"{self.base}/recipes", json=recipe)
-        self.alex.post(f"{self.base}/shopping", json={"text": "2 Zwiebel"})
+        # "Zwiebel" would be taken for the same product by itself (test_word_forms); another name is not
+        self.alex.post(f"{self.base}/shopping", json={"text": "2 Speisezwiebel"})
         products = {p["name"]: p for p in self.alex.get(f"{self.base}/products").json()}
-        plural, singular = products["Zwiebeln"], products["Zwiebel"]
+        plural, singular = products["Zwiebeln"], products["Speisezwiebel"]
         # Renaming one into the other says so instead of making two of the same name
         taken = self.alex.patch(f"{self.base}/products/{singular['id']}", json={"name": "zwiebeln"})
         self.assertEqual((taken.status_code, taken.json()["detail"]["code"]), (409, "product_exists"))

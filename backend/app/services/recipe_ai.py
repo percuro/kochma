@@ -140,15 +140,16 @@ def _out_of_credit(error: anthropic.APIStatusError) -> bool:
     return error.status_code == 402 or kind == "billing_error" or "credit balance" in str(error.message).casefold()
 
 
-def _ask(settings: AiSettings, content: list[dict]):
-    """One request to the model; every way it can fail becomes an error the interface can name."""
+def _ask(settings: AiSettings, content: list[dict], system: str = SYSTEM, shape: type[BaseModel] = AiExtraction):
+    """One request to the model, answered in ``shape``; every way it can fail becomes an error the
+    interface can name. Also used for a wish for the week (plan_ai)."""
     try:
         return _client(settings).messages.parse(
             model=settings.model,
             max_tokens=MAX_OUTPUT_TOKENS,
-            system=SYSTEM,
+            system=system,
             messages=[{"role": "user", "content": content}],
-            output_format=AiExtraction,
+            output_format=shape,
             output_config={"effort": settings.effort},
         )
     except anthropic.APITimeoutError:
