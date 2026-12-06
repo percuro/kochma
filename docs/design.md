@@ -73,3 +73,12 @@ What rules cannot do is read "light and quick this week". That one step goes to 
 ## One product, two word forms
 
 "1 Apfel" and "3 Äpfel" were two products, so the pantry's apples did not cover the recipe's apple. A dictionary would settle it and would be wrong for the next household's dialect; so the app only ever joins a name with a product the household already has, by the endings of the last word, and a list of pairs that must stay apart ("Kohl" and "Kohle") is part of the tests. The product keeps the name it was first written with: nobody finds their "Erdäpfel" renamed.
+
+## A shop is an order, not a second list
+
+Other apps give each shop its own list or its own categories, and then milk has to be filed once per shop. Here the aisles stay the household's and a product has one aisle wherever it is bought: a shop only says in which order it walks those aisles and which of them it does not have. So adding a shop is a name and a few taps, nothing has to be sorted twice, and a household that never adds one sees no difference. The list itself does not know about shops: the choice is made on the device that stands in the shop, sorted there, and needs no connection. What the chosen shop does not sell is not hidden but set apart at the end, because a list that silently drops a line is worse than one that is a little longer.
+
+## Regular purchases are lines, not a schedule
+
+What a household buys every week is not planned, it is just missing again. So a regular purchase is no calendar and no reminder: on its day the same line a person would have typed goes on the list, in the name of whoever set it up, and from then on it is an ordinary line that can be changed, ticked or removed. If the product is still waiting on the list, nothing is added and the day moves on all the same; nobody wants two lines of milk because the last shopping was skipped. Counting starts when the rhythm is set, not when something was last bought: the app does not know that, and the pantry's minimum is the better tool where it does. A product with a minimum and a rhythm gets one line, whichever comes first.
+

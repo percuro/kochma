@@ -2,6 +2,16 @@
 
 From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.1.0-rc.2 (2026-12-06)
+
+Shopping the way one really shops. The second of five steps towards 1.1.
+
+- **Several shops:** under More → "Shops and aisles", give each shop you go to a name, put the aisles into the order of its way and untick those it does not have. On the shopping list, tap the shop you stand in: the list follows its way, and what it does not sell stands apart under "Not at …". The choice is kept per device and works without a connection. A product still has one aisle; a household without shops keeps the one order it had.
+- **Bought regularly:** on a line of the list, choose "Buy regularly" (every week, every 2 or 4 weeks), or type it under More → "Bought regularly". On its day the line goes on the list by itself, unless the product is waiting there already; a pause holds it back over the holidays. The app looks every ten minutes, in the household's time zone.
+- The demo households have two shops and two things bought regularly.
+- For other apps: the household export carries `stores` and `staples` (`household-export/1`, new optional fields). New routes (`…/stores`, `…/staples`) are internal. The shopping list with a key is unchanged: it stays in the order it was written, and the aisles decide how it is shown.
+- Database migration `0014`.
+
 ## 1.1.0-rc.1 (2026-12-06)
 
 The week in one go. The first of five steps towards 1.1; what 1.0 promised stays as it is.

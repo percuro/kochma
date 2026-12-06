@@ -79,6 +79,23 @@ class SampleDataTest(DemoEnvironment):
         self.assertEqual(by_name["Brot"], "Brot und Gebäck")
         self.assertTrue(all(by_name.values()))
 
+    def test_there_are_two_shops_and_things_bought_regularly(self):
+        gid = self.groups["Familie Beispiel"]
+        aisles = {a["id"]: a["name"] for a in self.client.get(f"/v1/groups/{gid}/aisles").json()}
+        supermarket, market = self.client.get(f"/v1/groups/{gid}/stores").json()
+        self.assertEqual((supermarket["name"], market["name"]), ("Supermarkt", "Bauernmarkt"))
+        self.assertFalse(any(item["hidden"] for item in supermarket["aisles"]))
+        has = [aisles[item["aisle_id"]] for item in market["aisles"] if not item["hidden"]]
+        self.assertEqual(has, ["Brot und Gebäck", "Obst und Gemüse", "Kühlregal", "Fleisch und Fisch"])
+        staples = self.client.get(f"/v1/groups/{gid}/staples").json()
+        self.assertEqual(
+            [(s["product"]["name"], s["every_days"], s["paused"]) for s in staples],
+            [
+                ("Brot", 7, False),
+                ("Joghurt", 7, False),
+            ],
+        )
+
     def test_the_week_has_leftovers_a_note_and_what_was_eaten(self):
         gid = self.groups["Familie Beispiel"]
         week = self.client.get(f"/v1/groups/{gid}/plan").json()

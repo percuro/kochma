@@ -42,7 +42,7 @@ describe('restoreCache', () => {
 
 describe('isKept', () => {
   it('keeps the account, the household, its recipes and the shopping list', () => {
-    for (const key of [['me'], ['group', 1, ''], ['group', 1, '/recipes'], ['group', 1, '/recipes/12'], ['group', 1, '/shopping'], ['group', 1, '/aisles']]) {
+    for (const key of [['me'], ['group', 1, ''], ['group', 1, '/recipes'], ['group', 1, '/recipes/12'], ['group', 1, '/shopping'], ['group', 1, '/aisles'], ['group', 1, '/stores']]) {
       expect(isKept(key), key.join(' ')).toBe(true);
     }
     for (const key of [['group', 1, '/audit'], ['group', 1, '/products'], ['group', 1, 'parse', ['1 x']], ['group', 1, '/recipes/12/x'], ['meta']]) {

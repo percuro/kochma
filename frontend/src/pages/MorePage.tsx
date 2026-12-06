@@ -30,6 +30,7 @@ export function MorePage() {
         <Entry to="../plan/meals" title={m.mealsTitle} meta={m.meals} />
         <Entry to="../household/kitchen" title={t.group.kitchenLink} meta={m.kitchen} />
         <Entry to="../shopping/aisles" title={m.aislesTitle} meta={m.aisles} />
+        <Entry to="../shopping/staples" title={m.staplesTitle} meta={m.staples} />
         <Entry to="../pantry/places" title={m.placesTitle} meta={m.places} />
         <Entry to="../pantry/inventory" title={m.inventoryTitle} meta={m.inventory} />
         {!demo && <Entry to="../recipes/import" title={m.importTitle} meta={m.import} />}

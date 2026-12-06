@@ -5,7 +5,7 @@ import { BasketIcon, ChevronRightIcon, PencilIcon, PlusIcon } from '../component
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
-import { useAisles, useShopping } from '../hooks/useKitchen';
+import { useAisles, useShopping, useStaples, useStores } from '../hooks/useKitchen';
 import { ScanButton } from '../components/ScanButton';
 import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
@@ -14,6 +14,7 @@ import { inCart } from '../lib/pantry';
 import { parseFraction } from '../lib/fraction';
 import { amountText, ingredientLine, productName } from '../lib/recipes';
 import { actionError, isLocal, removeAction, retryAction, type QueuedAction, type ShoppingAction } from '../lib/shopping-outbox';
+import { byAisle, intervalsWith, readStore, writeStore } from '../lib/stores';
 import type { Aisle, ShoppingItem } from '../lib/types';
 
 /** While the list is open, it follows what the other person ticks in the next aisle. */
@@ -21,30 +22,21 @@ const REFRESH_MS = 5_000;
 /** A line just ticked stays where it was for a moment, so the list does not move under the thumb. */
 const SETTLE_MS = 1_500;
 
-interface Group {
-  key: string;
-  title: string | null;
-  items: ShoppingItem[];
-}
-
-/** Open lines by aisle, in the order of the shop; lines without an aisle come last. */
-function byAisle(items: ShoppingItem[], aisles: Aisle[], other: string): Group[] {
-  const groups: Group[] = [];
-  for (const aisle of aisles) {
-    const own = items.filter((item) => item.aisle_id === aisle.id);
-    if (own.length) groups.push({ key: String(aisle.id), title: aisle.name, items: own });
-  }
-  const known = new Set(aisles.map((aisle) => aisle.id));
-  const rest = items.filter((item) => item.aisle_id === null || !known.has(item.aisle_id));
-  if (rest.length) groups.push({ key: 'none', title: groups.length ? other : null, items: rest });
-  return groups;
-}
-
 export function ShoppingPage() {
   const t = useT();
   const s = t.shopping;
   const { query, items, act: send, online, waiting, refused } = useShopping();
   const aisles = useAisles();
+  const gid = useGroupId();
+  // The shop the person stands in: its own way through the aisles. Chosen per device, sorted here
+  const stores = useStores();
+  const [storeId, setStoreId] = useState(() => readStore(gid));
+  const store = stores.data?.find((item) => item.id === storeId) ?? null;
+  const choose = (id: number) => {
+    const next = id === storeId ? null : id;
+    setStoreId(next);
+    writeStore(gid, next);
+  };
   const [text, setText] = useState('');
   const [editing, setEditing] = useState<number | null>(null);
 
@@ -79,7 +71,10 @@ export function ShoppingPage() {
   const open = useMemo(() => (items ?? []).filter((item) => !item.checked || settling.has(item.id)), [items, settling]);
   const done = useMemo(() => (items ?? []).filter((item) => item.checked && !settling.has(item.id)), [items, settling]);
   const cart = useMemo(() => inCart(items ?? []).length, [items]);
-  const groups = useMemo(() => byAisle(open, aisles.data ?? [], s.noAisle), [open, aisles.data, s.noAisle]);
+  const groups = useMemo(
+    () => byAisle(open, aisles.data ?? [], s.noAisle, store, store ? s.notAt(store.name) : ''),
+    [open, aisles.data, s, store],
+  );
 
   const add = (event: FormEvent) => {
     event.preventDefault();
@@ -99,6 +94,13 @@ export function ShoppingPage() {
         <button type="submit" className="button primary icon" disabled={!text.trim()} aria-label={s.add} title={s.add}><PlusIcon /></button>
         <ScanButton mode="shopping" addToList={(line) => act({ kind: 'add', text: line })} />
       </form>
+      {!!stores.data?.length && (
+        <div className="chips scroll" role="group" aria-label={s.storeChoice}>
+          {stores.data.map((item) => (
+            <button key={item.id} type="button" className="chip" aria-pressed={item.id === store?.id} onClick={() => choose(item.id)}>{item.name}</button>
+          ))}
+        </div>
+      )}
       {waiting > 0 && !online && <p className="notice info" role="status">{s.waiting(waiting)}</p>}
       {refused.map((queued) => <Refused key={queued.id} queued={queued} items={query.data?.items ?? []} />)}
       {state ?? (
@@ -197,6 +199,19 @@ function EditRow({ item, aisles, act, onClose }: { item: ShoppingItem; aisles: A
   const initial = ingredientLine(item, intlLocale(format.lang));
   const [text, setText] = useState(initial);
   const [aisle, setAisle] = useState(item.aisle_id === null ? '' : String(item.aisle_id));
+  // Bought regularly: the product goes on the list by itself. Only with a connection
+  const staples = useStaples();
+  const staple = staples.data?.find((entry) => entry.product.id === item.product.id);
+  const before = staple?.every_days ?? null;
+  const [every, setEvery] = useState<number | null | undefined>(undefined);
+  const wanted = every === undefined ? before : every;
+  const regular = useMutation({
+    mutationFn: (line: string) =>
+      wanted === null
+        ? apiFetch(`/v1/groups/${gid}/staples/${staple!.id}`, { method: 'DELETE' })
+        : apiFetch(`/v1/groups/${gid}/staples`, { method: 'POST', body: JSON.stringify({ item_id: item.id, text: line, every_days: wanted }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKey(gid) }),
+  });
   // The aisle belongs to the product, so it is remembered for the next time it is on the list
   const move = useMutation({
     mutationFn: (aisleId: number | null) =>
@@ -210,6 +225,7 @@ function EditRow({ item, aisles, act, onClose }: { item: ShoppingItem; aisles: A
     const aisleId = aisle === '' ? null : Number(aisle);
     try {
       if (aisleId !== item.aisle_id) await move.mutateAsync(aisleId);
+      if (staples.data && wanted !== before) await regular.mutateAsync(line);
     } catch {
       return; // shown below; the line stays open
     }
@@ -230,9 +246,19 @@ function EditRow({ item, aisles, act, onClose }: { item: ShoppingItem; aisles: A
             {aisles.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </label>
+        {staples.data && (
+          <label className="field">
+            <span>{s.regular}</span>
+            <select value={wanted ?? ''} onChange={(e) => setEvery(e.target.value === '' ? null : Number(e.target.value))}>
+              <option value="">{s.never}</option>
+              {intervalsWith(before).map((days) => <option key={days} value={days}>{s.every(days)}</option>)}
+            </select>
+          </label>
+        )}
         {move.isError && <p className="error" role="alert">{errorText(move.error)}</p>}
+        {regular.isError && <p className="error" role="alert">{errorText(regular.error)}</p>}
         <div className="button-row mt-0">
-          <button type="submit" className="button primary" disabled={move.isPending}>{t.common.save}</button>
+          <button type="submit" className="button primary" disabled={move.isPending || regular.isPending}>{t.common.save}</button>
           <button type="button" className="button" onClick={onClose}>{t.common.cancel}</button>
           <span className="spacer" />
           <button type="button" className="button danger" onClick={() => { act({ kind: 'delete', itemId: item.id }); onClose(); }}>{s.remove}</button>

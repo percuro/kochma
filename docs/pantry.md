@@ -34,7 +34,7 @@ The household's products and units are kept in order under Household → Product
 
 ## Minimum and running out
 
-A product with a minimum goes on the shopping list by itself when it falls below it, once (not again while it is still on the list). The pantry page says what runs out within three days or is past its date.
+A product with a minimum goes on the shopping list by itself when it falls below it, once (not again while it is still on the list). What is bought in a rhythm whatever the pantry says (bread every week) is set under More → "Bought regularly" or on a line of the list: it goes on the list on its day, also once. The pantry page says what runs out within three days or is past its date.
 
 ## Without a connection
 

@@ -62,6 +62,11 @@ class DemoHousehold:
     # Lines of the shopping list with the position of their product's aisle (unit_catalog.AISLES)
     shopping: tuple[tuple[str, int], ...]
     ticked: tuple[tuple[str, int], ...]
+    # Shops: the name and the aisles it has (their positions) in the order of its way; none named
+    # means the household's order with every aisle
+    stores: tuple[tuple[str, tuple[int, ...]], ...]
+    # Lines of the list above that are bought regularly, with the days between
+    staples: tuple[tuple[str, int], ...]
     # Who eats with the household without a login, and the food groups they avoid
     eaters: tuple[tuple[str, tuple[tuple[str, str], ...]], ...]
     plan: tuple[DemoPlanned, ...]
@@ -295,6 +300,8 @@ GERMAN = DemoHousehold(
         ("Joghurt", 2),
     ),
     ticked=(("Brot", 1),),
+    stores=(("Supermarkt", ()), ("Bauernmarkt", (1, 0, 2, 3))),
+    staples=(("Joghurt", 7), ("Brot", 7)),
     eaters=(("Emma", (("mushrooms", "dislike"),)), ("Jonas", (("peanuts", "allergy"),))),
     plan=(
         DemoPlanned(day=-2, meal="main", recipe="pancakes", done=True),
@@ -545,6 +552,8 @@ ENGLISH = DemoHousehold(
         ("yoghurt", 2),
     ),
     ticked=(("bread", 1),),
+    stores=(("Supermarket", ()), ("Farmers' market", (1, 0, 2, 3))),
+    staples=(("yoghurt", 7), ("bread", 7)),
     eaters=(("Emma", (("mushrooms", "dislike"),)), ("Jonas", (("peanuts", "allergy"),))),
     plan=(
         DemoPlanned(day=-2, meal="main", recipe="pancakes", done=True),

@@ -23,7 +23,7 @@ from app.models.recipe import (
     RecipeTag,
     Step,
 )
-from app.models.shopping import ShoppingItem
+from app.models.shopping import ShoppingItem, Staple, Store, StoreAisle
 from app.models.stock import StockEntry, StockLog
 from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import User
@@ -183,6 +183,9 @@ def delete_group_data(db: Session, group_id: int) -> None:
         AiUsage,
         StockLog,
         StockEntry,
+        Staple,
+        StoreAisle,
+        Store,
         ShoppingItem,
         CookLog,
         RecipeRating,

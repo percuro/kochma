@@ -20,7 +20,15 @@ from app import config
 from app.db.database import SessionLocal
 from app.main import app as api
 from app.middleware.security_headers import add_security_headers
-from app.services import demo_service, inactive_accounts, notification_service, photo_store, setup_service, web_sources
+from app.services import (
+    demo_service,
+    inactive_accounts,
+    notification_service,
+    photo_store,
+    setup_service,
+    staple_service,
+    web_sources,
+)
 from app.services.background import ThreadRuns
 
 if not logging.getLogger().handlers:
@@ -78,16 +86,19 @@ async def lifespan(_app: FastAPI):
     cleanup = asyncio.create_task(delete_inactive()) if config.get_inactive_delete_months() else None
     sweep = asyncio.create_task(sweep_photos())
     links = asyncio.create_task(read_web_sources()) if web_sources.enabled() else None
+    staples = asyncio.create_task(list_staples())
     try:
         yield
     finally:
-        for task in (reminders, cleanup, sweep, links):
+        for task in (reminders, cleanup, sweep, links, staples):
             if task is not None:
                 task.cancel()
         if demo is not None:
             await demo.stop()
         # A round that is busy (e.g. deleting an account) finishes instead of stopping halfway
-        await asyncio.gather(*(runs.wait() for runs in (REMINDER_RUNS, INACTIVE_RUNS, SWEEP_RUNS, WEB_RUNS)))
+        await asyncio.gather(
+            *(runs.wait() for runs in (REMINDER_RUNS, INACTIVE_RUNS, SWEEP_RUNS, WEB_RUNS, STAPLE_RUNS))
+        )
 
 
 # Reminders by Web Push: one round a minute, in a thread so requests never wait for it.
@@ -105,6 +116,24 @@ async def remind() -> None:
             logger.warning("Reminders skipped: database not ready")
         except Exception:
             logger.exception("Reminders failed")
+
+
+# What is bought regularly goes on the shopping lists on its day: a look every ten minutes
+STAPLE_FIRST_DELAY_SECONDS = 60
+STAPLE_INTERVAL_SECONDS = 10 * 60
+STAPLE_RUNS = ThreadRuns("regular purchases")
+
+
+async def list_staples() -> None:
+    await asyncio.sleep(STAPLE_FIRST_DELAY_SECONDS)
+    while True:
+        try:
+            await STAPLE_RUNS.run(lambda: staple_service.run_scheduled(SessionLocal))
+        except OperationalError:
+            logger.warning("Regular purchases skipped: database not ready")
+        except Exception:
+            logger.exception("Regular purchases failed")
+        await asyncio.sleep(STAPLE_INTERVAL_SECONDS)
 
 
 # INACTIVE_DELETE_MONTHS: warn and delete unused accounts, once an hour (first round after

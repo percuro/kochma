@@ -543,6 +543,25 @@ export interface ShoppingList {
   items: ShoppingItem[];
 }
 
+/** A shop: every aisle of the household in the order of its way, and whether it has it. */
+export interface Store {
+  id: number;
+  name: string;
+  aisles: { aisle_id: number; hidden: boolean }[];
+}
+
+/** Something bought regularly: it goes on the list by itself on ``next_on``. */
+export interface Staple {
+  id: number;
+  product: ProductRef;
+  amount: Amount | null;
+  unit: Unit | null;
+  note: string | null;
+  every_days: number;
+  next_on: string;
+  paused: boolean;
+}
+
 // ---------- Pantry ----------
 
 export interface StorageLocation {

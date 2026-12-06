@@ -29,7 +29,11 @@ test('cooked today for tomorrow and the freezer: the plan, cooking mode and the 
   await expect(sheet.getByText('Gekocht werden 5 Portionen.')).toBeVisible();
   await sheet.getByRole('button', { name: 'Speichern' }).click();
   await expect(sheet).toBeHidden();
+  // On a Sunday tomorrow's meal is in the next week
+  const sunday = new Date(`${today}T00:00:00Z`).getUTCDay() === 0;
+  if (sunday) await page.goto(`${g}/plan?week=${tomorrow}`);
   await expect(page.getByText(/wird am .* gekocht/).first()).toBeVisible();
+  if (sunday) await page.goto(`${g}/plan`);
 
   // Cooking mode keeps three portions, one of them frozen
   const card = page.getByRole('region', { name: /^Heute/ });

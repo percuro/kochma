@@ -22,7 +22,7 @@ from app.models.group import ROLE_ADMIN, Group, Membership
 from app.models.plan import MEAL_KINDS, MealSlot, PlanEntry
 from app.models.product import Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipeTag, Step
-from app.models.shopping import ShoppingItem
+from app.models.shopping import ShoppingItem, Staple, Store, StoreAisle
 from app.models.stock import StockEntry, StockLog
 from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import User
@@ -172,6 +172,12 @@ class _Ids:
             ids.get("product", item.product.id, f"shopping_list[{index}].product", optional=False)
             ids.get("unit", item.unit.id if item.unit else None, f"shopping_list[{index}].unit")
             ids.get("recipe", item.recipe.id if item.recipe else None, f"shopping_list[{index}].recipe")
+        for index, store in enumerate(data.stores):
+            for number, placed in enumerate(store.aisles):
+                ids.get("aisle", placed.aisle_id, f"stores[{index}].aisles[{number}].aisle_id", optional=False)
+        for index, staple in enumerate(data.staples):
+            ids.get("product", staple.product_id, f"staples[{index}].product_id", optional=False)
+            ids.get("unit", staple.unit_id, f"staples[{index}].unit_id")
 
 
 def _unit_key_of(row) -> str | None:
@@ -439,6 +445,42 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
                 checked_at=now if row.checked else None,
                 checked_by=user.id if row.checked else None,
                 stocked_at=now if row.stocked else None,
+                created_by=user.id,
+            )
+        )
+
+    for index, row in enumerate(data.stores):
+        store = Store(group_id=gid, name=clean(row.name), position=row.position)
+        db.add(store)
+        db.flush()
+        seen: set[int] = set()
+        for number, placed in enumerate(row.aisles):
+            aisle = ids.get("aisle", placed.aisle_id, f"stores[{index}].aisles[{number}].aisle_id", False)
+            if aisle.id in seen:
+                raise invalid(f"stores[{index}].aisles[{number}].aisle_id", "An aisle appears twice in a store")
+            seen.add(aisle.id)
+            db.add(
+                StoreAisle(group_id=gid, store_id=store.id, aisle_id=aisle.id, position=number, hidden=placed.hidden)
+            )
+
+    regular: set[int] = set()
+    for index, row in enumerate(data.staples):
+        where = f"staples[{index}]"
+        product = ids.get("product", row.product_id, f"{where}.product_id", False)
+        if product.id in regular:
+            raise invalid(f"{where}.product_id", "A product is bought regularly twice")
+        regular.add(product.id)
+        unit = ids.get("unit", row.unit_id, f"{where}.unit_id")
+        db.add(
+            Staple(
+                group_id=gid,
+                product_id=product.id,
+                amount=row.amount,
+                unit_id=unit.id if unit else None,
+                note=row.note,
+                every_days=row.every_days,
+                next_on=row.next_on,
+                paused=row.paused,
                 created_by=user.id,
             )
         )

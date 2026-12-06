@@ -233,6 +233,28 @@ class PlanFile(_Row):
     shopped_at: datetime | None = None
 
 
+class StoreAisleFile(_Row):
+    aisle_id: int
+    hidden: bool = False
+
+
+class StoreFile(_Row):
+    name: str = Field(min_length=1, max_length=60)
+    position: int = 0
+    # The aisles the store was put in order with, first to last
+    aisles: list[StoreAisleFile] = Field(default_factory=list, max_length=200)
+
+
+class StapleFile(_Row):
+    product_id: int
+    amount: Amount | None = None
+    unit_id: int | None = None
+    note: str | None = Field(default=None, max_length=200)
+    every_days: int = Field(ge=1, le=366)
+    next_on: date
+    paused: bool = False
+
+
 class HouseholdExportFile(_Row):
     format: Literal["household-export/1"]
     app_version: str | None = Field(default=None, max_length=40)
@@ -249,6 +271,8 @@ class HouseholdExportFile(_Row):
     ratings: list[RatingFile] = Field(default_factory=list)
     cook_log: list[CookFile] = Field(default_factory=list)
     shopping_list: list[ShoppingFile] = Field(default_factory=list)
+    stores: list[StoreFile] = Field(default_factory=list, max_length=50)
+    staples: list[StapleFile] = Field(default_factory=list, max_length=2000)
     meal_slots: list[SlotFile] = Field(default_factory=list)
     meal_plan: list[PlanFile] = Field(default_factory=list)
     eaters: list[EaterFile] = Field(default_factory=list)

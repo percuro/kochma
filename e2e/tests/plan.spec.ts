@@ -16,6 +16,9 @@ function addDays(iso: string, days: number): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** On a Sunday tomorrow belongs to the next week, which the plan does not show by itself. */
+const isSunday = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay() === 0;
+
 async function plan(request: APIRequestContext, groupId: number, data: object) {
   const response = await request.post(`/api/v1/groups/${groupId}/plan/entries`, { data });
   expect(response.status(), await response.text()).toBe(201);
@@ -56,6 +59,8 @@ test('plan a recipe for today and a note for tomorrow, then move the note', asyn
   await sheet.getByRole('button', { name: 'Frei' }).click();
   await sheet.getByLabel('Eintrag').fill('Auswärts');
   await sheet.getByRole('button', { name: 'Einplanen' }).click();
+  await expect(sheet).toBeHidden();
+  if (isSunday(today)) await page.goto(`/g/${group.id}/plan?week=${addDays(today, 1)}`);
   await expect(page.getByRole('button', { name: /^Auswärts/ })).toBeVisible();
 
   // Moved to the day after: the entry keeps its text
@@ -135,7 +140,8 @@ test('cooking from the plan marks it eaten and keeps the leftovers to plan', asy
   await expect(page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /^Palatschinken/ }) })).toContainText('gegessen');
   await expect.poll(async () => (await stockOf(request, group.id, flour)).total).toBe('800');
 
-  await page.getByRole('button', { name: /planen$/ }).nth(1).click();
+  // Any "plan" button opens the sheet; the day is chosen in it (on a Sunday the week has no day left)
+  await page.getByRole('button', { name: /planen$/ }).first().click();
   const sheet = page.getByRole('dialog', { name: 'Einplanen' });
   await sheet.getByRole('group', { name: 'Tag' }).getByRole('button', { name: 'Morgen' }).click();
   await sheet.getByRole('button', { name: 'Reste' }).click();

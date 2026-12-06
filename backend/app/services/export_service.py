@@ -8,7 +8,16 @@ from app.models.product import Product, Unit
 from app.models.recipe import CookLog
 from app.models.stock import StockEntry, StockLog
 from app.models.web import WebSourceHidden
-from app.services import barcode_service, plan_service, recipe_service, shopping_service, stock_service, taste_service
+from app.services import (
+    barcode_service,
+    plan_service,
+    recipe_service,
+    shopping_service,
+    staple_service,
+    stock_service,
+    store_service,
+    taste_service,
+)
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
 from app.services.catalog_service import list_aisles, product_read, unit_read
@@ -115,6 +124,9 @@ def household(ctx: GroupContext) -> dict:
                 for row in ctx.db.scalars(select(CookLog).where(CookLog.group_id == gid).order_by(CookLog.id))
             ],
             "shopping_list": shopping_service.list_items(ctx)["items"],
+            # The shops with their own order of the aisles, and what goes on the list by itself
+            "stores": store_service.export_rows(ctx),
+            "staples": staple_service.export_rows(ctx),
             "meal_slots": [plan_service.slot_read(slot) for slot in plan_service.list_slots(ctx)],
             # Who eats with the household and what they avoid. Members' dislikes are theirs: like
             # ratings, they are not taken over by an import; people without a login are

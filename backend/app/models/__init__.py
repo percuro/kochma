@@ -18,7 +18,7 @@ from app.models.recipe import (
     Step,
 )
 from app.models.security_event import SecurityEvent
-from app.models.shopping import ShoppingItem
+from app.models.shopping import ShoppingItem, Staple, Store, StoreAisle
 from app.models.stock import StockEntry, StockLog
 from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import OidcIdentity, User, UserSession
@@ -56,6 +56,9 @@ __all__ = [
     "SecurityEvent",
     "SentNotification",
     "ShoppingItem",
+    "Staple",
+    "Store",
+    "StoreAisle",
     "Step",
     "StockEntry",
     "StockLog",

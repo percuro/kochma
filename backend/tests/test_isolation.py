@@ -60,6 +60,11 @@ ROUTES = {
     ("DELETE", "/v1/groups/{group_id}/locations/{location_id}"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/shopping/{item_id}"): (404, {"checked": True}),
     ("DELETE", "/v1/groups/{group_id}/shopping/{item_id}"): (404, None),
+    ("PATCH", "/v1/groups/{group_id}/stores/{store_id}"): (404, {"name": "taken over"}),
+    ("PUT", "/v1/groups/{group_id}/stores/{store_id}/aisles"): (404, {"aisles": []}),
+    ("DELETE", "/v1/groups/{group_id}/stores/{store_id}"): (404, None),
+    ("PATCH", "/v1/groups/{group_id}/staples/{staple_id}"): (404, {"paused": True}),
+    ("DELETE", "/v1/groups/{group_id}/staples/{staple_id}"): (404, None),
     ("DELETE", "/v1/groups/{group_id}/recipes/{recipe_id}/cook-notes/{cook_log_id}"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, {"servings": 9}),
     ("DELETE", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, None),
@@ -119,6 +124,10 @@ GROUP_ROUTES = [
     ("GET", "/shopping", None),
     ("POST", "/shopping", {"text": "x"}),
     ("POST", "/shopping/clear-checked", None),
+    ("GET", "/stores", None),
+    ("POST", "/stores", {"name": "x"}),
+    ("GET", "/staples", None),
+    ("POST", "/staples", {"text": "x", "every_days": 7}),
     ("GET", "/export.json", None),
     ("GET", "/pantry", None),
     ("POST", "/pantry/purchase", {"text": "x"}),
@@ -192,6 +201,10 @@ class IsolationTest(unittest.TestCase):
             json={"units": [{"unit_id": pack["id"], "amount": "1000"}]},
         )
         stock = self.bert.get(f"{self.base}/pantry/products/{flour['product_id']}").json()
+        # A shop with its own way through the aisles, and milk every week
+        store = self.bert.post(f"{self.base}/stores", json={"name": "Markt"}).json()
+        self.bert.put(f"{self.base}/stores/{store['id']}/aisles", json={"aisles": store["aisles"]})
+        staple = self.bert.post(f"{self.base}/staples", json={"item_id": item["id"], "every_days": 7}).json()
         # A note from cooking the recipe
         cooked = self.bert.post(f"{self.base}/recipes/{recipe['id']}/cooked", json={"note": "Weniger Salz"}).json()
         # The meal plan: an entry in one of the meals
@@ -220,6 +233,8 @@ class IsolationTest(unittest.TestCase):
             "product_id": item["product"]["id"],
             "recipe_id": recipe["id"],
             "cook_log_id": cooked["cook_notes"][0]["id"],
+            "store_id": store["id"],
+            "staple_id": staple["id"],
             "photo_id": added["id"],
             "file": added["file"],
             "item_id": item["id"],
@@ -253,6 +268,8 @@ class IsolationTest(unittest.TestCase):
             "/products",
             "/recipes",
             "/shopping",
+            "/stores",
+            "/staples",
             "/export.json",
             "/pantry",
             "/plan",

@@ -9,7 +9,7 @@ from app.models.group import Group
 from app.models.plan import MealSlot, PlanEntry
 from app.models.product import KIND_COUNT, Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.recipe import Ingredient
-from app.models.shopping import ShoppingItem
+from app.models.shopping import ShoppingItem, Staple
 from app.services import taste_service, unit_catalog, word_forms
 from app.services.access import GroupContext
 from app.services.audit_service import record
@@ -250,6 +250,7 @@ def _unit_uses(ctx: GroupContext, unit_id: int | None = None) -> tuple[dict[int,
     for found in (
         counted(Ingredient.unit_id, Ingredient),
         counted(ShoppingItem.unit_id, ShoppingItem),
+        counted(Staple.unit_id, Staple),
         counted(Product.stock_unit_id, Product),
         counted(ProductUnit.unit_id, ProductUnit),
         counted(ProductCode.unit_id, ProductCode),
@@ -354,7 +355,7 @@ def merge_unit(ctx: GroupContext, unit_id: int, into_id: int) -> dict:
             "unit_merge_kind",
             "Only counting units can be merged; units of mass and volume convert by themselves",
         )
-    for model in (Ingredient, ShoppingItem, ProductCode):
+    for model in (Ingredient, ShoppingItem, Staple, ProductCode):
         ctx.db.execute(update(model).where(model.unit_id == unit.id).values(unit_id=into.id))
     ctx.db.execute(update(Product).where(Product.stock_unit_id == unit.id).values(stock_unit_id=into.id))
     from app.services import units as conversions
@@ -411,6 +412,9 @@ def rename_aisle(ctx: GroupContext, aisle_id: int, name: str) -> Aisle:
 def delete_aisle(ctx: GroupContext, aisle_id: int) -> None:
     """Its products are left without a department (they sort last on the list)."""
     aisle = get_aisle(ctx, aisle_id)
+    from app.services import store_service
+
+    store_service.forget_aisle(ctx, aisle)
     ctx.db.execute(update(Product).where(Product.aisle_id == aisle.id).values(aisle_id=None))
     ctx.db.delete(aisle)
     ctx.db.commit()
@@ -570,10 +574,11 @@ def merge_product(ctx: GroupContext, product_id: int, into_id: int) -> dict:
     product, into = _typed_product(ctx, product_id), _typed_product(ctx, into_id)
     if product.id == into.id:
         raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "merge_same", "A product cannot be merged into itself")
-    from app.services import barcode_service, stock_service
+    from app.services import barcode_service, staple_service, stock_service
 
     stock_service.merge_into(ctx, product, into)
     barcode_service.move_codes(ctx, product, into)
+    staple_service.move_product(ctx, product.id, into.id)
     taste_service.merge_groups(ctx, product, into)
     for model in (Ingredient, ShoppingItem, PlanEntry):
         ctx.db.execute(update(model).where(model.product_id == product.id).values(product_id=into.id))
@@ -607,5 +612,9 @@ def delete_product(ctx: GroupContext, product_id: int) -> None:
         )
     stock_service.forget(ctx, product)
     barcode_service.forget_codes(ctx, product)
+    from app.services import staple_service
+
+    staple_service.forget_product(ctx, product.id)
+    ctx.db.flush()
     ctx.db.delete(product)
     ctx.db.commit()

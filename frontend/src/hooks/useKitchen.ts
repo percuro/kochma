@@ -11,7 +11,7 @@ import {
   type QueuedAction,
   type ShoppingAction,
 } from '../lib/shopping-outbox';
-import type { Aisle, FoodGroup, Product, Recipe, RecipeSummary, ShoppingItem, ShoppingList, Unit } from '../lib/types';
+import type { Aisle, FoodGroup, Product, Recipe, RecipeSummary, ShoppingItem, ShoppingList, Staple, Store, Unit } from '../lib/types';
 import { groupKey, useGroupId, useGroupQuery } from './useGroupData';
 import { useOnline } from './useOnline';
 import { useSession } from './useSession';
@@ -19,6 +19,8 @@ import { useSession } from './useSession';
 export const useRecipes = () => useGroupQuery<RecipeSummary[]>('/recipes');
 export const useRecipe = (id: number, enabled = true) => useGroupQuery<Recipe>(`/recipes/${id}`, enabled && Number.isInteger(id) && id > 0);
 export const useAisles = () => useGroupQuery<Aisle[]>('/aisles');
+export const useStores = () => useGroupQuery<Store[]>('/stores');
+export const useStaples = () => useGroupQuery<Staple[]>('/staples');
 export const useProducts = () => useGroupQuery<Product[]>('/products');
 export const useUnits = () => useGroupQuery<Unit[]>('/units');
 export const useFoodGroups = () => useGroupQuery<FoodGroup[]>('/food-groups');

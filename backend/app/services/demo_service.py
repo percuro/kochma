@@ -30,12 +30,15 @@ from app.services import (
     plan_service,
     recipe_service,
     shopping_service,
+    staple_service,
     stock_service,
+    store_service,
     taste_service,
 )
 from app.services.access import GroupContext, load_group_context
 from app.services.auth_service import AuthService
 from app.services.background import ThreadRuns
+from app.services.catalog_service import list_aisles
 from app.services.demo_data import HOUSEHOLDS, DemoHousehold
 from app.services.ingredient_parser import name_key
 
@@ -123,13 +126,26 @@ def _fill(ctx: GroupContext, data: DemoHousehold, today: date) -> None:
             location_id=_location(ctx, bought.location),
         )
 
+    listed: dict[str, int] = {}
     for line, aisle in data.shopping:
         item, _ = shopping_service.add_text(ctx, line)
         _shelve(ctx, item["product"]["id"], aisle)
+        listed[line] = item["id"]
     for line, aisle in data.ticked:
         item, _ = shopping_service.add_text(ctx, line)
         _shelve(ctx, item["product"]["id"], aisle)
         shopping_service.update_item(ctx, item["id"], True, None, None)
+        listed[line] = item["id"]
+    for line, every_days in data.staples:
+        staple_service.save(ctx, today, every_days, item_id=listed[line])
+
+    aisles = [aisle.id for aisle in list_aisles(ctx)]
+    for name, way in data.stores:
+        store = store_service.create_store(ctx, name)
+        if way:
+            has = [aisles[position] for position in way]
+            order = [(aisle, False) for aisle in has] + [(aisle, True) for aisle in aisles if aisle not in has]
+            store_service.set_aisles(ctx, store["id"], order)
 
     for name, avoids in data.eaters:
         eater = taste_service.create_person(ctx, name)

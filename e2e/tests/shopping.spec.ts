@@ -131,10 +131,10 @@ test('aisles in the order of the shop, and two names for one product', async ({ 
   await addToList(request, group.id, '2 Speisezwiebel');
   await page.goto(`/g/${group.id}/shopping`);
   await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Mehr' }).click();
-  await page.getByRole('link', { name: /^Abteilungen im Geschäft/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Abteilungen und Produkte' })).toBeVisible();
+  await page.getByRole('link', { name: /^Geschäfte und Abteilungen/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Geschäfte und Abteilungen' })).toBeVisible();
 
-  const aisles = page.locator('section', { has: page.getByRole('heading', { name: 'Abteilungen' }) }).getByRole('listitem');
+  const aisles = page.locator('section', { has: page.getByRole('heading', { name: 'Abteilungen', exact: true }) }).getByRole('listitem');
   await expect(aisles.first()).toContainText('Obst und Gemüse');
   await page.getByRole('button', { name: 'Brot und Gebäck nach oben' }).click();
   await expect(aisles.first()).toContainText('Brot und Gebäck');
