@@ -993,7 +993,7 @@ export const en: Messages = {
   quickAdd: {
     label: 'Link or text with a recipe',
     labelLink: 'Link to a recipe',
-    placeholder: 'Paste a link or a text …',
+    placeholder: 'Link or text …',
     placeholderLink: 'Paste a link …',
     add: 'Add',
     adding: 'Reading …',
@@ -1367,6 +1367,7 @@ export const en: Messages = {
     usualPlace: 'Usual place',
     noPlace: 'No place',
     bestBefore: 'Keeps until',
+    noDate: 'Remove the date',
     inventory: 'Stocktaking',
     places: 'Storage places',
     all: 'All',

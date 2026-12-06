@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addToList, createHousehold, createRecipe, stockOf, stockUp } from './helpers';
+import { addToList, axeOfWholePage, createHousehold, createRecipe, stockOf, stockUp } from './helpers';
 
 test('book in, take out, undo', async ({ page, request }) => {
   const { group } = await createHousehold(request);
@@ -28,6 +28,48 @@ test('book in, take out, undo', async ({ page, request }) => {
   await row.getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Mehl' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Verlauf' })).toContainText('rückgängig gemacht');
+});
+
+test('the date of an entry is named, set and taken away again', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  const butter = await stockUp(request, group.id, '250 g Butter');
+  const held = async () => (await stockOf(request, group.id, butter)).entries[0].best_before;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`/g/${group.id}/pantry/${butter}`);
+
+  // What the date says stands in front of the field: an empty date field shows nothing on a phone
+  const entry = page.locator('.entry-form');
+  await expect(entry.getByText('Hält bis')).toBeVisible();
+  const date = entry.getByLabel('Hält bis');
+  const none = entry.getByRole('button', { name: 'Datum entfernen' });
+  await expect(none).toBeHidden();
+  await date.fill('2027-01-15');
+  await date.blur();
+  await expect.poll(held).toBe('2027-01-15');
+  expect(await axeOfWholePage(page, 'entry with a date')).toEqual([]);
+
+  // The picker of an iPhone cannot empty the field (its "Reset" returns to what was there): the button beside it can
+  await none.click();
+  await expect(date).toHaveValue('');
+  await expect.poll(held).toBeNull();
+  await expect(none).toBeHidden();
+
+  // Taking the date away is a booking like any other: undone, the field shows the date again
+  await page.getByRole('button', { name: 'Rückgängig' }).first().click();
+  await expect.poll(held).toBe('2027-01-15');
+  await expect(date).toHaveValue('2027-01-15');
+
+  // The same field where something is booked in: a date chosen by mistake can go again
+  await page.goto(`/g/${group.id}/pantry`);
+  await page.getByLabel('In den Vorrat buchen').fill('1 l Milch');
+  const fresh = page.locator('.pantry-add').getByLabel('Hält bis');
+  await fresh.fill('2027-02-01');
+  await page.locator('.pantry-add').getByRole('button', { name: 'Datum entfernen' }).click();
+  await expect(fresh).toHaveValue('');
+  await page.getByLabel('In den Vorrat buchen').press('Enter');
+  const milk = page.getByRole('listitem').filter({ hasText: 'Milch' });
+  await expect(milk).toContainText('1 l');
+  await expect(milk).not.toContainText('bis');
 });
 
 test('what was bought goes from the shopping list into the pantry', async ({ page, request }) => {

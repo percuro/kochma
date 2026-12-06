@@ -2,6 +2,14 @@
 
 From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.1.0-rc.6 (2026-12-06)
+
+Two fixes from trying it on a phone.
+
+- **A date in the pantry says what it is, and can be taken away:** wherever something gets a date (an entry of a product, booking in, putting the shopping away, scanning), "Keeps until" stands in front of the field, and a date that is set has a button to remove it. On an iPhone an empty date field showed nothing at all, and the "Reset" of its picker returns to what the field held when it opened, so a date once set could not be removed.
+- When putting the shopping away, the date is the last field of a line, below place and price.
+- **The field for a new recipe:** its hint is shorter ("Link or text …") and no longer breaks into a second line that is cut off.
+
 ## 1.1.0-rc.5 (2026-12-06)
 
 Prices and a budget. The last of five steps towards 1.1.

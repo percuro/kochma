@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { DateField } from './DateField';
 import { BarcodeCamera } from './BarcodeCamera';
 import { useFeedback } from './feedback-context';
 import { MinusIcon, PlusIcon } from './Icons';
@@ -234,7 +235,7 @@ function BookStep({ known, places, book, onDone }: { known: BarcodeCode; places:
           <option value="">{p.usualPlace}</option>
           {places.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={p.bestBefore} title={p.bestBefore} />
+        <DateField value={date} onChange={setDate} label={p.bestBefore} />
       </div>
       <div className="button-row">
         <button type="submit" className="button primary" disabled={!valid}>{s.book}</button>

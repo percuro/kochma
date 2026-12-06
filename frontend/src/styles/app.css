@@ -233,7 +233,15 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .pantry-add { margin-bottom: var(--space-3); }
 .pantry-add .add-row:last-child { margin-bottom: 0; }
 .pantry-add select, .take-form select { flex: 1 1 8rem; min-width: 0; }
-.pantry-add input[type="date"] { flex: 0 1 10rem; }
+/* A date that may stay empty: its name in front, a way back to none behind */
+.date-field { display: flex; align-items: center; gap: var(--space-1); flex: 1 1 15rem; min-width: 0; }
+.date-field > label { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; }
+.date-field > label > span { flex: none; font-size: var(--text-sm); color: var(--muted); white-space: nowrap; }
+.date-field input[type="date"] { flex: 1 1 9rem; inline-size: 9rem; min-inline-size: 7.5rem; }
+.date-field > .button { flex: none; min-inline-size: var(--tap); font-size: 1.5rem; line-height: 1; }
+/* Without a date the way back keeps its place, so that nothing moves when one is chosen */
+.date-field > .button[hidden] { display: inline-flex; visibility: hidden; }
+.add-row:has(.date-field) { flex-wrap: wrap; }
 /* Taking out opens under the line */
 .take-form { flex-basis: 100%; padding: 0 0 var(--space-3); }
 .take-form input { flex: 1 1 5rem; }
@@ -241,7 +249,6 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 /* A product's entries, settings and history */
 .entry-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; flex-basis: 100%; }
 .entry-form select { flex: 1 1 8rem; min-width: 0; }
-.entry-form input[type="date"] { flex: 0 1 10rem; }
 .journal .undone .title { text-decoration: line-through; color: var(--muted); }
 .count-input { flex: 0 1 7rem; min-width: 0; text-align: right; }
 
@@ -396,6 +403,8 @@ article > .card { margin-top: var(--space-5); }
 .quick-add { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
 .quick-add .add-row { margin: 0; align-items: flex-start; }
 .quick-add textarea { flex: 1; min-width: 0; min-height: var(--tap); resize: none; }
+/* On a narrow phone the hint is cut short, not broken into a second line that does not fit */
+.quick-add textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .quick-add .add-row > .button.quiet { padding-inline: var(--space-2); }
 /* A recipe without a photo: its first letter, as on the spine of a cookbook */
 .thumb .initial { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: 1; }

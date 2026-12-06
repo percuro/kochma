@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addToList, anonymousPage, axeViolations, confirmDialog, createHousehold, createRecipe, samplePhoto, SHAKSHUKA } from './helpers';
+import { SHAKSHUKA, addToList, anonymousPage, axeOfWholePage, axeViolations, confirmDialog, createHousehold, createRecipe, samplePhoto } from './helpers';
 
 test('a recipe is shared by a link, read without an account, and the link is taken back', async ({ page, request, browser }) => {
   const { group } = await createHousehold(request);
@@ -15,7 +15,8 @@ test('a recipe is shared by a link, read without an account, and the link is tak
   await expect(field).toBeVisible();
   const link = await field.inputValue();
   expect(link).toMatch(/\/s\/[A-Za-z0-9_-]{32}$/);
-  expect(await axeViolations(page, 'recipe with its link')).toEqual([]);
+  // The whole page at once: where the page stops after the tap, a button may lie half under the fixed header
+  expect(await axeOfWholePage(page, 'recipe with its link')).toEqual([]);
   // The link stays with the recipe: folded away, and there again
   await page.getByRole('button', { name: 'Link zum Rezept' }).click();
   await expect(field).toBeHidden();

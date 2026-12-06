@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { DateField } from '../components/DateField';
 import { useFeedback } from '../components/feedback-context';
 import { MinusIcon, PantryIcon, PlusIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
@@ -139,7 +140,7 @@ function AddForm({ places, book }: { places: StorageLocation[]; book: (action: P
           <option value="">{p.usualPlace}</option>
           {places.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={p.bestBefore} title={p.bestBefore} />
+        <DateField value={date} onChange={setDate} label={p.bestBefore} />
       </div>}
     </form>
   );

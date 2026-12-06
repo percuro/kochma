@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { DateField } from '../components/DateField';
 import { useFeedback } from '../components/feedback-context';
 import { ChevronLeftIcon } from '../components/Icons';
 import { PantryNotices } from '../components/PantryNotices';
@@ -129,9 +130,10 @@ function CartLine({ item, line, places, units, onChange }: {
             <option value="">{p.usualPlace}</option>
             {places.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
           </select>
-          <input type="date" value={line.date} onChange={(e) => onChange({ date: e.target.value })} aria-label={p.bestBefore} title={p.bestBefore} />
           <input className="money-input" value={line.price} onChange={(e) => onChange({ price: e.target.value })} inputMode="decimal"
             aria-label={t.cost.priceOf(name)} placeholder={t.cost.pricePlaceholder(money.symbol)} aria-invalid={!isMoney(line.price)} />
+          {/* Last, on a line of its own: the date needs the width for its name and the way back to none */}
+          <DateField value={line.date} onChange={(date) => onChange({ date })} label={p.bestBefore} />
         </div>
       )}
     </li>

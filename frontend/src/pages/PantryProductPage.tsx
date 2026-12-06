@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { DateField } from '../components/DateField';
 import { useFeedback } from '../components/feedback-context';
 import { ChevronLeftIcon, MinusIcon, PlusIcon } from '../components/Icons';
 import { PantryNotices } from '../components/PantryNotices';
@@ -73,6 +74,21 @@ function Product({ product, places, units }: { product: PantryProduct; places: S
   );
 }
 
+/** The date of an entry: sent when the field is left (typing a year passes through other valid dates), taken away at once. */
+function EntryDate({ held, label, onCommit }: { held: string; label: string; onCommit: (value: string) => void }) {
+  const [date, setDate] = useState(held);
+  const commit = (value: string) => {
+    if (value !== held) onCommit(value);
+  };
+  return (
+    <DateField value={date} onChange={setDate} label={label} onBlur={() => commit(date)}
+      onClear={() => {
+        setDate('');
+        commit('');
+      }} />
+  );
+}
+
 function Entry({ product, entry, places, locale }: { product: PantryProduct; entry: StockEntry; places: StorageLocation[]; locale: string }) {
   const p = useT().pantry;
   const format = useFormat();
@@ -98,11 +114,8 @@ function Entry({ product, entry, places, locale }: { product: PantryProduct; ent
           <option value="">{p.noPlace}</option>
           {places.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
         </select>
-        <input type="date" defaultValue={entry.best_before ?? ''} aria-label={p.bestBefore} title={p.bestBefore}
-          onBlur={(e) => {
-            const value = e.target.value || null;
-            if (value !== entry.best_before) change({ best_before: value });
-          }} />
+        {/* Keyed by what the server holds: after a booking or its undoing the field starts from there */}
+        <EntryDate key={entry.best_before ?? ''} held={entry.best_before ?? ''} label={p.bestBefore} onCommit={(value) => change({ best_before: value || null })} />
         <label className="check">
           <input type="checkbox" checked={!!entry.opened_on} onChange={(e) => change({ opened: e.target.checked })} />
           {p.opened}

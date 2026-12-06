@@ -1000,7 +1000,7 @@ export const de = {
   quickAdd: {
     label: 'Link oder Text mit einem Rezept',
     labelLink: 'Link zu einem Rezept',
-    placeholder: 'Link oder Text einfügen …',
+    placeholder: 'Link oder Text …',
     placeholderLink: 'Link einfügen …',
     add: 'Hinzufügen',
     adding: 'Liest …',
@@ -1374,6 +1374,7 @@ export const de = {
     usualPlace: 'Üblicher Ort',
     noPlace: 'Ohne Ort',
     bestBefore: 'Hält bis',
+    noDate: 'Datum entfernen',
     inventory: 'Inventur',
     places: 'Lagerorte',
     all: 'Alle',
