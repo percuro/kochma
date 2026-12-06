@@ -83,6 +83,8 @@ export interface Meta {
   ai_import: boolean;
   /** Links to recipes on other sites (the operator named some in WEB_SOURCES) */
   web_sources?: boolean;
+  /** A recipe can be shared by a link that opens without an account (RECIPE_SHARING) */
+  recipe_sharing?: boolean;
   /** Login through an OIDC provider; null = not set up. label: name on the button */
   oidc: { label: string | null } | null;
   /** A public demo that resets itself every hour (DEMO_MODE): its shared account; null = a normal instance */
@@ -384,7 +386,7 @@ export interface ApiKey {
   label: string;
   group_id: number;
   group_name: string;
-  scopes: ('read' | 'shopping')[];
+  scopes: ('read' | 'shopping' | 'calendar')[];
   created_at: string;
   last_used_at: string | null;
   expires_at: string | null;
@@ -411,6 +413,31 @@ export interface CookNote {
   name: string;
 }
 
+/** The link under which a recipe can be read without an account. */
+export interface RecipeShare {
+  url: string;
+  created_at: string;
+}
+
+/** A recipe as its link shows it (/s/<token>): what one passes on, nothing of the household. */
+export interface SharedRecipe {
+  title: string;
+  description: string | null;
+  servings: number;
+  prep_minutes: number | null;
+  cook_minutes: number | null;
+  tags: string[];
+  ingredients: Omit<Ingredient, 'stock'>[];
+  steps: string[];
+  photos: Photo[];
+  source_url: string | null;
+  source_name: string | null;
+  source_license?: string | null;
+  source_license_url?: string | null;
+  source_credit?: string | null;
+  source_note?: string | null;
+}
+
 export interface Recipe extends RecipeSummary {
   description: string | null;
   source_url: string | null;
@@ -433,6 +460,8 @@ export interface Recipe extends RecipeSummary {
   updated_at: string;
   /** Every rating, the highest first */
   ratings: Rating[];
+  /** Its link for people without an account, once someone shared it */
+  share?: RecipeShare | null;
 }
 
 export interface IngredientLine {

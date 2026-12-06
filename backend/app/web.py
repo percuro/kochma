@@ -7,17 +7,22 @@ import asyncio
 import logging
 import mimetypes
 import os
+import re
 from contextlib import asynccontextmanager
+from html import escape
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from fastapi.responses import HTMLResponse
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
 from app import config
-from app.db.database import SessionLocal
+from app.db.database import SessionLocal, get_db
+from app.errors import AppError
 from app.main import app as api
 from app.middleware.security_headers import add_security_headers
 from app.services import (
@@ -26,6 +31,7 @@ from app.services import (
     notification_service,
     photo_store,
     setup_service,
+    share_service,
     staple_service,
     web_sources,
 )
@@ -37,6 +43,20 @@ if not logging.getLogger().handlers:
         format="%(levelname)s:     %(name)s %(message)s",
     )
 logger = logging.getLogger("app")
+
+
+class HideKeys(logging.Filter):
+    """A key in an address (the calendar feed's ?key=) stays out of the access log."""
+
+    _KEY = re.compile(r"([?&]key=)[^&\s]+")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(self._KEY.sub(r"\1…", arg) if isinstance(arg, str) else arg for arg in record.args)
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(HideKeys())
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
@@ -233,11 +253,49 @@ def announce_setup_token() -> None:
     )
 
 
+_TITLE = re.compile(r"<title>[^<]*</title>")
+_TOKEN = re.compile(share_service.TOKEN_PATTERN)
+
+
+def shared_page(index: Path):
+    """The page behind the link of a shared recipe (/s/<token>): the app's own page, with the
+    recipe written into its head as schema.org data. A person sees the recipe once the app has
+    started; a recipe app that is given the address reads it from the data without running
+    anything. An address that leads nowhere gets the same page with 404, and the app says so."""
+
+    def page(token: str, db: Session = Depends(get_db)) -> HTMLResponse:
+        html = index.read_text(encoding="utf-8")
+        head = '<meta name="robots" content="noindex, nofollow">'
+        found = False
+        if _TOKEN.fullmatch(token):
+            try:
+                recipe = share_service.find(db, token)
+            except AppError:
+                pass
+            else:
+                found = True
+                title = f"<title>{escape(recipe.title)} · {escape(config.APP_NAME)}</title>"
+                html = _TITLE.sub(lambda _: title, html, count=1)
+                head += share_service.head_of(recipe, token)
+        return HTMLResponse(
+            html.replace("</head>", f"{head}</head>", 1),
+            status_code=200 if found else 404,
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Robots-Tag": "noindex, nofollow",
+                "Referrer-Policy": "no-referrer",
+            },
+        )
+
+    return page
+
+
 def create_application(frontend_dist: Path | None = None) -> FastAPI:
     application = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     application.middleware("http")(add_security_headers)
     application.mount("/api", api)
     if frontend_dist is not None and (frontend_dist / "index.html").is_file():
+        application.add_api_route("/s/{token}", shared_page(frontend_dist / "index.html"), methods=["GET"])
         application.mount("/", SpaStaticFiles(directory=frontend_dist, html=True), name="frontend")
     else:
         logger.info("No frontend build found; serving the API only")

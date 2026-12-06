@@ -426,3 +426,64 @@ details.more-fields > summary .subtle { font-weight: 400; }
 .proposal .slot { order: -1; font-size: var(--text-xs); color: var(--muted); }
 .proposal .badge { flex: none; }
 .cook-note { margin: 0 0 var(--space-3); }
+
+/* "Print" and "Share by link" at the end of a page: quiet, for the few times they are wanted */
+.print-link { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); margin: var(--space-5) 0 0; font-size: var(--text-sm); }
+.print-link > .share-box, .print-link > .error { flex: 1 1 100%; margin-top: var(--space-2); font-size: var(--text-md); }
+
+/* ---------- A recipe shared by a link: the page for someone without an account ---------- */
+.shared-page { min-height: 100dvh; display: flex; flex-direction: column; }
+.shared-head {
+  display: flex; align-items: center; min-height: 3.25rem; padding: env(safe-area-inset-top) var(--gutter) 0;
+  background: var(--chrome); border-bottom: 1px solid var(--chrome-border);
+}
+.shared-head .brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); color: var(--chrome-brand); font-family: var(--font-display); font-weight: 700; font-size: var(--text-lg); text-decoration: none; }
+.shared-head .brand svg { width: 1.5rem; height: 1.5rem; }
+.shared-page > .content { flex: 1; width: 100%; padding-bottom: var(--space-6); }
+.shared-foot .legal-links { justify-content: center; }
+.shared-foot { padding: var(--space-4) var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); text-align: center; }
+.print-week { display: none; }
+
+/* ---------- On paper: a recipe, the week, the shopping list ----------
+   Black on white whatever the device shows, nothing to tap, no frame of the app. */
+@media print {
+  @page { margin: 1.5cm; }
+  :root {
+    --bg: #fff; --surface: #fff; --surface-2: #fff; --text: #000; --muted: #333; --border: #999; --border-strong: #666;
+    --accent: #000; --accent-soft: #fff; --on-accent-soft: #000; --highlight: #fff; --on-highlight: #000;
+    --info-bg: #fff; --info-text: #000; --warn-bg: #fff; --warn-text: #000; --ok-bg: #fff; --ok-text: #000;
+    --feature-bg: #fff; --feature-text: #000; --feature-muted: #333; --feature-border: #999; --shadow: none;
+  }
+  html { font-size: 11pt; color-scheme: light !important; }
+  html, body { background: #fff; }
+  .topbar, .appnav, .skip-link, .banner, .toast, dialog, .button, .icon-button, .link-button, .button-row, .add-row, .chips,
+  .back, .cart-bar, .rating-box, .cover, .imported, .week-head, .form-actions, .print-link, .shared-head, .shared-foot, .no-print { display: none !important; }
+  .content { max-width: none; margin: 0; padding: 0; }
+  .card, .notice { background: none; box-shadow: none; border: 1px solid var(--border); }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3, .label { break-after: avoid; }
+  li, tr, .card, .notice { break-inside: avoid; }
+
+  /* A recipe: one photo, small; ingredients for the portions chosen beside the steps */
+  .photos { display: block; overflow: visible; margin-bottom: var(--space-3); }
+  .photos img { display: none; }
+  .photos img:first-child { display: block; width: auto; max-width: 100%; max-height: 6.5cm; }
+  article > .cols { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .source a::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
+
+  /* The shopping list: what is still to buy, in two columns, with a ring to tick by pen */
+  .aisles { columns: 2; column-gap: 2.5rem; margin-top: var(--space-4); }
+  .aisle { break-inside: avoid; margin: 0; padding-bottom: var(--space-4); }
+  .aisle > .label { margin-top: 0; }
+  .tick input[type="checkbox"] { print-color-adjust: exact; background: #fff; border: 1.5px solid #000; }
+
+  /* The week: a table, a line per day */
+  .print-week { display: block; }
+  .print-week h2 { margin: 0 0 var(--space-4); }
+  .print-week table { width: 100%; border-collapse: collapse; }
+  .print-week th, .print-week td { padding: var(--space-3) var(--space-2); border-top: 1px solid var(--border); text-align: left; vertical-align: top; }
+  .print-week tr:last-child > * { border-bottom: 1px solid var(--border); }
+  .print-week th { width: 30%; font-weight: 700; white-space: nowrap; }
+  .print-week p { margin: 0 0 var(--space-1); }
+  .print-week .slot, .print-week .meta { color: var(--muted); }
+}

@@ -11,7 +11,8 @@ from app.services.auth_service import SESSION_COOKIE_NAME, AuthService
 
 def require_user(request: Request, db: Session = Depends(get_db)) -> User:
     # A key for another app counts only without a session: in the browser the cookie wins
-    if not request.cookies.get(SESSION_COOKIE_NAME) and (raw := token_service.bearer_token(request)):
+    without_session = not request.cookies.get(SESSION_COOKIE_NAME)
+    if without_session and (raw := token_service.bearer_token(request) or token_service.query_token(request)):
         request.state.session_id = None
         return token_service.authenticate(db, request, raw)
     session = AuthService(AuthRepository(db)).current_session(request)

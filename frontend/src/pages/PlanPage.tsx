@@ -5,11 +5,13 @@ import { useFeedback } from '../components/feedback-context';
 import { BasketIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon, PotIcon, WeekIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { DayPick, MealPick } from '../components/DayMealPick';
+import { PrintButton } from '../components/PrintButton';
 import { Sheet } from '../components/Sheet';
 import { TasteMark, TasteNotice } from '../components/Tastes';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useOnline } from '../hooks/useOnline';
+import { usePrinting } from '../hooks/usePrinting';
 import { useProducts, useUnits } from '../hooks/useKitchen';
 import { useGroupQuery } from '../hooks/useGroupData';
 import { useLocations } from '../hooks/usePantry';
@@ -199,6 +201,9 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }:
   const dropHere = (day: string) =>
     drag.dragged && drag.target === day && drag.dragged.day !== day ? <span className="drop-hint" aria-hidden="true">{p.dropHere}</span> : null;
   const zoneClass = (base: string, day: string) => (drag.dragged && drag.target === day && drag.dragged.day !== day ? `${base} drop-target` : base);
+  // On paper: the whole week as a table, nothing folded away
+  const printing = usePrinting();
+  if (printing) return <PrintWeek data={data} locale={locale} />;
 
   return (
     <>
@@ -260,7 +265,41 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }:
         </div>
         <SoonColumn data={data} locale={locale} />
       </div>
+      <p className="print-link"><PrintButton /></p>
     </>
+  );
+}
+
+/** The week for the fridge door: every day with its meals, in the order of the day. */
+function PrintWeek({ data, locale }: { data: PlanWeek; locale: string }) {
+  const t = useT();
+  const entries = byDay(data.entries);
+  return (
+    <section className="print-week" aria-labelledby="print-week">
+      <h2 id="print-week">{t.plan.title} · {weekRange(data.start, locale)}</h2>
+      <table>
+        <tbody>
+          {weekDays(data.start).map((day) => (
+            <tr key={day}>
+              <th scope="row">{weekdayLong(day, locale)}, {dayOfMonth(day)}.</th>
+              <td>
+                {(entries.get(day) ?? []).map((entry) => {
+                  const slot = slotName(entry, data.slots);
+                  const portions = entry.kind === 'recipe' && entry.servings ? t.recipes.servingsCount(entry.servings) : null;
+                  return (
+                    <p key={entry.id}>
+                      {slot && <span className="slot">{slot}: </span>}
+                      {entry.title}
+                      {portions && <span className="meta"> · {portions}</span>}
+                    </p>
+                  );
+                })}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 

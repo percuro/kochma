@@ -14,6 +14,7 @@ from app.models.recipe import (
     Recipe,
     RecipePhoto,
     RecipeRating,
+    RecipeShare,
     RecipeTag,
     Step,
 )
@@ -52,6 +53,7 @@ __all__ = [
     "Recipe",
     "RecipePhoto",
     "RecipeRating",
+    "RecipeShare",
     "RecipeTag",
     "SecurityEvent",
     "SentNotification",

@@ -21,6 +21,7 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - **Who eats with you:** members and people without a login (children), each with what they do not like or are allergic to, by food group (the 14 EU allergens, mushrooms, meat …) or product. Recipes say whom they do not suit, the list filters for "suits everyone", suggestions put such recipes further back, and planning one someone is allergic to asks first. See [docs/tastes.md](docs/tastes.md).
 - **Reminders on your phone** (optional, per person): in the morning what runs out, in the evening what to thaw, soak or still buy for tomorrow.
 - **Households with roles:** every person has their own login; admins invite others with a one-time link. A person can be in several households. A household moves to another instance with its export.
+- **Out of the app:** share a recipe by a link that opens without an account and that any recipe app can import; subscribe to the meal plan in your calendar; print a recipe, the week or the shopping list.
 - **Keys for other apps:** Home Assistant shows what is for dinner, a shortcut puts milk on the list; a key can read and write the list, nothing else. See [docs/api.md](docs/api.md).
 - **Login through your own provider** (optional): Authelia, Authentik, Pocket ID, Keycloak or any other OpenID Connect provider, next to passwords or instead of them. See [docs/oidc.md](docs/oidc.md).
 - **Optional e-mail:** forgot password, confirmed addresses, invitations by mail. Without it, everything works with links.

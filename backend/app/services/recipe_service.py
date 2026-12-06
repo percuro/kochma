@@ -14,7 +14,7 @@ from app.models.product import Product
 from app.models.recipe import CookLog, Ingredient, Recipe, RecipePhoto, RecipeRating, RecipeTag, Step
 from app.models.user import User
 from app.schemas.kitchen import RecipeWrite
-from app.services import idempotency, photo_store, shopping_service, stock_service, taste_service
+from app.services import idempotency, photo_store, share_service, shopping_service, stock_service, taste_service
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.auth_service import utcnow
@@ -193,6 +193,7 @@ def recipe_read(ctx: GroupContext, recipe: Recipe, stock: dict | None = None, ta
         "version": recipe.version,
         "created_by": recipe.created_by,
         "updated_at": recipe.updated_at,
+        "share": share_service.share_read(ctx, recipe.id),
     }
 
 

@@ -13,6 +13,7 @@ import { lazyPage } from './lazy';
 // precaches all of them, so the app works offline as before.
 const page = {
   invite: lazyPage(() => import('../pages/InvitePage'), (m) => m.InvitePage),
+  shared: lazyPage(() => import('../pages/SharedRecipePage'), (m) => m.SharedRecipePage),
   register: lazyPage(() => import('../pages/RegisterPage'), (m) => m.RegisterPage),
   forgotPassword: lazyPage(() => import('../pages/ForgotPasswordPage'), (m) => m.ForgotPasswordPage),
   profile: lazyPage(() => import('../pages/ProfilePage'), (m) => m.ProfilePage),
@@ -37,11 +38,12 @@ const page = {
   more: lazyPage(() => import('../pages/MorePage'), (m) => m.MorePage),
 };
 
-// Pages without the app's frame: one-time links (token in the fragment) and registration
+// Pages without the app's frame: one-time links (token in the fragment), registration, and a recipe shared by link
 const standalone = { HydrateFallback: Loading, errorElement: <PageFailed /> };
 
 export const router = createBrowserRouter([
   { path: '/invite', lazy: page.invite, ...standalone },
+  { path: '/s/:token', lazy: page.shared, ...standalone },
   { path: '/register', lazy: page.register, ...standalone },
   { path: '/forgot-password', lazy: page.forgotPassword, ...standalone },
   {

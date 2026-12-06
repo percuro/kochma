@@ -48,6 +48,10 @@ Choose the export file of the other app. It is read **on your device**; only the
 
 What the app has no field for is left out: ratings, nutrition, comments, the other app's units and food database. A recipe longer than the app takes (more than 200 ingredients, 100 steps, 20 tags, or a very long text) is shortened and marked so in the list. A file of another kind is refused with a message, and recipes in an export that cannot be read are counted, not guessed at.
 
+## A recipe someone shared
+
+A recipe shared by link from an instance of this app (its address ends in `/s/…`) is a web address like any other: paste it into the field on the recipes page, and the recipe is saved with its first photo. The other way round, a link you share can be imported by any recipe app that reads schema.org recipes from a web address, which most do. See [Recipes shared by a link](configuration.md#recipes-shared-by-a-link).
+
 ## A household from another instance
 
 To move a household (to your own server, or from a friend's instance to yours), download its export there under **Household → Export**: the data as `.json` and, if it has photos, `photos.zip`. On the new instance, under **New household** (on the start page, or **Create another household** in the profile), choose **Take over a household from an export** and pick the `.json` file. The app shows what it holds; add `photos.zip` if you have it, then **Create household**.

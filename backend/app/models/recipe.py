@@ -157,3 +157,21 @@ class RecipeRating(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     stars: Mapped[int] = mapped_column(Integer, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+
+
+class RecipeShare(Base):
+    """A link under which one recipe can be read without an account (app.services.share_service).
+
+    The token is the address and is kept as it is: whoever can read this table can read the recipe
+    next to it, so a hash would protect nothing, and the household can look its link up again.
+    One link per recipe; taking it back deletes the row.
+    """
+
+    __tablename__ = "recipe_shares"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipe_id: Mapped[int] = mapped_column(ForeignKey("recipes.id", ondelete="CASCADE"), nullable=False, unique=True)
+    token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())

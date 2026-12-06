@@ -291,6 +291,22 @@ export function ApiKeys() {
     mutationFn: (id: number) => apiFetch<void>(`/v1/account/tokens/${id}`, { method: 'DELETE' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: KEYS }),
   });
+  // The plan as a calendar: a key that opens only the feed, inside the address a calendar app subscribes to
+  const [feed, setFeed] = useState<string | null>(null);
+  const subscribe = useMutation({
+    mutationFn: () =>
+      apiFetch<ApiKeyCreated>('/v1/account/tokens', {
+        method: 'POST',
+        body: JSON.stringify({ label: k.calendarLabel, group_id: groupId, scopes: ['calendar'] }),
+      }),
+    onSuccess: (key) => {
+      const url = new URL(apiUrl(`/v1/groups/${key.group_id}/plan.ics`), window.location.origin);
+      url.searchParams.set('key', key.token);
+      setFeed(url.toString());
+      setCopied(false);
+      void queryClient.invalidateQueries({ queryKey: KEYS });
+    },
+  });
   if (me.groups.length === 0) return null;
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -321,6 +337,17 @@ export function ApiKeys() {
           <div className="button-row mt-0">
             <button type="button" className="button primary" onClick={() => void copy(created.token)}>{copied ? k.copied : k.copy}</button>
             <button type="button" className="button" onClick={() => setCreated(null)}>{t.common.close}</button>
+          </div>
+        </div>
+      )}
+      {feed && (
+        <div className="notice key-box" role="status">
+          <p className="m-0"><strong>{k.calendarTitle}</strong> {k.calendarOnlyNow}</p>
+          <input readOnly value={feed} onFocus={(e) => e.target.select()} aria-label={k.calendarUrl} className="mono" spellCheck={false} />
+          <div className="button-row mt-0">
+            <a className="button primary" href={feed.replace(/^https?:/, 'webcal:')}>{k.calendarOpen}</a>
+            <button type="button" className="button" onClick={() => void copy(feed)}>{copied ? k.copied : k.copy}</button>
+            <button type="button" className="button" onClick={() => setFeed(null)}>{t.common.close}</button>
           </div>
         </div>
       )}
@@ -377,7 +404,26 @@ export function ApiKeys() {
           </div>
         </form>
       </details>
-      {(create.isError || revoke.isError) && <p className="error" role="alert">{errorText(create.error ?? revoke.error)}</p>}
+      <details>
+        <summary className="link-button">{k.calendarAdd}</summary>
+        <div className="form">
+          <p className="subtle small m-0">{k.calendarHint}</p>
+          {me.groups.length > 1 && (
+            <label className="field">
+              <span>{k.household}</span>
+              <select value={groupId} onChange={(e) => setGroupId(Number(e.target.value))}>
+                {me.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+              </select>
+            </label>
+          )}
+          <div className="button-row mt-0">
+            <button type="button" className="button primary" disabled={subscribe.isPending} onClick={() => subscribe.mutate()}>{k.calendarCreate}</button>
+          </div>
+        </div>
+      </details>
+      {(create.isError || revoke.isError || subscribe.isError) && (
+        <p className="error" role="alert">{errorText(create.error ?? revoke.error ?? subscribe.error)}</p>
+      )}
     </section>
   );
 }

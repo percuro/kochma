@@ -11,6 +11,7 @@ from app.config import (
     get_registration_mode,
     mail_enabled,
     password_login_enabled,
+    recipe_sharing_enabled,
     url_import_enabled,
 )
 from app.db.database import get_db
@@ -41,6 +42,7 @@ def meta(db: Session = Depends(get_db)):
         url_import=url_import_enabled(),
         ai_import=recipe_ai.enabled(),
         barcode_lookup=barcode_lookup_enabled(),
+        recipe_sharing=recipe_sharing_enabled(),
         web_sources=web_sources.enabled(),
         demo=DemoMeta(username=DEMO_USERNAME, password=DEMO_PASSWORD) if demo_mode() else None,
     )

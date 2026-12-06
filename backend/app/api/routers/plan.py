@@ -32,7 +32,7 @@ from app.schemas.plan import (
     WishRead,
     WishWrite,
 )
-from app.services import plan_ai, plan_service
+from app.services import calendar_service, plan_ai, plan_service
 from app.services.access import GroupContext
 from app.services.idempotency import idempotency_key
 
@@ -44,6 +44,21 @@ def read_today(ctx: GroupContext = Depends(require_member), today: date = Depend
     """Today's meals, the open shopping list and what runs out today or tomorrow, in one small answer
     for other apps (a sensor in Home Assistant). Readable with a key for other apps (scope "read")."""
     return plan_service.today_summary(ctx, today)
+
+
+@router.get(
+    "/plan.ics",
+    response_class=Response,
+    responses={200: {"content": {"text/calendar": {}}, "description": "The plan as an iCalendar feed"}},
+)
+def read_calendar(ctx: GroupContext = Depends(require_member), today: date = Depends(get_group_today)):
+    """The meal plan as a calendar to subscribe to: every meal an all-day event, two weeks back to
+    eight weeks ahead. With a key of the scope "calendar", which a calendar app may also send as ?key=."""
+    return Response(
+        calendar_service.feed(ctx, today),
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'inline; filename="plan.ics"', "Cache-Control": "private, max-age=300"},
+    )
 
 
 @router.get("/plan", response_model=Week)

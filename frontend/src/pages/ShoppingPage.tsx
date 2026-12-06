@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BasketIcon, ChevronRightIcon, PencilIcon, PlusIcon } from '../components/Icons';
+import { PrintButton } from '../components/PrintButton';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
@@ -112,20 +113,23 @@ export function ShoppingPage() {
             </div>
           )}
           {open.length === 0 && done.length > 0 && cart === 0 && <p className="notice ok" role="status">{s.allDone}</p>}
-          {groups.map((group) => (
-            <section key={group.key} aria-label={group.title ?? s.title}>
-              {group.title && <h2 className="label">{group.title}</h2>}
-              <ul className="list dense">
-                {group.items.map((item) =>
-                  editing === item.id ? (
-                    <EditRow key={item.id} item={item} aisles={aisles.data ?? []} act={act} onClose={() => setEditing(null)} />
-                  ) : (
-                    <ItemRow key={item.id} item={item} act={act} onEdit={() => setEditing(item.id)} />
-                  ),
-                )}
-              </ul>
-            </section>
-          ))}
+          {/* One block, so that paper can set the aisles in two columns */}
+          <div className="aisles">
+            {groups.map((group) => (
+              <section key={group.key} aria-label={group.title ?? s.title} className="aisle">
+                {group.title && <h2 className="label">{group.title}</h2>}
+                <ul className="list dense">
+                  {group.items.map((item) =>
+                    editing === item.id ? (
+                      <EditRow key={item.id} item={item} aisles={aisles.data ?? []} act={act} onClose={() => setEditing(null)} />
+                    ) : (
+                      <ItemRow key={item.id} item={item} act={act} onEdit={() => setEditing(item.id)} />
+                    ),
+                  )}
+                </ul>
+              </section>
+            ))}
+          </div>
           {cart > 0 && (
             <div className="cart-bar" role="status">
               <BasketIcon />
@@ -134,7 +138,7 @@ export function ShoppingPage() {
             </div>
           )}
           {done.length > 0 && (
-            <section aria-label={s.done}>
+            <section aria-label={s.done} className="no-print">
               <div className="head-row done-head">
                 <h2 className="label">{s.doneCount(done.length)}</h2>
                 <button type="button" className="button small" onClick={() => act({ kind: 'clear' })}>{s.clear}</button>
@@ -144,6 +148,7 @@ export function ShoppingPage() {
               </ul>
             </section>
           )}
+          {open.length > 0 && <p className="print-link"><PrintButton /></p>}
         </>
       )}
     </>

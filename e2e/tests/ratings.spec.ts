@@ -46,6 +46,8 @@ test('say how it was at the end of cooking', async ({ page, request }) => {
 
 test('write down at the end of cooking what to do differently next time', async ({ page, request }) => {
   const { group } = await createHousehold(request);
+  // The message "cooked" is there at once: its contrast is checked while it would still fade in
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const recipe = await createRecipe(request, group.id);
   await page.goto(`/g/${group.id}/recipes/${recipe.id}/cook`);
   await page.getByRole('button', { name: 'Weiter' }).click();

@@ -20,6 +20,7 @@ from app.models.recipe import (
     Recipe,
     RecipePhoto,
     RecipeRating,
+    RecipeShare,
     RecipeTag,
     Step,
 )
@@ -188,6 +189,7 @@ def delete_group_data(db: Session, group_id: int) -> None:
         Store,
         ShoppingItem,
         CookLog,
+        RecipeShare,
         RecipeRating,
         RecipePhoto,
         RecipeTag,

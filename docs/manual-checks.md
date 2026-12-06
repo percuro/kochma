@@ -29,4 +29,7 @@ Settings → Accessibility → VoiceOver on (or triple-click the side button wit
 - **The plan:** plan breakfast and a snack, an apple from the pantry and mark it eaten; on a computer drag an entry to another day.
 - **Appearance and units:** switch light, dark and automatic in the profile; merge two units for the same thing (such as "Stk" and "Stück") under products and units.
 - **Meal prep:** cook on Sunday for Monday and Tuesday, two portions into the freezer.
+- **A week in one go:** suggest a week, swap two days for something else, take it over and shop for it; after cooking, leave a note and find it before cooking again.
+- **Shops and regular purchases:** two shops, switch between them in the shop, also in flight mode; milk every week is on the list on its day.
+- **Out of the app:** subscribe to the plan in the iPhone's calendar and see a newly planned meal arrive; print a recipe (or save it as PDF) and look at the page; send a recipe's link to a device that is not logged in, open it there, and take the link back.
 - **Demo:** an instance with `DEMO_MODE=on`: log in with the account the page names, try the plan and the list; the profile offers no password, keys or deletion.

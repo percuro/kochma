@@ -177,6 +177,7 @@ class SettingsTest(unittest.TestCase):
         for env, named in (
             ({"PUSH": "on"}, "PUSH=on"),
             ({"BARCODE_LOOKUP": "on"}, "BARCODE_LOOKUP=on"),
+            ({"RECIPE_SHARING": "on"}, "RECIPE_SHARING=on"),
             ({"REGISTRATION": "open"}, "REGISTRATION=open"),
             ({"PASSWORD_LOGIN": "off"}, "PASSWORD_LOGIN=off"),
             ({"OIDC_ISSUER": "https://id.example.org"}, "OIDC_ISSUER"),

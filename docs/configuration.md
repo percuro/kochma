@@ -46,6 +46,7 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `WEB_SOURCES` | – | Sites whose newest recipes the recipes page lists as links, comma-separated. See [Recipes on other sites](#recipes-on-other-sites). |
 | `BARCODE_LOOKUP` | on | An unknown barcode is looked up at Open Food Facts; `off` turns that off. See [Barcodes](#barcodes). |
 | `BARCODE_LOOKUP_URL` | `https://world.openfoodfacts.org` | Where barcodes are looked up: Open Food Facts or a mirror with the same API. |
+| `RECIPE_SHARING` | on | A member can give a recipe a link that shows it without an account; `off` turns that off, and links made before stop opening. See [Recipes shared by a link](#recipes-shared-by-a-link). |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_API_KEY_FILE` | – (off) | Your key for the Anthropic API. With it, recipes can be read from photos and pasted texts; without it that part of the app is hidden and nothing leaves the instance. `ANTHROPIC_API_KEY_FILE` reads it from a file (e.g. a Docker secret). See [Recipes from photos and texts](#recipes-from-photos-and-texts). |
 | `AI_MODEL` | `claude-sonnet-5-5` | The model that reads. `claude-haiku-5-5` costs about a tenth per recipe and misread old handwriting in our test without saying so; `claude-opus-5-5` costs about two and a half times as much and read no better. See [Cost](#recipes-from-photos-and-texts). |
 | `AI_EFFORT` | `medium` | How much the model thinks before it answers: `low`, `medium`, `high`, `xhigh` or `max`. More costs more and takes longer. |
@@ -167,6 +168,15 @@ When a code is new to the household, the server asks Open Food Facts what it is 
 - `BARCODE_LOOKUP=off` turns the lookup off: a new code is then named by hand. Scanning works as before.
 - `BARCODE_LOOKUP_URL` points the lookup to a mirror of Open Food Facts with the same API (`/api/v2/product/<code>.json`). The address goes through the same checks as the import from a web address (`IMPORT_ALLOWED_HOSTS` for one in your own network).
 
+## Recipes shared by a link
+
+A member can share a recipe: it gets an address (`PUBLIC_URL/s/<random>`) that shows this one recipe to anyone who has it, without an account. The page shows what one would pass on: title, description, ingredients, steps, times, tags, photos and the source. What the household says about the recipe stays inside: its notes, ratings, notes from cooking, who does not like it, the pantry. Nothing else of the instance opens with the link.
+
+- The page carries the recipe as schema.org data, so another recipe app, or another instance of this one, takes it over by importing the address.
+- It asks search engines not to list it (`noindex`), and the address is 32 random characters. It is still a link: whoever gets it forwarded can read the recipe until a member takes the link back on the recipe's page. Sharing again gives a new address.
+- `RECIPE_SHARING=off` hides sharing and closes every link without deleting it; turned on again, they open as before.
+- If your reverse proxy puts a login in front of the app (forward auth), let `/s/` and `/api/v1/shared/` through, or the links only work for people who can log in there.
+
 ## Deleting unused accounts
 
 When you host kochma for others, personal data should not stay forever. With `INACTIVE_DELETE_MONTHS=24`, say, an account nobody has used for 24 months is deleted exactly as if its owner had deleted it: login, name and e-mail address go, what it entered stays under an anonymous name in households that have other members, and households without other members are deleted with everything in them.
@@ -186,7 +196,7 @@ Say in your privacy policy how long unused accounts are kept.
 - **Two sample households**, "Sample household" in English and "Familie Beispiel" in German, each with eight recipes, a week planned around today, a pantry with something running out, a shopping list and two people without a login (one avoids mushrooms, one is allergic to peanuts). The recipes are written for the demo and dedicated to the public domain (CC0).
 - **Reset every full hour** and at each start: everything visitors did is gone, they stay logged in.
 - **Not available in the demo:** changing the password, e-mail address or name, deleting the account, ending other logins, keys for other apps, push notifications, new households, importing a household, invitations, leaving or deleting a household, and photos (they would be shown to every visitor). Everything else works, also reading a recipe from a web address.
-- **Turned off:** Web Push and barcode lookups. A start with a setting that asks for them (`PUSH=on`, `BARCODE_LOOKUP=on`), with `REGISTRATION=open`, `PASSWORD_LOGIN=off`, `OIDC_ISSUER`, e-mail (`MAIL_FROM`, `SMTP_HOST`) or a key for the Anthropic API fails with a message naming them: a model would read for anyone at your expense.
+- **Turned off:** Web Push, barcode lookups and sharing recipes by link. A start with a setting that asks for them (`PUSH=on`, `BARCODE_LOOKUP=on`, `RECIPE_SHARING=on`), with `REGISTRATION=open`, `PASSWORD_LOGIN=off`, `OIDC_ISSUER`, e-mail (`MAIL_FROM`, `SMTP_HOST`) or a key for the Anthropic API fails with a message naming them: a model would read for anyone at your expense.
 
 Each reset deletes all data except the demo account. The app therefore refuses to start in demo mode on a database that has any other account: give the demo a volume of its own.
 

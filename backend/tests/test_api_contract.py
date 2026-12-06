@@ -67,7 +67,11 @@ class ApiContractTest(unittest.TestCase):
         self.assertEqual(set(TOKEN_ROUTES), (STABLE_ROUTES - {("GET", "/health")}) | KEY_READABLE_INTERNAL)
         self.assertEqual(
             KEY_READABLE_INTERNAL,
-            {("GET", "/v1/groups/{group_id}/plan"), ("GET", "/v1/groups/{group_id}/pantry")},
+            {
+                ("GET", "/v1/groups/{group_id}/plan"),
+                ("GET", "/v1/groups/{group_id}/pantry"),
+                ("GET", "/v1/groups/{group_id}/plan.ics"),
+            },
         )
 
     def test_the_stable_schema_has_only_stable_operations_and_their_components(self):

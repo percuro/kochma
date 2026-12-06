@@ -65,8 +65,8 @@ export function ingredientName(item: Pick<Ingredient, 'amount' | 'unit' | 'produ
 }
 
 /** Ingredients under their headings, in the order of the recipe. */
-export function sections(ingredients: Ingredient[]): { title: string | null; items: Ingredient[] }[] {
-  const result: { title: string | null; items: Ingredient[] }[] = [];
+export function sections<T extends Pick<Ingredient, 'section'>>(ingredients: T[]): { title: string | null; items: T[] }[] {
+  const result: { title: string | null; items: T[] }[] = [];
   for (const item of ingredients) {
     const last = result[result.length - 1];
     if (last && last.title === item.section) last.items.push(item);

@@ -6,6 +6,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
 import { AlertIcon, BasketIcon, CalendarIcon, CheckIcon, ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
 import { PlanRecipeSheet } from '../components/PlanRecipeSheet';
+import { PrintButton } from '../components/PrintButton';
+import { ShareRecipe } from '../components/ShareRecipe';
 import { RatingBadge, StarRating } from '../components/StarRating';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
@@ -181,10 +183,14 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
             licenseUrl={recipe.source_license_url ?? null} note={recipe.source_note} />
         </p>
       ) : recipe.source_url && (
-        <p className="subtle small">
+        <p className="subtle small source">
           {r.source}: <a href={recipe.source_url} target="_blank" rel="noopener noreferrer">{recipe.source_name || new URL(recipe.source_url).hostname}</a>
         </p>
       )}
+      <div className="print-link">
+        <PrintButton />
+        <ShareRecipe recipe={recipe} />
+      </div>
     </article>
   );
 }

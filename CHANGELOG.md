@@ -2,6 +2,18 @@
 
 From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.1.0-rc.3 (2026-12-06)
+
+Out of the app. The third of five steps towards 1.1.
+
+- **The plan in your calendar:** in the profile, under "Keys for other apps", create an address and subscribe to it in the calendar of your phone or computer. Every planned meal is an all-day event ("Abendessen: Gulasch"), two weeks back to eight weeks ahead, with portions, note and a link to the recipe. The address holds a key that opens this feed and nothing else; revoke it in the profile like any key. See [The plan in a calendar](docs/api.md#the-plan-in-a-calendar).
+- **Print:** "Print" at the end of a recipe (for the portions chosen), under the week (a table with a line per day) and under the shopping list (what is still to buy, in two columns, with a ring to tick). Black on white in the dark appearance too, without buttons and navigation.
+- **Share a recipe by link:** "Share by link" at the end of a recipe gives it an address that shows the recipe and its photos to anyone who has it, without an account; portions can be changed there, and it prints. Notes, ratings, notes from cooking and everything else of the household stay inside. The page carries the recipe as schema.org data, so other recipe apps and other instances import it from the address. Any member takes the link back. `RECIPE_SHARING=off` turns sharing off; a demo never shares. See [Recipes shared by a link](docs/configuration.md#recipes-shared-by-a-link).
+- For operators: with a login in front of the app (forward auth), let `/s/` and `/api/v1/shared/` through if shared links are to work for others. The server leaves `?key=` out of its access log; a reverse proxy may log the calendar address.
+- For other apps: a new scope `calendar` for keys and `GET …/plan.ics`; both join the stable parts with 1.1.0. The other new routes (`…/recipes/{id}/share`, `/api/v1/shared/…`) are internal.
+- Fixed: lists to choose from (a recipe for the plan, ingredients for the shopping list) showed unchosen lines grey and thin since 1.1.0-rc.2.
+- Database migration `0015`.
+
 ## 1.1.0-rc.2 (2026-12-06)
 
 Shopping the way one really shops. The second of five steps towards 1.1.

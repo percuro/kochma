@@ -8,8 +8,9 @@ test('a key for Home Assistant: created once in the profile, reads the day, writ
   const section = page.getByRole('region', { name: 'Schlüssel für andere Apps' });
   await section.getByText('Neuen Schlüssel erstellen').click();
   await section.getByLabel('Wofür?').fill(label);
-  // The choice of household appears once the account is in more than one
-  if (await section.getByLabel('Haushalt').count()) await section.getByLabel('Haushalt').selectOption({ label: group.name });
+  // The choice of household appears once the account is in more than one (the calendar address below has its own)
+  const household = section.getByLabel('Haushalt').first();
+  if (await household.count()) await household.selectOption({ label: group.name });
   await section.getByRole('button', { name: 'Schlüssel erstellen' }).click();
   const field = section.getByLabel('Der neue Schlüssel');
   await expect(field).toHaveValue(/^ak_/);

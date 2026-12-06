@@ -436,6 +436,12 @@ def barcode_lookup_enabled() -> bool:
     return env_bool("BARCODE_LOOKUP", True) and not demo_mode()
 
 
+def recipe_sharing_enabled() -> bool:
+    """A recipe can be given a link that shows it without an account; RECIPE_SHARING=off turns
+    that off (links made before stop opening), and so does DEMO_MODE."""
+    return env_bool("RECIPE_SHARING", True) and not demo_mode()
+
+
 def get_barcode_lookup_url() -> str:
     """Where barcodes are looked up: Open Food Facts, or a mirror with the same API."""
     return (_env("BARCODE_LOOKUP_URL", "") or "https://world.openfoodfacts.org").rstrip("/")
@@ -518,7 +524,7 @@ def _check_demo_mode() -> None:
     """The demo turns off what makes no sense for a shared account that anyone can use, or what
     would cost the operator: it refuses settings that ask for it explicitly."""
     conflicts = []
-    for name in ("PUSH", "BARCODE_LOOKUP"):
+    for name in ("PUSH", "BARCODE_LOOKUP", "RECIPE_SHARING"):
         if os.getenv(name, "").strip() and env_bool(name, False):
             conflicts.append(f"{name}=on")
     if get_registration_mode() != "invite":
@@ -558,6 +564,7 @@ def validate() -> None:
     get_photos_dir()
     get_max_photo_bytes()
     url_import_enabled()
+    recipe_sharing_enabled()
     _validate_web_sources()
     get_ai_settings()
     _validate_oidc()

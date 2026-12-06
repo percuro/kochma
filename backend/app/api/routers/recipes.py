@@ -32,6 +32,7 @@ from app.schemas.kitchen import (
     RecipeRead,
     RecipeSummary,
     RecipeWrite,
+    ShareRead,
     ShoppingAdded,
     SocialText,
     SocialUrl,
@@ -39,7 +40,15 @@ from app.schemas.kitchen import (
     fields_of,
 )
 from app.schemas.pantry import Suggestion
-from app.services import photo_service, recipe_ai, recipe_import, recipe_service, social_text, stock_service
+from app.services import (
+    photo_service,
+    recipe_ai,
+    recipe_import,
+    recipe_service,
+    share_service,
+    social_text,
+    stock_service,
+)
 from app.services.access import GroupContext
 from app.services.idempotency import idempotency_key
 
@@ -267,6 +276,26 @@ def add_photo_from_url(recipe_id: int, data: PhotoFromUrl, ctx: GroupContext = D
 @router.delete("/recipes/{recipe_id}/photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_photo(recipe_id: int, photo_id: int, ctx: GroupContext = Depends(require_member)):
     photo_service.delete(ctx, recipe_id, photo_id)
+
+
+@router.post(
+    "/recipes/{recipe_id}/share",
+    response_model=ShareRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=NOT_IN_DEMO,
+)
+def share_recipe(recipe_id: int, response: Response, ctx: GroupContext = Depends(require_member)):
+    """Give the recipe a link that shows it without an account (200 with the link it has already)."""
+    link, existed = share_service.share(ctx, recipe_id)
+    if existed:
+        response.status_code = status.HTTP_200_OK
+    return link
+
+
+@router.delete("/recipes/{recipe_id}/share", status_code=status.HTTP_204_NO_CONTENT)
+def unshare_recipe(recipe_id: int, ctx: GroupContext = Depends(require_member)):
+    """Take the link back; sharing again gives a new address."""
+    share_service.unshare(ctx, recipe_id)
 
 
 @router.get("/photos.zip")

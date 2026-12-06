@@ -274,6 +274,43 @@ class RecipeSummary(BaseModel):
     tastes: list[TasteConflict] = []
 
 
+class ShareRead(BaseModel):
+    """The link under which a recipe can be read without an account."""
+
+    url: str
+    created_at: datetime
+
+
+class SharedIngredient(BaseModel):
+    id: int
+    section: str | None
+    amount: Amount | None
+    unit: UnitRead | None
+    product: ProductRef
+    note: str | None
+
+
+class SharedRecipe(BaseModel):
+    """A recipe as its link shows it: what one passes on, without what the household says about it."""
+
+    title: str
+    description: str | None
+    servings: int
+    prep_minutes: int | None
+    cook_minutes: int | None
+    tags: list[str]
+    ingredients: list[SharedIngredient]
+    steps: list[str]
+    # Their address: /v1/shared/<token>/photos/<file>
+    photos: list[PhotoRead]
+    source_url: str | None
+    source_name: str | None
+    source_license: str | None = None
+    source_license_url: str | None = None
+    source_credit: str | None = None
+    source_note: str | None = None
+
+
 class RatingRead(BaseModel):
     user_id: int
     name: str
@@ -312,6 +349,8 @@ class RecipeRead(RecipeSummary):
     updated_at: datetime
     # Every rating, the highest first
     ratings: list[RatingRead] = Field(default_factory=list)
+    # Its link for people without an account, once someone shared it
+    share: ShareRead | None = None
 
 
 class RatingWrite(BaseModel):

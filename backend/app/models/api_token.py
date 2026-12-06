@@ -9,7 +9,9 @@ from app.models.user import User
 
 SCOPE_READ = "read"
 SCOPE_SHOPPING = "shopping"
-SCOPES = (SCOPE_READ, SCOPE_SHOPPING)
+# Only the meal plan as a calendar feed, for a calendar app that keeps its key in the address
+SCOPE_CALENDAR = "calendar"
+SCOPES = (SCOPE_READ, SCOPE_SHOPPING, SCOPE_CALENDAR)
 
 
 class ApiToken(Base):

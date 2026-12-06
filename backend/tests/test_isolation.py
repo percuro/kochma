@@ -66,6 +66,8 @@ ROUTES = {
     ("PATCH", "/v1/groups/{group_id}/staples/{staple_id}"): (404, {"paused": True}),
     ("DELETE", "/v1/groups/{group_id}/staples/{staple_id}"): (404, None),
     ("DELETE", "/v1/groups/{group_id}/recipes/{recipe_id}/cook-notes/{cook_log_id}"): (404, None),
+    ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/share"): (404, None),
+    ("DELETE", "/v1/groups/{group_id}/recipes/{recipe_id}/share"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, {"servings": 9}),
     ("DELETE", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): (404, None),
     ("POST", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}/done"): (404, None),
@@ -97,6 +99,13 @@ NOT_OBJECTS = {
     ("DELETE", "/v1/groups/{group_id}/web/sources/{key}/hidden"),
 }
 
+# A shared recipe opens for anyone who has its link, by design: the token is the permission, and it
+# reaches this one recipe and its photos (tests/test_share.py)
+PUBLIC_BY_LINK = {
+    ("GET", "/v1/shared/{token}"),
+    ("GET", "/v1/shared/{token}/photos/{file}"),
+}
+
 # Routes inside a household that take the ID of an object of that household
 OBJECT_ROUTES = {
     route
@@ -107,6 +116,7 @@ OBJECT_ROUTES = {
 # Routes of a household without an object's ID: an outsider gets 404 for these as well
 GROUP_ROUTES = [
     ("GET", "/today", None),
+    ("GET", "/plan.ics", None),
     ("GET", "/units", None),
     ("POST", "/units", {"name": "x", "kind": "count"}),
     ("GET", "/aisles", None),
@@ -207,6 +217,8 @@ class IsolationTest(unittest.TestCase):
         staple = self.bert.post(f"{self.base}/staples", json={"item_id": item["id"], "every_days": 7}).json()
         # A note from cooking the recipe
         cooked = self.bert.post(f"{self.base}/recipes/{recipe['id']}/cooked", json={"note": "Weniger Salz"}).json()
+        # A link that shows the recipe to people without an account
+        self.bert.post(f"{self.base}/recipes/{recipe['id']}/share")
         # The meal plan: an entry in one of the meals
         slot = self.bert.get(f"{self.base}/meal-slots").json()[0]
         planned = self.bert.post(
@@ -287,7 +299,7 @@ class IsolationTest(unittest.TestCase):
 
     def test_every_route_with_an_id_is_covered(self):
         without_object = {(method, f"/v1/groups/{{group_id}}{path.split('?')[0]}") for method, path, _ in GROUP_ROUTES}
-        missing = routes_with_ids() - set(ROUTES) - without_object
+        missing = routes_with_ids() - set(ROUTES) - without_object - PUBLIC_BY_LINK
         self.assertEqual(missing, set(), "add the new route to ROUTES or GROUP_ROUTES")
         self.assertEqual(set(OBJECT_ROUTES) - set(ROUTES), set())
 

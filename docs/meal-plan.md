@@ -66,6 +66,10 @@ Choosing again replaces the meals (those eaten already stay); "do not cook ahead
 
 Under today's card the plan says what to do today for tomorrow's recipes: how many portions to cook ahead, what to take out of the freezer (also leftovers planned for tomorrow that are only in the freezer) (an ingredient that is only there in a place marked as freezer, or not enough of it elsewhere), the recipe's own note for the day before (a field of the recipe, "soak the beans overnight"), and what is missing and not on the shopping list yet, with a way to shop for tomorrow. The same comes as an evening reminder to whoever switched it on in the profile; see [Web Push](configuration.md#web-push).
 
+## In a calendar and on paper
+
+The plan can be subscribed to in a calendar app, where each meal is an all-day event; see [The plan in a calendar](api.md#the-plan-in-a-calendar). "Print" under the week prints it as a table with a line per day, for the fridge door; empty days stay empty to write on.
+
 ## Without a connection
 
 The weeks that were opened can be read without a connection. Changing the plan needs one; cooking from it does not (it waits on the device like every booking of the pantry).

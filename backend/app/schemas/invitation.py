@@ -127,6 +127,8 @@ class MetaRead(BaseModel):
     ai_import: bool = False
     # Unknown barcodes are looked up at Open Food Facts (BARCODE_LOOKUP)
     barcode_lookup: bool = True
+    # A recipe can be shared by a link that opens without an account
+    recipe_sharing: bool = True
     # Links to the newest recipes of other sites (WEB_SOURCES)
     web_sources: bool = False
     # A public demo that resets itself every hour (DEMO_MODE); None = a normal instance

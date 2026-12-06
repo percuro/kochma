@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from starlette.routing import compile_path
 
 from app.errors import AppError
-from app.models.api_token import SCOPE_READ, SCOPE_SHOPPING, SCOPES, ApiToken
+from app.models.api_token import SCOPE_CALENDAR, SCOPE_READ, SCOPE_SHOPPING, SCOPES, ApiToken
 from app.models.group import Membership
 from app.models.user import User
 from app.services import security_log
@@ -39,7 +39,12 @@ TOKEN_ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/v1/groups/{group_id}/pantry"): SCOPE_READ,
     ("POST", "/v1/groups/{group_id}/shopping"): SCOPE_SHOPPING,
     ("PATCH", "/v1/groups/{group_id}/shopping/{item_id}"): SCOPE_SHOPPING,
+    ("GET", "/v1/groups/{group_id}/plan.ics"): SCOPE_CALENDAR,
 }
+# A calendar app subscribes to an address and cannot send a header: here, and only here, the key
+# may come as ?key=. Such an address ends up in the calendar app and in the logs of proxies, which
+# is why the scope behind it opens nothing but this feed
+QUERY_KEY_ROUTES: frozenset[tuple[str, str]] = frozenset({("GET", "/v1/groups/{group_id}/plan.ics")})
 # Matched against the request path below the /api mount: the router keeps the templates of
 # included routes without their prefix, so request.scope["route"] cannot tell them apart
 _PATTERNS = [(method, template, compile_path(template)[0]) for method, template in TOKEN_ROUTES]
@@ -58,6 +63,14 @@ def bearer_token(request: Request) -> str | None:
     if scheme.lower() != "bearer" or not token.strip():
         return None
     return token.strip()
+
+
+def query_token(request: Request) -> str | None:
+    """The key in the address, on the routes that allow it."""
+    route = _route(request)
+    if route is None or (request.method, route[0]) not in QUERY_KEY_ROUTES:
+        return None
+    return request.query_params.get("key", "").strip() or None
 
 
 def _invalid() -> AppError:

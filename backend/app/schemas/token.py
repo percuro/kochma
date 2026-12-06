@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 class TokenCreate(BaseModel):
     label: str = Field(min_length=1, max_length=80)
     group_id: int
-    scopes: list[Literal["read", "shopping"]] = Field(min_length=1, max_length=2)
+    scopes: list[Literal["read", "shopping", "calendar"]] = Field(min_length=1, max_length=3)
     # 30, 90 or 365 days; left out: until revoked
     expires_in_days: Literal[30, 90, 365] | None = None
 

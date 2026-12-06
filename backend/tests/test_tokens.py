@@ -99,7 +99,7 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
             self.assertEqual(self.call(token, "GET", f"{self.base}{path}").status_code, 200, path)
 
     def test_only_listed_routes_are_reachable_with_a_key(self):
-        token = self.make()
+        token = self.make(scopes=("read", "shopping", "calendar"))
         values = {"group_id": self.gid}
         anonymous = self.env.client(None)
         for method, template in sorted(all_routes()):

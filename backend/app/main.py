@@ -19,6 +19,7 @@ from app.api.routers.pantry import router as pantry_router
 from app.api.routers.plan import router as plan_router
 from app.api.routers.recipes import router as recipes_router
 from app.api.routers.setup import router as setup_router
+from app.api.routers.shared import router as shared_router
 from app.api.routers.shopping import router as shopping_router
 from app.api.routers.tastes import router as tastes_router
 from app.api.routers.web import router as web_router
@@ -48,6 +49,7 @@ app.include_router(setup_router, prefix="/v1/setup", tags=["setup"])
 app.include_router(auth_router, prefix="/v1/auth", tags=["auth"])
 app.include_router(oidc_router, prefix="/v1/auth/oidc", tags=["auth"])
 app.include_router(invitations_router, prefix="/v1/invites", tags=["invitations"])
+app.include_router(shared_router, prefix="/v1/shared", tags=["shared"])
 protected = [Depends(require_user)]
 app.include_router(account_router, prefix="/v1/account", tags=["account"], dependencies=protected)
 app.include_router(notifications_router, prefix="/v1/account", tags=["notifications"], dependencies=protected)
