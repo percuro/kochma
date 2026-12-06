@@ -118,7 +118,7 @@ function StoreOrder({ store, aisles }: { store: Store; aisles: Aisle[] }) {
           const name = names.get(item.aisle_id)!;
           return (
             <li key={item.aisle_id} className="row">
-              <label className="pick main-row">
+              <label className="store-aisle main-row">
                 <input type="checkbox" checked={!item.hidden} disabled={save.isPending} onChange={() => toggle(index)} />
                 <span className="main">
                   <span className="title">{name}</span>
