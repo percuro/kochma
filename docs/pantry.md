@@ -32,6 +32,19 @@ The household's products and units are kept in order under Household → Product
 - **One apple, three apples:** a line that names a product of the household in the other number means that product: "3 Äpfel" on the list is the "Apfel" of a recipe, and the pantry's "Eier" cover "1 Ei". The product keeps the name it was first written with and learns the other form when a line uses it; from then on a line shows the form that suits its amount ("1 Apfel", "2 Äpfel", "500 g Äpfel"). Only the last word changes ("rote Zwiebel", "rote Zwiebeln"), by the usual endings of German and English with an umlaut where German has one; a stem of fewer than three letters takes none ("Öl" is not "Öle"), and pairs that fit an ending and are two things stay two ("Kohl" and "Kohle", "Topf" and "Topfen"). Nothing is guessed about a name the household has not written: there is no dictionary behind it. Two products from before that are such a pair are marked in the list ("Twice"), and one tap merges them.
 - **Units:** add one of the household's own (a counting one such as "scoop/scoops", or one with a size in grams or millilitres such as "mug = 250 ml"), rename one or give it a plural (lines then find it by both), delete one nothing uses, or merge two counting units that mean the same ("pc" into "piece"). Units of weight and volume are not merged: they convert by themselves. A unit of the app's own that is renamed is still found by its usual spellings ("EL", "tbsp").
 
+## List or tiles
+
+The pantry shows as a list (with dates, the gauge and a button to take something out in each line) or as tiles: a picture, the name and the amount of each product, three in a row on a phone, grouped by place like the list. The switch is at the top; each device remembers its choice. A tile says when its product runs out within a week and marks what is urgent; a tap opens the product.
+
+A product's picture is, in this order:
+
+- **a photo of your own**, taken or chosen on the product's page under "Picture" (stored like the photos of recipes: made smaller, without the position data of the phone);
+- **an emoji you chose** there, from a palette or typed from the emoji keyboard;
+- **the emoji of its name:** about 180 foods the app knows by name ("Butter", "Erdäpfel", "potatoes") have one, found by the whole name in the singular or the plural, never by parts of words ("Butterkekse" is no butter). A food without an emoji that honestly is it (oil, leek, plums) has none;
+- **its first letter** on a colour of its own.
+
+Nothing is loaded from anywhere for this, and the pictures work without a connection (a photo the device has not kept gives way to the emoji).
+
 ## Minimum and running out
 
 A product with a minimum goes on the shopping list by itself when it falls below it, once (not again while it is still on the list). What is bought in a rhythm whatever the pantry says (bread every week) is set under More → "Bought regularly" or on a line of the list: it goes on the list on its day, also once. The pantry page says what runs out within three days or is past its date.
@@ -58,4 +71,4 @@ Bookings wait on the device like changes to the shopping list and are sent when 
 
 ## What it keeps
 
-The history of every booking (who, when, how much, from which recipe) is part of the household's export, together with the places, the entries, the own units, the barcodes, and the prices: each product's last one and what was paid with each booking.
+The history of every booking (who, when, how much, from which recipe) is part of the household's export, together with the places, the entries, the own units, the barcodes, the prices (each product's last one and what was paid with each booking) and each product's chosen emoji. A product's own photo is in `photos.zip` beside the recipes' photos.

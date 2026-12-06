@@ -27,7 +27,7 @@ from app.models.recipe import Recipe
 from app.models.shopping import ShoppingItem
 from app.models.stock import CONSUME, CORRECT, MOVE, OPEN, PURCHASE, SPOILED, StockEntry, StockLog
 from app.models.user import User
-from app.services import cost_service, idempotency, shopping_service, unit_catalog, units
+from app.services import cost_service, idempotency, product_picture, shopping_service, unit_catalog, units
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
 from app.services.catalog_service import Kitchen, get_product, unit_read
@@ -135,6 +135,7 @@ def product_stock_read(holding: Holding) -> dict:
         "entries": [_entry_read(entry) for entry in entries],
         # The last price: ``cents`` for ``amount`` of the stock unit
         "price": cost_service.price_read(product),
+        "picture": product_picture.read(product),
     }
 
 

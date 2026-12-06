@@ -52,12 +52,17 @@ export function HouseholdImport() {
     try {
       const done = await apiFetch<ImportDone>('/v1/groups/import', { method: 'POST', body: file, headers: { 'Content-Type': 'application/json' } });
       if (zip) {
-        const { photos } = photosFromZip(new Uint8Array(await zip.arrayBuffer()), done.recipes);
+        const { photos } = photosFromZip(new Uint8Array(await zip.arrayBuffer()), done.recipes, done.products);
         const state: Progress = { done: 0, total: photos.length, failed: 0 };
         setProgress({ ...state });
         for (const [index, item] of photos.entries()) {
           try {
-            await uploadPhoto(done.group_id, item.recipeId, item.photo, `${run.current.slice(0, 36)}-${index}`, done.photo_credits?.[item.key]);
+            if (item.productId !== undefined) {
+              // A product's own photo: it replaces, so a repeat does no harm
+              await apiFetch(`/v1/groups/${done.group_id}/products/${item.productId}/photo`, { method: 'PUT', body: item.photo, headers: { 'Content-Type': item.photo.type || 'image/jpeg' } });
+            } else {
+              await uploadPhoto(done.group_id, item.recipeId, item.photo, `${run.current.slice(0, 36)}-${index}`, done.photo_credits?.[item.key]);
+            }
           } catch {
             state.failed += 1;
           }

@@ -2,6 +2,17 @@
 
 From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.1.0-rc.7 (2026-12-06)
+
+The pantry at a glance.
+
+- **The pantry as tiles:** a switch "List / Tiles" at the top of the pantry, remembered on each device. A tile shows a product's picture, its name and how much is there; what runs out within a week says so, what is urgent (two days, below its minimum) is marked, and the gauge shows as in the list. The tiles are grouped by place like the list; a tap opens the product.
+- **A picture for every product, without loading anything:** an emoji from the product's name (🧈 for "Butter", 🥔 for "Erdäpfel" and "potatoes"; about 180 foods, by whole names in the singular or the plural as everywhere else), otherwise its first letter on a colour of its own. There is no emoji where none is honestly the food (oil, leek, plums).
+- **Your own choice:** on a product's page, "Picture": choose another emoji from a palette or type any, or take a photo of your own, which comes before the emoji. Photos are stored like those of recipes (made smaller, without position data).
+- For other apps: the household export carries the chosen emoji and whether a product has a photo (`household-export/1`, new optional fields `emoji` and `photo` of a product); `photos.zip` holds such photos as `product-<id>.jpg`, and importing a household brings them along. New routes (`…/products/{id}/picture`, `…/products/{id}/photo`) are internal.
+- For operators: no new setting.
+- Database migration `0018`.
+
 ## 1.1.0-rc.6 (2026-12-06)
 
 Two fixes from trying it on a phone.

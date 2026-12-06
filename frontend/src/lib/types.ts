@@ -693,6 +693,8 @@ export interface PantryProduct {
   waiting?: boolean;
   /** The last price: `cents` for `amount` of the stock unit */
   price?: { cents: number; amount: Amount } | null;
+  /** Its picture: the emoji (chosen, or the one of its name) and the file of an own photo */
+  picture?: { emoji: string | null; chosen: boolean; photo: string | null } | null;
 }
 
 export interface Pantry {

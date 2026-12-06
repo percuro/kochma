@@ -1,23 +1,111 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { DateField } from '../components/DateField';
 import { useFeedback } from '../components/feedback-context';
 import { ChevronLeftIcon, MinusIcon, PlusIcon } from '../components/Icons';
 import { PantryNotices } from '../components/PantryNotices';
+import { ProductPicture } from '../components/ProductPicture';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
-import { useGroupMutation, useGroupQuery } from '../hooks/useGroupData';
+import { groupKey, useGroupId, useGroupMutation, useGroupQuery } from '../hooks/useGroupData';
 import { useUnits } from '../hooks/useKitchen';
+import { useDemo } from '../hooks/useMeta';
 import { useMoney } from '../hooks/useMoney';
 import { useBook, useJournal, useLocations, useProductStock } from '../hooks/usePantry';
 import { useT } from '../i18n';
-import { errorText } from '../lib/api';
+import { apiFetch, errorText } from '../lib/api';
 import { parseFraction, parseSigned, writeAmount } from '../lib/fraction';
 import { intlLocale } from '../lib/format';
 import { parseMoney } from '../lib/money';
 import { isAmount, stockText } from '../lib/pantry';
+import { shrinkImage } from '../lib/recipes';
 import type { BarcodeCode, JournalLine, PantryProduct, StockEntry, StorageLocation, Unit } from '../lib/types';
 import { TakeForm } from './PantryPage';
+
+/** What the pantry may hold, to choose a picture from; any other emoji can be typed. */
+const EMOJI = [
+  '🍞', '🥖', '🥐', '🥨', '🥞', '🧇', '🌾', '🍚', '🍜', '🍝', '🥚', '🧀', '🥛', '🧈', '🍦',
+  '🍎', '🍏', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍒', '🍑', '🥭', '🍍', '🥝', '🥥',
+  '🥑', '🍅', '🍆', '🥒', '🥕', '🌽', '🫑', '🌶️', '🥦', '🥬', '🧅', '🧄', '🥔', '🍠', '🎃', '🍄', '🫛', '🫘', '🫚', '🌿',
+  '🥜', '🌰', '🌻', '🫒', '🥩', '🍗', '🥓', '🌭', '🐟', '🦐', '🥫', '🍯', '🧂', '🍫', '🍪', '🍰', '🍬', '🍿',
+  '🍲', '🥣', '🥗', '🍕', '🥪', '🌮', '🥟', '🧊', '💧', '🧃', '🥤', '☕', '🍵', '🍺', '🍷', '🥃', '🍼',
+  '🧻', '🧼', '🧽', '🧴',
+];
+
+/** How the product shows in the tiles: an emoji of the household's choice, or a photo of its own. */
+function Picture({ product }: { product: PantryProduct }) {
+  const p = useT().pantry;
+  const gid = useGroupId();
+  const demo = useDemo();
+  const queryClient = useQueryClient();
+  const id = product.product.id;
+  const picture = product.picture;
+  const [other, setOther] = useState('');
+  const emoji = useGroupMutation<string | null>('PUT', () => `/products/${id}/picture`, (value) => ({ emoji: value }));
+  const photo = useMutation({
+    mutationFn: async (file: File | null) => {
+      const path = `/v1/groups/${gid}/products/${id}/photo`;
+      if (file === null) return apiFetch(path, { method: 'DELETE' });
+      // Made smaller on the device, like the photo of a recipe
+      const image = await shrinkImage(file);
+      return apiFetch(path, { method: 'PUT', body: image, headers: { 'Content-Type': image.type || 'image/jpeg' } });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKey(gid) }),
+  });
+  const pick = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) photo.mutate(file);
+  };
+  const typed = (event: FormEvent) => {
+    event.preventDefault();
+    if (other.trim()) emoji.mutate(other.trim(), { onSuccess: () => setOther('') });
+  };
+  const error = emoji.error ?? photo.error;
+  return (
+    <section className="card" aria-labelledby="picture-heading">
+      <h2 id="picture-heading" className="mt-0">{p.picture}</h2>
+      <div className="picture-row">
+        <ProductPicture product={product} large />
+        <p className="subtle small m-0">
+          {p.pictureHint} {picture?.chosen ? p.pictureChosen : picture?.emoji ? p.pictureFromName : p.pictureNone}
+        </p>
+      </div>
+      <details className="emoji-choice">
+        <summary>{p.emojiChoose}</summary>
+        <div className="emoji-grid" role="group" aria-label={p.emojiPalette}>
+          {EMOJI.map((item) => (
+            <button key={item} type="button" aria-pressed={picture?.emoji === item} disabled={emoji.isPending} onClick={() => emoji.mutate(item)}>{item}</button>
+          ))}
+        </div>
+        <form className="add-row" onSubmit={typed}>
+          <input value={other} onChange={(e) => setOther(e.target.value)} maxLength={16} aria-label={p.emojiOther} placeholder={p.emojiOtherHint} autoComplete="off" />
+          <button type="submit" className="button" disabled={!other.trim() || emoji.isPending}>{p.emojiUse}</button>
+        </form>
+        {picture?.chosen && (
+          <div className="button-row mt-0">
+            <button type="button" className="button small" disabled={emoji.isPending} onClick={() => emoji.mutate(null)}>{p.emojiAuto}</button>
+          </div>
+        )}
+      </details>
+      {demo ? <p className="subtle small">{p.photoDemo}</p> : (
+        <>
+          <label className="field">
+            <span>{p.photoChoose}</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic" onChange={pick} disabled={photo.isPending} />
+          </label>
+          {picture?.photo && (
+            <div className="button-row">
+              <button type="button" className="button small" disabled={photo.isPending} onClick={() => photo.mutate(null)}>{p.photoRemove}</button>
+            </div>
+          )}
+        </>
+      )}
+      {error && <p className="error" role="alert">{errorText(error)}</p>}
+    </section>
+  );
+}
 
 /** One product of the pantry: what is there of it, how it is kept, and what happened to it. */
 export function PantryProductPage() {
@@ -66,6 +154,7 @@ function Product({ product, places, units }: { product: PantryProduct; places: S
         )}
       </section>
       <Settings product={product} places={places} units={units} />
+      <Picture product={product} />
       {!product.leftovers && <Price product={product} units={units} />}
       {!product.presence_only && <OwnUnits product={product} units={units} />}
       <Codes productId={product.product.id} />

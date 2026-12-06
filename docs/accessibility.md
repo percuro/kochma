@@ -32,6 +32,7 @@ Automatically, for every change (see [Development](development.md)):
   - a recipe with its link, the page of a shared recipe as someone without an account sees it, a link that was taken back, and the profile with a calendar address (`share.spec.ts`).
   - a recipe with its nutrition values unfolded, and a product while its food is chosen (`nutrition.spec.ts`).
   - putting the shopping away with prices, a recipe with its cost unfolded, a product with its price, the plan with the week's cost, the proposal with its switch and the list with its sum (`prices.spec.ts`).
+  - the pantry as tiles and a product with its picture and the emoji to choose from (`pantry-tiles.spec.ts`); an entry of the pantry with its date (`pantry.spec.ts`).
 - `e2e/tests/screen-reader.spec.ts` holds what a screen reader gets where it is used most, as ARIA snapshots (roles, names and states): the shopping list, a step of cooking and the step after it (which takes the focus), the planning sheet with its chosen day, meal and kind, and the recipe list with whom a recipe does not suit.
 - The same tests check that no page scrolls sideways at 320 px and that after a change of page the focus is at the content and the page is announced. Keyboard paths are tested with keys, not clicks: the tabs of the administration, the stars, the steps of cooking.
 

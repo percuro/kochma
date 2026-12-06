@@ -102,6 +102,10 @@ class Product(Base):
     # away with its price, or what the household said). NULL: no price known
     price_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
     price_amount: Mapped[Fraction | None] = mapped_column(Quantity, nullable=True)
+    # Its picture in the pantry (app.services.product_picture): an emoji the household chose (NULL:
+    # the one of its name) and the file of a photo of its own (app.services.photo_store)
+    emoji: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    photo: Mapped[str | None] = mapped_column(String(40), nullable=True)
     # Leftovers of this recipe, counted in portions; never offered for lines or the shopping list
     leftover_recipe_id: Mapped[int | None] = mapped_column(
         ForeignKey("recipes.id", ondelete="SET NULL", name="fk_products_leftover_recipe_id"), nullable=True

@@ -63,6 +63,19 @@ class OwnUnit(BaseModel):
     amount: Amount
 
 
+class Picture(BaseModel):
+    emoji: str | None = None
+    chosen: bool = False
+    # File name under …/photos/{file}
+    photo: str | None = None
+
+
+class PictureWrite(BaseModel):
+    """The emoji the household wants; None: the one of the product's name again."""
+
+    emoji: str | None = Field(default=None, min_length=1, max_length=16)
+
+
 class PantryProduct(BaseModel):
     product: ProductRef
     tracked: bool | None
@@ -88,6 +101,8 @@ class PantryProduct(BaseModel):
     entries: list[StockEntryRead]
     # The last price, for an amount of the stock unit
     price: Price | None = None
+    # Its picture: the emoji (chosen by the household, else the one of its name, else none) and the file of an own photo
+    picture: Picture | None = None
 
 
 class SoonRead(BaseModel):

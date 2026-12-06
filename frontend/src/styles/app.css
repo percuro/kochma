@@ -233,6 +233,46 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .pantry-add { margin-bottom: var(--space-3); }
 .pantry-add .add-row:last-child { margin-bottom: 0; }
 .pantry-add select, .take-form select { flex: 1 1 8rem; min-width: 0; }
+/* The pantry as tiles: a product at a glance, three in a row on a phone */
+.view-switch { margin: 0; }
+.view-switch .chip { min-height: 2.25rem; padding: 0 var(--space-3); font-size: var(--text-sm); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+.tile {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; height: 100%; min-width: 0;
+  padding: var(--space-3) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-m);
+  background: var(--surface); color: var(--text); text-align: center; text-decoration: none;
+}
+.tile-name { max-width: 100%; font-size: var(--text-sm); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.tile-amount { font-size: var(--text-sm); color: var(--muted); }
+.tile-note { font-size: var(--text-xs); color: var(--muted); }
+.tile-note.warn { color: var(--warn-text); font-weight: 600; }
+.tile .gauge { flex: none; width: 100%; max-width: none; margin-top: var(--space-1); }
+/* What is urgent (runs out within two days, below its minimum) is marked in the corner as well as said */
+.tile.urgent::after { content: ""; position: absolute; top: var(--space-2); right: var(--space-2); width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--warn-text); }
+.tile.gone { background: none; border-style: dashed; }
+.tile.gone .picture { opacity: 0.45; }
+/* A product's picture: its photo, its emoji, or its first letter on a colour of its own */
+.picture { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; overflow: hidden; border-radius: var(--radius-m); font-size: 2rem; line-height: 1; }
+.picture.initial { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; }
+.picture.tint-0 { background: var(--warn-bg); color: var(--warn-text); }
+.picture.tint-1 { background: var(--ok-bg); color: var(--ok-text); }
+.picture.tint-2 { background: var(--accent-soft); color: var(--on-accent-soft); }
+.picture.tint-3 { background: var(--info-bg); color: var(--info-text); }
+.picture img { width: 100%; height: 100%; object-fit: cover; }
+.picture.large { width: 4.5rem; height: 4.5rem; font-size: 3rem; }
+.picture-row { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.emoji-choice { margin-bottom: var(--space-3); }
+.emoji-choice > summary { min-height: var(--tap); align-items: center; font-weight: 600; cursor: pointer; }
+.emoji-choice > summary { list-style: none; }
+.emoji-choice > summary::-webkit-details-marker { display: none; }
+.emoji-choice > summary::before { content: "▸"; content: "▸" / ""; color: var(--muted); }
+.emoji-choice[open] > summary::before { transform: rotate(90deg); }
+.emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tap), 1fr)); gap: var(--space-1); margin: var(--space-2) 0 var(--space-3); }
+.emoji-grid button {
+  min-height: var(--tap); padding: 0; border: 1px solid transparent; border-radius: var(--radius-m);
+  background: none; font: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer;
+}
+.emoji-grid button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 /* A date that may stay empty: its name in front, a way back to none behind */
 .date-field { display: flex; align-items: center; gap: var(--space-1); flex: 1 1 15rem; min-width: 0; }
 .date-field > label { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; }

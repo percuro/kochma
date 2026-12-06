@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from app.config import get_max_photo_bytes, url_import_enabled
 from app.errors import AppError
+from app.models.product import Product
 from app.models.recipe import MAX_PHOTOS_PER_RECIPE, Recipe, RecipePhoto
 from app.services import idempotency, photo_store, recipe_service, safe_fetch
 from app.services.access import GroupContext
@@ -105,8 +106,11 @@ def delete(ctx: GroupContext, recipe_id: int, photo_id: int) -> None:
 
 
 def file_of(ctx: GroupContext, file: str, small: bool) -> Path:
-    photo = ctx.db.scalar(select(RecipePhoto).where(RecipePhoto.file == file, RecipePhoto.group_id == ctx.group.id))
-    path = photo_store.path_of(ctx.group.id, file, small) if photo is not None else None
+    known = ctx.db.scalar(select(RecipePhoto.id).where(RecipePhoto.file == file, RecipePhoto.group_id == ctx.group.id))
+    if known is None:
+        # The household's own photo of a product (app.services.product_picture)
+        known = ctx.db.scalar(select(Product.id).where(Product.photo == file, Product.group_id == ctx.group.id))
+    path = photo_store.path_of(ctx.group.id, file, small) if known is not None else None
     if path is None or not path.is_file():
         raise AppError(status.HTTP_404_NOT_FOUND, "photo_not_found", "Photo not found")
     return path
@@ -135,7 +139,8 @@ class _Sink(io.RawIOBase):
 
 
 def zip_entries(ctx: GroupContext) -> list[tuple[str, Path]]:
-    """(name in the archive, file) for every photo of the household: recipe-12-1.jpg, recipe-12-2.jpg."""
+    """(name in the archive, file) for every photo of the household: recipe-12-1.jpg, recipe-12-2.jpg,
+    and product-7.jpg for a product's own photo."""
     rows = ctx.db.execute(
         select(RecipePhoto)
         .join(Recipe, Recipe.id == RecipePhoto.recipe_id)
@@ -147,6 +152,14 @@ def zip_entries(ctx: GroupContext) -> list[tuple[str, Path]]:
     for photo in rows:
         number = count[photo.recipe_id] = count.get(photo.recipe_id, 0) + 1
         files.append((f"recipe-{photo.recipe_id}-{number}.jpg", photo_store.path_of(photo.group_id, photo.file)))
+    products = ctx.db.execute(
+        select(Product.id, Product.photo)
+        .where(Product.group_id == ctx.group.id, Product.photo.is_not(None))
+        .order_by(Product.id)
+    )
+    files.extend(
+        (f"product-{product_id}.jpg", photo_store.path_of(ctx.group.id, file)) for product_id, file in products
+    )
     return files
 
 

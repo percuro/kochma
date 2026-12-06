@@ -28,7 +28,7 @@ from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import User
 from app.models.web import WebSourceHidden
 from app.schemas.household_import import FORMAT, HouseholdExportFile, ImportCounts
-from app.services import cost_service, food_groups, nutrition_data, taste_service, unit_catalog
+from app.services import cost_service, food_groups, nutrition_data, product_picture, taste_service, unit_catalog
 from app.services.auth_service import utcnow
 from app.services.ingredient_parser import clean, name_key, unit_key
 from app.services.limits import check_new_group
@@ -202,7 +202,7 @@ def import_household(db: Session, user: User, data: HouseholdExportFile) -> dict
     _Ids.check(data)
     check_new_group(db, user.id)
     try:
-        group, recipes = _create(db, user, data)
+        group, recipes, products = _create(db, user, data)
         db.commit()
     except BaseException:
         db.rollback()
@@ -213,10 +213,16 @@ def import_household(db: Session, user: User, data: HouseholdExportFile) -> dict
         for number, photo in enumerate(row.photos, start=1)
         if photo.credit or photo.license or photo.source_url
     }
-    return {"group_id": group.id, "counts": counts(data), "recipes": recipes, "photo_credits": credits}
+    return {
+        "group_id": group.id,
+        "counts": counts(data),
+        "recipes": recipes,
+        "photo_credits": credits,
+        "products": products,
+    }
 
 
-def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, dict[int, int]]:
+def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, dict[int, int], dict[int, int]]:
     now = utcnow()
     source = data.household
     timezone = source.timezone if source.timezone and is_valid_timezone(source.timezone) else None
@@ -276,6 +282,8 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
         )
         if row.price_cents is not None and row.price_amount:
             product.price_cents, product.price_amount = row.price_cents, row.price_amount
+        if row.emoji and product_picture.is_emoji(row.emoji):
+            product.emoji = row.emoji
         if row.nutrition_set:
             # A code this version's table does not have is kept as "no values" rather than refused
             known_code = row.nutrition_code == nutrition_data.NOTHING or nutrition_data.food(row.nutrition_code)
@@ -552,4 +560,6 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
     for key in sorted(set(data.web_sources_hidden)):
         db.add(WebSourceHidden(group_id=gid, source=key))
     db.flush()
-    return group, recipes
+    # The products whose own photo waits in photos.zip
+    pictured = {row.id: ids.get("product", row.id, "products").id for row in data.products if row.photo}
+    return group, recipes, pictured

@@ -128,6 +128,9 @@ class BodyLimitTest(unittest.TestCase):
 
         response = client.post("/api/v1/groups/999/recipes/import-ai", content=body, headers=headers)
         self.assertNotEqual(response.status_code, 413, response.text)
+        # A product's own photo is an upload like a recipe's
+        response = client.put("/api/v1/groups/999/products/1/photo", content=body, headers=headers)
+        self.assertNotEqual(response.status_code, 413, response.text)
         response = client.patch("/api/v1/auth/me", content=body, headers=headers)
         self.assertEqual(response.status_code, 413)
 

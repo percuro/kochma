@@ -34,4 +34,5 @@ Settings → Accessibility → VoiceOver on (or triple-click the side button wit
 - **Out of the app:** subscribe to the plan in the iPhone's calendar and see a newly planned meal arrive; print a recipe (or save it as PDF) and look at the page; send a recipe's link to a device that is not logged in, open it there, and take the link back.
 - **Nutrition:** open a recipe you know and compare a portion with the pack or a calculator; choose the food of five products that have none, and see the recipe count them.
 - **Prices:** put a real shopping away with what the receipt says, then look at what a recipe you cook often costs per portion, at the week against a budget, and at the sum under the shopping list; suggest a week with "Plan cheaply".
+- **Tiles:** switch the pantry to tiles and find three products by their pictures; give one product another emoji and one a photo of your own.
 - **Demo:** an instance with `DEMO_MODE=on`: log in with the account the page names, try the plan and the list; the profile offers no password, keys or deletion.

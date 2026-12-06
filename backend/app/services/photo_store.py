@@ -110,6 +110,7 @@ def _forget_pending(session: Session, _previous_transaction) -> None:
 def sweep(db: Session, now: float | None = None) -> int:
     """Remove files (and household directories) the database does not know, if older than an hour."""
     from app.models.group import Group
+    from app.models.product import Product
     from app.models.recipe import RecipePhoto
 
     root = get_photos_dir()
@@ -117,7 +118,10 @@ def sweep(db: Session, now: float | None = None) -> int:
         return 0
     cutoff = (now if now is not None else time.time()) - ORPHAN_AGE_SECONDS
     known = set()
-    for file in db.scalars(select(RecipePhoto.file)):
+    for file in (
+        *db.scalars(select(RecipePhoto.file)),
+        *db.scalars(select(Product.photo).where(Product.photo.is_not(None))),
+    ):
         known.update((file, small_name(file)))
     groups = {str(group_id) for group_id in db.scalars(select(Group.id))}
     removed = 0

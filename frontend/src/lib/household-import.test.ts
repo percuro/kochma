@@ -19,4 +19,14 @@ describe('photos of a household export', () => {
     ]);
     expect(unknown).toBe(1);
   });
+
+  it('finds the photos of products after those of the recipes', () => {
+    const zip = zipSync({ 'product-9.jpg': strToU8('butter'), 'product-3.jpg': strToU8('gone'), 'recipe-12-1.jpg': strToU8('first') });
+    const { photos, unknown } = photosFromZip(zip, { '12': 40 }, { '9': 77 });
+    expect(photos.map((p) => [p.recipeId, p.productId, p.name])).toEqual([
+      [40, undefined, 'recipe-12-1.jpg'],
+      [0, 77, 'product-9.jpg'],
+    ]);
+    expect(unknown).toBe(1);
+  });
 });

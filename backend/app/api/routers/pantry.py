@@ -5,7 +5,9 @@ from datetime import date
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.dependencies.clock import get_group_today
+from app.api.dependencies.demo import NOT_IN_DEMO
 from app.api.dependencies.group import require_member
+from app.api.routers.recipes import photo_body
 from app.schemas.cost import PriceWrite
 from app.schemas.kitchen import fields_of
 from app.schemas.pantry import (
@@ -21,12 +23,13 @@ from app.schemas.pantry import (
     OwnUnits,
     Pantry,
     PantryProduct,
+    PictureWrite,
     Purchase,
     PurchasedRead,
     PutAwayRequest,
     ToPutAway,
 )
-from app.services import stock_service
+from app.services import product_picture, stock_service
 from app.services.access import GroupContext
 from app.services.idempotency import idempotency_key
 
@@ -149,6 +152,24 @@ def set_units(product_id: int, data: OwnUnits, ctx: GroupContext = Depends(requi
 def set_price(product_id: int, data: PriceWrite, ctx: GroupContext = Depends(require_member)):
     """What the product costs, said by the household; putting a purchase away with its price replaces it."""
     return stock_service.set_price(ctx, product_id, data.price_cents, data.amount, data.unit_id, data.per_unit)
+
+
+@router.put("/products/{product_id}/picture", response_model=PantryProduct)
+def set_picture(product_id: int, data: PictureWrite, ctx: GroupContext = Depends(require_member)):
+    """The emoji that stands for the product in the pantry; without one, the emoji of its name again."""
+    return product_picture.set_emoji(ctx, product_id, data.emoji)
+
+
+@router.put("/products/{product_id}/photo", response_model=PantryProduct, dependencies=NOT_IN_DEMO)
+def set_photo(product_id: int, ctx: GroupContext = Depends(require_member), data: bytes = Depends(photo_body)):
+    """The household's own photo of the product (body: the image itself); it replaces an earlier one
+    and is shown through …/photos/{file} like a recipe's."""
+    return product_picture.set_photo(ctx, product_id, data)
+
+
+@router.delete("/products/{product_id}/photo", response_model=PantryProduct)
+def remove_photo(product_id: int, ctx: GroupContext = Depends(require_member)):
+    return product_picture.remove_photo(ctx, product_id)
 
 
 # ---------- Storage places ----------

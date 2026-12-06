@@ -5,6 +5,7 @@ import { useFeedback } from '../components/feedback-context';
 import { MinusIcon, PantryIcon, PlusIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { PantryNotices } from '../components/PantryNotices';
+import { ProductPicture } from '../components/ProductPicture';
 import { ScanButton } from '../components/ScanButton';
 import { useFormat } from '../hooks/useFormat';
 import { useUnits } from '../hooks/useKitchen';
@@ -38,6 +39,26 @@ function byPlace(products: PantryProduct[], places: StorageLocation[], noPlace: 
   return groups;
 }
 
+/** List or tiles: the choice of this device */
+type View = 'list' | 'tiles';
+const VIEW_KEY = 'app:pantry-view';
+
+function readView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'tiles' ? 'tiles' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
+function writeView(view: View): void {
+  try {
+    localStorage.setItem(VIEW_KEY, view);
+  } catch {
+    // Private mode: the choice lasts as long as the page
+  }
+}
+
 /** Up to this many days before its date a product says how many are left */
 const SOON_DAYS = 7;
 
@@ -49,6 +70,12 @@ export function PantryPage() {
   const format = useFormat();
   const { query, pantry, book, online, waiting } = usePantry();
   const [place, setPlace] = useState<number | null>(null);
+  const [view, setView] = useState<View>(readView);
+  const show = (next: View) => {
+    setView(next);
+    writeView(next);
+  };
+  const locale = intlLocale(format.lang);
 
   const places = useMemo(() => pantry?.locations ?? [], [pantry]);
   const shown = useMemo(() => {
@@ -67,6 +94,10 @@ export function PantryPage() {
       <div className="head-row">
         <h1>{p.title}</h1>
         <span className="button-row mt-0">
+          <span className="chips segmented view-switch" role="group" aria-label={p.view}>
+            <button type="button" className="chip" aria-pressed={view === 'list'} onClick={() => show('list')}>{p.viewList}</button>
+            <button type="button" className="chip" aria-pressed={view === 'tiles'} onClick={() => show('tiles')}>{p.viewTiles}</button>
+          </span>
           <Link className="button small" to="inventory">{p.inventory}</Link>
         </span>
       </div>
@@ -93,22 +124,65 @@ export function PantryPage() {
           {groups.map((group) => (
             <section key={group.key} aria-label={group.title}>
               <h2 className="label">{group.title}</h2>
-              <ul className="list card">
-                {group.items.map((product) => <PantryRow key={product.product.id} product={product} places={places} book={book} locale={intlLocale(format.lang)} />)}
-              </ul>
+              {view === 'tiles' ? (
+                <ul className="tiles">
+                  {group.items.map((product) => <PantryTile key={product.product.id} product={product} places={places} locale={locale} />)}
+                </ul>
+              ) : (
+                <ul className="list card">
+                  {group.items.map((product) => <PantryRow key={product.product.id} product={product} places={places} book={book} locale={locale} />)}
+                </ul>
+              )}
             </section>
           ))}
           {gone.length > 0 && (
             <section aria-label={p.usedUp}>
               <h2 className="label">{p.usedUp}</h2>
-              <ul className="list card">
-                {gone.map((product) => <PantryRow key={product.product.id} product={product} places={places} book={book} locale={intlLocale(format.lang)} />)}
-              </ul>
+              {view === 'tiles' ? (
+                <ul className="tiles">
+                  {gone.map((product) => <PantryTile key={product.product.id} product={product} places={places} locale={locale} />)}
+                </ul>
+              ) : (
+                <ul className="list card">
+                  {gone.map((product) => <PantryRow key={product.product.id} product={product} places={places} book={book} locale={locale} />)}
+                </ul>
+              )}
             </section>
           )}
         </>
       )}
     </>
+  );
+}
+
+/** A product at a glance: its picture, its name, how much is there, and what is urgent about it. Tapping opens the product. */
+function PantryTile({ product, places, locale }: { product: PantryProduct; places: StorageLocation[]; locale: string }) {
+  const p = useT().pantry;
+  const total = parseFraction(product.total);
+  const there = isThere(product);
+  const first = product.entries[0];
+  const freezer = places.find((place) => place.id === first?.location_id)?.frozen;
+  const date = nextDate(product.entries);
+  const days = date ? daysUntil(date) : null;
+  const soon = !freezer && days !== null && days <= SOON_DAYS;
+  const urgent = product.low || (soon && days <= 2);
+  const amount = product.presence_only
+    ? product.present ? p.there : p.gone
+    : stockText(total, product.unit, locale, product.leftovers ? p.portions : p.pieces) || '0';
+  // As in the list: the gauge says something only against a minimum, or once part of what was bought is used
+  const filled = level(product);
+  const gauge = there && !product.presence_only && (!!parseFraction(product.min_amount) || filled < 1);
+  return (
+    <li>
+      <Link className={`tile${there ? '' : ' gone'}${urgent ? ' urgent' : ''}`} to={String(product.product.id)}>
+        <ProductPicture product={product} />
+        <span className="tile-name">{product.product.name}</span>
+        <span className="tile-amount">{amount}</span>
+        {soon && <span className={days <= 2 ? 'tile-note warn' : 'tile-note'}>{p.runsOut(days)}</span>}
+        {product.low && <span className="tile-note warn">{p.low}</span>}
+        {gauge && <span className={product.low ? 'gauge low' : 'gauge'} style={{ '--level': `${Math.round(filled * 100)}%` } as React.CSSProperties}><i /></span>}
+      </Link>
+    </li>
   );
 }
 

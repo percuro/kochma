@@ -88,6 +88,10 @@ Other apps ask a model for the values of a recipe, or let people type them in. H
 
 The estimate is honest about its limits rather than complete: an ingredient that cannot be counted is left out and named with the reason, the line says "5 of 6 ingredients counted", and salt to taste is not guessed. There are no goals and no tracking; the app is for a kitchen, not for a diet. See [Nutrition values](nutrition.md).
 
+## A picture without a picture library
+
+Other pantry apps show a little illustration for every food, from a library they ship or load. That is what makes a shelf readable at a glance, so the pantry has tiles; but it has no library and loads none. Every phone already carries one: emoji. The app only decides which emoji a name means, with the same care as everywhere else (whole names, never parts of words), and prefers no picture to a wrong one: a product without an honest emoji shows its first letter, and the household can choose any emoji or take a photo. The list stays, because it is where amounts and dates are read and where one tap takes something out.
+
 ## Costs come from what was paid
 
 Apps that plan by budget bring their own prices, or a shop's. This one has neither and wants neither: it knows what the household paid, if the household says so, in the one moment that is cheap to ask: when the shopping is put away and the receipt is at hand. One optional field per line; nothing else is asked for. A product keeps only its last price, because the question it answers is "what will this cost next week", not "what did I spend last year"; the journal still has every purchase.

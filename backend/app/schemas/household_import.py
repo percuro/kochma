@@ -89,6 +89,9 @@ class ProductFile(_Row):
     # The last price: price_cents for price_amount of the stock unit
     price_cents: int | None = Field(default=None, ge=0, le=100_000_00)
     price_amount: Amount | None = None
+    # Its picture: an emoji the household chose; with a photo of its own, photos.zip holds product-<id>.jpg
+    emoji: str | None = Field(default=None, max_length=16)
+    photo: bool = False
     aisle_id: int | None = None
     tracked: bool | None = None
     presence_only: bool = False
@@ -323,3 +326,5 @@ class ImportDone(BaseModel):
     recipes: dict[int, int]
     # "<recipe id in the file>-<number>" as in photos.zip -> whose picture it is (sent with the upload)
     photo_credits: dict[str, PhotoCredit] = Field(default_factory=dict)
+    # Product id in the file -> id in the new household, for the products with a photo of their own
+    products: dict[int, int] = Field(default_factory=dict)

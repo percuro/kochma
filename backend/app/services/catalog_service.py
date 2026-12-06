@@ -10,7 +10,7 @@ from app.models.plan import MealSlot, PlanEntry
 from app.models.product import KIND_COUNT, Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.recipe import Ingredient
 from app.models.shopping import ShoppingItem, Staple
-from app.services import nutrition_service, taste_service, unit_catalog, word_forms
+from app.services import nutrition_service, product_picture, taste_service, unit_catalog, word_forms
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.ingredient_parser import ParsedLine, clean, name_key, parse_line, unit_key
@@ -486,6 +486,10 @@ def product_read(product: Product, recipes: int = 0) -> dict:
         # The last price: price_cents for price_amount of the stock unit
         "price_cents": product.price_cents,
         "price_amount": product.price_amount,
+        # Its picture: an emoji the household chose, and whether it has a photo of its own
+        # (photos.zip: product-<id>.jpg)
+        "emoji": product.emoji,
+        "photo": product.photo is not None,
     }
 
 
@@ -591,6 +595,7 @@ def merge_product(ctx: GroupContext, product_id: int, into_id: int) -> dict:
     barcode_service.move_codes(ctx, product, into)
     staple_service.move_product(ctx, product.id, into.id)
     taste_service.merge_groups(ctx, product, into)
+    product_picture.hand_over(ctx, product, into)
     for model in (Ingredient, ShoppingItem, PlanEntry):
         ctx.db.execute(update(model).where(model.product_id == product.id).values(product_id=into.id))
     if into.aisle_id is None:
@@ -626,6 +631,7 @@ def delete_product(ctx: GroupContext, product_id: int) -> None:
     from app.services import staple_service
 
     staple_service.forget_product(ctx, product.id)
+    product_picture.forget_photo(ctx, product)
     ctx.db.flush()
     ctx.db.delete(product)
     ctx.db.commit()

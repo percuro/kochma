@@ -1,0 +1,67 @@
+# The picture of a food: an emoji, and the foods it stands for, by the first name of their line in
+# nutrition_names.tsv. A food without an emoji that is honestly it (leek, oil, plum) has none: the
+# pantry then shows its first letter. The household can choose another for any product.
+🍞	Brot;Semmel;Toastbrot;Weißbrot
+🌾	Buchweizen;Bulgur;Couscous;Dinkelmehl;Grieß;Haferflocken;Hirse;Mehl;Polenta;Quinoa;Roggenmehl;Vollkornmehl
+🍚	Reis;Vollkornreis
+🍜	Reisnudeln;Glasnudeln
+🍝	Nudeln;Eiernudeln;Vollkornnudeln
+🥚	Ei;Eigelb;Eiweiß
+🍍	Ananas
+🧃	Apfelsaft;Orangensaft
+🍎	Apfel
+🍑	Aprikose;Pfirsich
+🥑	Avocado
+🍌	Banane
+🍐	Birne
+🍓	Erdbeere
+🫐	Heidelbeere
+🍒	Kirsche;Sauerkirschen
+🍋	Zitrone;Zitronensaft;Zitronenschale
+🥭	Mango
+🍊	Orange
+🍇	Weintraube
+🍆	Aubergine
+🌿	Basilikum;Basilikum getrocknet;Petersilie;Schnittlauch;Dill;Koriander;Kresse;Kräuter;Majoran;Minze;Oregano;Rosmarin;Salbei;Thymian;Lorbeer
+🥦	Brokkoli
+🍅	Tomate;Cherrytomate;Getrocknete Tomaten
+🥫	Gehackte Tomaten;Passierte Tomaten;Tomatenmark
+🫘	Kidneybohnen;Weiße Bohnen;Linsen;Rote Linsen;Kichererbsen
+🥬	Eisbergsalat;Feldsalat;Kopfsalat;Rucola;Spinat;Wirsing;Weißkohl;Rotkohl
+🫛	Erbsen;Grüne Bohnen
+🧅	Zwiebel;Gemüsezwiebel;Schalotte;Frühlingszwiebel
+🥒	Gurke;Zucchini
+🎃	Kürbis;Hokkaidokürbis
+🥕	Karotte
+🧄	Knoblauch
+🌽	Mais
+🫑	Paprika
+🌶️	Chili
+🥔	Kartoffel
+🍠	Süßkartoffel
+🍄	Champignon;Pfifferlinge;Steinpilze
+🥜	Erdnüsse;Erdnussbutter;Cashewkerne;Mandeln;Gemahlene Mandeln;Haselnüsse;Gemahlene Haselnüsse;Walnüsse;Pistazien;Pinienkerne
+🌻	Sonnenblumenkerne
+🥥	Kokosmilch;Kokosraspel;Kokosöl
+🫒	Oliven;Olivenöl
+🧀	Bergkäse;Camembert;Cheddar;Emmentaler;Feta;Frischkäse;Gorgonzola;Gouda;Halloumi;Hüttenkäse;Käse;Mozzarella;Parmesan;Ricotta;Mascarpone
+🥛	Milch;Buttermilch;Joghurt;Sahne;Sauerrahm;Schmand;Crème fraîche;Quark;Skyr
+🍺	Bier
+🍷	Rotwein;Weißwein
+🥃	Rum
+🧈	Butter;Butterschmalz;Margarine
+🧂	Salz
+🫚	Ingwer
+🍯	Honig
+🍫	Schokolade;Vollmilchschokolade;Weiße Schokolade;Kakao
+🐟	Forelle;Kabeljau;Lachs;Räucherlachs;Thunfisch
+🦐	Garnelen
+🥩	Hackfleisch;Kalbfleisch;Lammfleisch;Rinderfilet;Rinderhackfleisch;Rindfleisch;Schweinefilet;Schweinefleisch
+🍗	Hähnchen;Hähnchenbrust;Hähnchenschenkel;Putenbrust
+🌭	Bratwurst;Wiener Würstchen
+🥓	Speck;Schinken
+🧊	Eiswürfel
+☕	Kaffee
+🍵	Tee
+💧	Wasser;Mineralwasser
+🥣	Gemüsebrühe;Rinderbrühe
