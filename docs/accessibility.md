@@ -30,6 +30,7 @@ Automatically, for every change (see [Development](development.md)):
   - the sheets open (planning, an entry of the plan, planning a recipe, the scanner with a wrong number) and pages in the state an action leaves them in (the end of cooking with what the pantry gives, putting away what was ticked, a shared link, a household that does not exist), in both schemes (`e2e/tests/dialogs.spec.ts`);
   - a recipe with a rating, the end of cooking with stars, the profile with a new key for other apps and the import of a household (`ratings.spec.ts`, `api.spec.ts`, `household-import.spec.ts`);
   - a recipe with its link, the page of a shared recipe as someone without an account sees it, a link that was taken back, and the profile with a calendar address (`share.spec.ts`).
+  - a recipe with its nutrition values unfolded, and a product while its food is chosen (`nutrition.spec.ts`).
 - `e2e/tests/screen-reader.spec.ts` holds what a screen reader gets where it is used most, as ARIA snapshots (roles, names and states): the shopping list, a step of cooking and the step after it (which takes the focus), the planning sheet with its chosen day, meal and kind, and the recipe list with whom a recipe does not suit.
 - The same tests check that no page scrolls sideways at 320 px and that after a change of page the focus is at the content and the page is announced. Keyboard paths are tested with keys, not clicks: the tabs of the administration, the stars, the steps of cooking.
 

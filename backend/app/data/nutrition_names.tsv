@@ -1,0 +1,265 @@
+# Names a kitchen uses for foods of the food composition table (app/data/bls.tsv.gz), and what
+# one piece, bunch or spoonful of them weighs. See docs/nutrition.md; checked by tests/test_nutrition.py.
+#
+# Tab-separated: names | BLS code | name in the table | weights | density | seasoning
+#   names      German and English, singular and plural, separated by "|"; compared without case
+#   BLS code   "-" for what counts as nothing (water, spices, herbs by the pinch)
+#   name       the German name of the code, for reading; the test compares it with the table
+#   weights    grams of one counting unit, by the unit's key (app/services/unit_catalog.py):
+#              piece=100;bunch=30. "piece" also stands for an amount without a unit ("2 onions").
+#   density    grams per millilitre, for spoons, cups and litres
+#   seasoning  "taste": without an amount it is seasoned to taste and not missed in the sum
+#
+# Typical weights are rounded values for the edible part of a medium-sized piece.
+Brot|bread	B251000	Weizenmischbrot	slice=45
+Semmelbrösel|Paniermehl|Brösel|breadcrumbs	B821000	Paniermehl/Semmelbrösel/Semmelmehl		0.45
+Semmel|Semmeln|Brötchen|bread roll|bread rolls	B511000	Weizenbrötchen	piece=55
+Toastbrot|Toast	B314000	Weizentoastbrot/Buttertoastbrot	slice=25
+Weißbrot|Baguette|Ciabatta|white bread	B311000	Weizenbrot/Weißbrot	slice=30;piece=250
+Buchweizen|buckwheat	C322000	Buchweizen roh		0.75
+Bulgur	C119100	Bulgur (Hartweizen) roh		0.8
+Couscous	C119200	Couscous (Hartweizen) roh		0.75
+Dinkelmehl|spelt flour	C234000	Dinkel Mehl, Type 630		0.6
+Grieß|Weizengrieß|semolina	C218000	Weichweizen Grieß		0.7
+Haferflocken|oats|rolled oats	C133000	Hafer Flocken		0.4
+Hirse|millet	C332000	Hirse roh		0.8
+Mehl|Weizenmehl|flour|plain flour|all-purpose flour	C214100	Weizen Mehl, Type 405		0.6
+Polenta|Maisgrieß|cornmeal	C346000	Mais Grieß		0.7
+Quinoa	C118000	Quinoa weiß, roh		0.75
+Reisnudeln|rice noodles	C559000	Reisnudeln roh
+Reis|Langkornreis|Basmatireis|Basmati|Jasminreis|Risottoreis|rice|basmati rice|long-grain rice	C352000	Reis poliert, roh		0.85
+Roggenmehl|rye flour	C223100	Roggen Mehl, Type 815		0.6
+Speisestärke|Stärke|Maisstärke|Maizena|cornstarch|cornflour	C446000	Mais Stärke		0.55
+Vollkornmehl|Weizenvollkornmehl|wholemeal flour|whole wheat flour	C211000	Weizen Vollkornmehl		0.6
+Vollkornreis|Naturreis|brown rice	C351000	Reis unpoliert, roh		0.85
+Blätterteig|puff pastry	D072000	Blätterteig eifrei, roh	pack=275
+Eiernudeln|Bandnudeln|Spätzle|egg noodles	E432000	Eierteigwaren roh
+Eigelb|Eidotter|Dotter|egg yolk|egg yolks	E112100	Hühnerei Eigelb, roh	piece=18
+Eiweiß|Eiklar|egg white|egg whites	E113100	Hühnerei Eiklar, roh	piece=33
+Ei|Eier|egg|eggs	E111100	Hühnerei roh	piece=55
+Nudeln|Pasta|Spaghetti|Penne|Fusilli|Tagliatelle|Makkaroni|Farfalle|Rigatoni|Linguine|Teigwaren	E401000	Teigwaren eifrei, roh
+Vollkornnudeln|wholemeal pasta	E510000	Vollkornteigwaren eifrei, roh
+Ananas|pineapple	F501100	Ananas roh	piece=900
+Apfelsaft|apple juice	F110600	Apfelsaft		1.04
+Apfel|Äpfel|apple|apples	F110100	Apfel roh	piece=150
+Aprikose|Aprikosen|Marille|Marillen|apricot|apricots	F201100	Aprikose roh	piece=45
+Avocado|Avocados	F502100	Avocado roh	piece=150
+Banane|Bananen|banana|bananas	F503100	Banane roh	piece=120
+Birne|Birnen|pear|pears	F130100	Birne roh	piece=160
+Cranberries|Getrocknete Cranberries|dried cranberries	F414400	Cranberries getrocknet, gezuckert		0.6
+Dattel|Datteln|date|dates	F504100	Dattel roh	piece=8
+Erdbeere|Erdbeeren|strawberry|strawberries	F301100	Erdbeere roh	piece=15
+Getrocknete Aprikosen|Getrocknete Marillen|dried apricots	F201400	Aprikose getrocknet	piece=8
+Heidelbeere|Heidelbeeren|Blaubeeren|blueberry|blueberries	F304100	Heidelbeere roh
+Himbeere|Himbeeren|raspberry|raspberries	F302100	Himbeere roh
+Kirsche|Kirschen|cherry|cherries	F211100	Süßkirsche roh
+Limettensaft|lime juice	F602600	Limettensaft		1.03
+Limette|Limetten|lime|limes	F602100	Limette roh	piece=50
+Mango|Mangos	F516100	Mango roh	piece=300
+Orangensaft|orange juice	F603600	Orangensaft		1.04
+Orange|Orangen|oranges	F603100	Orange roh	piece=150
+Pfirsich|Pfirsiche|peach|peaches	F203100	Pfirsich roh	piece=120
+Pflaume|Pflaumen|Zwetschke|Zwetschken|Zwetschge|Zwetschgen|plum|plums	F220100	Pflaume roh	piece=35
+Rosinen|Rosine|Sultaninen|raisins|sultanas	F840100	Rosine/Sultanine (Weinbeere getrocknet)		0.65
+Sauerkirschen|Sauerkirsche|Weichseln|sour cherries	F212100	Sauerkirsche roh
+Weintraube|Weintrauben|Trauben|grapes	F310100	Weintraube roh
+Zitronensaft|lemon juice	F601600	Zitronensaft		1.03
+Zitrone|Zitronen|lemon|lemons	F601100	Zitrone roh	piece=80
+Aubergine|Auberginen|Melanzani|eggplant|eggplants	G510100	Aubergine roh	piece=300
+Basilikum|basil	G061000	Basilikum roh	bunch=20	0.2
+Blumenkohl|Karfiol|cauliflower	G311100	Blumenkohl roh	piece=800
+Brokkoli|Broccoli	G312100	Broccoli roh	piece=400
+Cherrytomate|Cherrytomaten|Kirschtomate|Kirschtomaten|Cocktailtomate|Cocktailtomaten|cherry tomato|cherry tomatoes	G561100	Tomate roh	piece=15
+Eisbergsalat|iceberg lettuce	G103100	Eisbergsalat roh	piece=500
+Erbsen|Erbse|peas	G760100	Erbse grün, roh
+Feldsalat|Vogerlsalat	G104100	Feldsalat/Rapunzel, roh
+Fenchel|fennel	G430100	Gemüsefenchel roh	piece=250
+Frühlingszwiebel|Frühlingszwiebeln|Lauchzwiebel|Lauchzwiebeln|Jungzwiebel|Jungzwiebeln|spring onion|spring onions|scallion|scallions	G482100	Frühlingszwiebel/Lauchzwiebel, roh	piece=15;bunch=100
+Gehackte Tomaten|Dosentomaten|Tomaten aus der Dose|Geschälte Tomaten|Stückige Tomaten|chopped tomatoes|tinned tomatoes|canned tomatoes	G568900	Tomate geschält, Konserve	can=400	1.03
+Gemüsezwiebel|Gemüsezwiebeln	G480100	Speisezwiebel roh	piece=250
+Getrocknete Tomaten|sun-dried tomatoes	G567702	Tomate getrocknet, in Öl, Konserve, abgetropft	piece=5
+Grüne Bohnen|Fisolen|green beans	G710100	Bohne grün, roh
+Gurke|Gurken|Salatgurke|cucumber|cucumbers	G520100	Gurke roh	piece=400
+Hokkaidokürbis|Hokkaido	G581000	Kürbis Hokkaido (C. maxima) roh	piece=1000
+Karotte|Karotten|Möhre|Möhren|carrot|carrots	G620100	Karotte/Möhre, roh	piece=80;bunch=500
+Knoblauch|Knoblauchzehe|Knoblauchzehen|garlic|garlic clove|garlic cloves	G490100	Knoblauch roh	piece=3;clove=3
+Knollensellerie|Sellerie|celeriac	G660100	Knollensellerie roh	piece=500
+Kohlrabi	G331100	Kohlrabi roh	piece=250
+Kopfsalat|Salat|lettuce	G105100	Kopfsalat roh	piece=300
+Kürbis|pumpkin|squash	G581000	Kürbis Hokkaido (C. maxima) roh	piece=1000
+Lauch|Porree|leek|leeks	G470100	Porree/Lauch, roh	piece=200
+Mais|Zuckermais|sweetcorn|corn	G570100	Zuckermais roh	piece=200;can=285
+Paprika|Paprikaschote|Paprikaschoten|bell pepper|bell peppers|red pepper|red peppers	G543100	Gemüsepaprika rot, roh	piece=150
+Pastinake|Pastinaken|parsnip|parsnips	G640100	Pastinake roh	piece=120
+Petersilie|parsley	G250100	Petersilienblatt roh	bunch=30	0.25
+Radieschen|radish|radishes	G691100	Radieschen roh	piece=10;bunch=150
+Rote Bete|Rote Rübe|Rote Rüben|beetroot	G613100	Rote Rübe/Rote Bete, roh	piece=150
+Rotkohl|Rotkraut|Blaukraut|red cabbage	G341100	Rotkohl roh	piece=1200
+Rucola|rocket|arugula	G130100	Rucola roh	bunch=80
+Schalotte|Schalotten|shallot|shallots	G485100	Schalotte roh	piece=25
+Schnittlauch|chives	G081100	Schnittlauch roh	bunch=25	0.25
+Spargel|asparagus	G450100	Spargel roh	piece=30;bunch=500
+Spinat|Blattspinat|spinach	G211100	Spinat roh
+Staudensellerie|Stangensellerie|celery	G220100	Bleichsellerie roh	piece=50
+Tomate|Tomaten|Paradeiser|tomato|tomatoes	G561100	Tomate roh	piece=100
+Weißkohl|Weißkraut|white cabbage|cabbage	G342100	Weißkohl roh	piece=1200
+Wirsing|savoy cabbage	G343100	Wirsing roh	piece=800
+Zucchini|Zucchinis|courgette|courgettes	G582100	Zucchini roh	piece=250
+Zwiebel|Zwiebeln|Speisezwiebel|onion|onions	G480100	Speisezwiebel roh	piece=100
+Cashewkerne|Cashews|Cashewnüsse|cashew nuts	H170100	Cashewkern		0.6
+Chiasamen|chia seeds	H480100	Chia-Samen		0.7
+Erdnussbutter|Erdnussmus|peanut butter	H880200	Erdnussbutter/Erdnusscreme		1.1
+Erdnüsse|Erdnuss|peanuts	H110600	Erdnuss geröstet		0.6
+Gemahlene Haselnüsse|ground hazelnuts	H130400	Haselnuss gemahlen		0.4
+Gemahlene Mandeln|Mandelmehl|ground almonds	H210400	Mandel süß, gemahlen		0.4
+Glasnudeln|glass noodles	H030400	Glasnudeln aus Mungbohnenstärke, roh
+Haselnüsse|Haselnuss|hazelnuts	H130100	Haselnuss		0.6
+Hummus	H960000	Hummus/Kichererbsenmus		1
+Kichererbsen|Kichererbse|chickpeas	H720902	Kichererbse reif, Konserve, abgetropft	can=240;jar=220
+Kidneybohnen|Kidneybohne|kidney beans	H742902	Kidneybohne reif, Konserve, abgetropft	can=255
+Kokosmilch|coconut milk	H154000	Kokosmilch/Kokosnussmilch	can=400	1
+Kokosraspel|Kokosflocken|desiccated coconut	H150400	Kokos Fruchtfleisch, geraspelt, getrocknet		0.35
+Kürbiskerne|pumpkin seeds	H310100	Kürbiskern		0.6
+Leinsamen|linseed|flaxseed	H410100	Leinsamen		0.65
+Linsen|Linse|lentils	H725100	Linse reif		0.85
+Mandeln|Mandel|almonds	H210100	Mandel süß		0.6
+Mohn|poppy seeds	H450100	Mohn		0.6
+Oliven|olives	H510802	Oliven grün, gesäuert, abgetropft	piece=4
+Pinienkerne|pine nuts	H320100	Pinienkern		0.6
+Pistazien|pistachios	H250100	Pistazie		0.6
+Rote Linsen|red lentils	H730000	Linse rot reif		0.85
+Sesam|sesame seeds	H420100	Sesam		0.6
+Sonnenblumenkerne|sunflower seeds	H430100	Sonnenblumenkern		0.6
+Tofu	H861000	Tofu	pack=200
+Walnüsse|Walnuss|Walnusskerne|walnuts	H120100	Walnuss		0.45
+Weiße Bohnen|Bohnen|white beans|beans	H740902	Gartenbohne reif, Konserve, abgetropft	can=255
+Champignon|Champignons|Pilze|mushroom|mushrooms	K701100	Champignon roh	piece=20
+Gnocchi	K270000	Gnocchi roh
+Kartoffelstärke|Kartoffelmehl|potato starch	K230000	Kartoffelstärke (Kartoffelmehl)		0.6
+Kartoffel|Kartoffeln|Erdapfel|Erdäpfel|potato|potatoes	K110100	Kartoffel geschält, roh	piece=120
+Pfifferlinge|Pfifferling|Eierschwammerl|chanterelles	K713100	Pfifferling roh
+Steinpilze|Steinpilz|porcini	K718100	Steinpilz roh
+Süßkartoffel|Süßkartoffeln|sweet potato|sweet potatoes	K420100	Batate/Süßkartoffel, roh	piece=250
+Bergkäse	M302600	Bergkäse mind. 45 % Fett i. Tr.
+Buttermilch|buttermilk	M150000	Buttermilch		1.03
+Camembert	M602600	Camembert mind. 45 % Fett i. Tr.	piece=250
+Cheddar	M303700	Chester (Cheddar) mind. 50 % Fett i. Tr.
+Crème fraîche|Creme fraiche	M176800	Sauerrahm/Creme fraiche, 30 % Fett	pack=200;tub=200	1
+Emmentaler|Emmental	M304600	Emmentaler mind. 45 % Fett i. Tr.
+Feta|Schafskäse	M012200	Feta mind. 45 % Fett i. Tr.	pack=200
+Frischkäse|cream cheese	M710800	Frischkäsezubereitung Natur, mind. 60 % Fett i. Tr.	pack=200	1
+Gorgonzola	M5B1600	Gorgonzola mind. 48 % Fett i. Tr.
+Gouda	M400600	Schnittkäse mind. 45 % Fett i. Tr.
+Halloumi	M524500	Halloumi Grillkäse	pack=225
+Hüttenkäse|cottage cheese	M711300	Körniger Frischkäse mind. 20 % Fett i. Tr.	pack=200	1
+Joghurt|Naturjoghurt|yogurt|yoghurt|plain yogurt	M141300	Joghurt mild, mind. 3,5 % Fett	pack=150;tub=150	1.03
+Käse|Reibekäse|Geriebener Käse|cheese|grated cheese	M400600	Schnittkäse mind. 45 % Fett i. Tr.		0.4
+Mascarpone	M7A6800	Mascarpone mind. 80 % Fett i. Tr.	pack=250	1
+Milch|Vollmilch|milk|whole milk	M111300	Vollmilch frisch, 3,5 % Fett, pasteurisiert		1.03
+Mozzarella	M032100	Mozzarella mind. 45 % Fett i. Tr.	piece=125;pack=125
+Parmesan|Parmigiano	M306400	Parmesan mind. 30 % Fett i. Tr.		0.4
+Quark|Topfen|Speisequark|Magerquark|Magertopfen	M713100	Speisequark Magerstufe, Magerquark < 10 % Fett i. Tr.	pack=250	1
+Ricotta	M741600	Ricotta, Molkeneiweißkäse, mind. 45 % Fett i. Tr.	pack=250	1
+Sahne|Schlagsahne|Schlagobers|Obers|cream|whipping cream|heavy cream|double cream	M173800	Schlagsahne mind. 30 % Fett	pack=200;tub=200	1
+Sauerrahm|Saure Sahne|sour cream	M172500	Sauerrahm/Saure Sahne, mind. 10 % Fett	pack=200;tub=200	1
+Schmand	M172700	Sauerrahm/Schmand, mind. 20 % Fett	pack=200;tub=200	1
+Skyr	M710100	Skyr, Frischkäse < 10 % Fett i. Tr.	pack=450;tub=150	1
+Bier|beer	P163000	Pilsner Bier		1
+Rotwein|red wine	P2A3000	Rotwein trocken		1
+Rum	P741000	Rum 37,5/40 % vol		0.95
+Weißwein|white wine	P210000	Weißwein trocken		1
+Butter	Q630000	Süßrahmbutter	pack=250	0.95
+Butterschmalz|Ghee|clarified butter	Q683000	Butterschmalz		0.9
+Kokosöl|coconut oil	Q550000	Kokosöl		0.92
+Kürbiskernöl	Q250000	Kürbiskernöl		0.92
+Margarine	Q481000	Backmargarine	pack=250	0.95
+Mayonnaise|Mayo	Q991000	Mayonnaise (Fertigprodukt)		0.95
+Olivenöl|Natives Olivenöl|Natives Olivenöl extra|olive oil	Q120000	Olivenöl		0.92
+Rapsöl|rapeseed oil|canola oil	Q180000	Rapsöl/Rüböl		0.92
+Schmalz|Schweineschmalz|lard	Q860000	Schweinefett/Schweineschmalz		0.9
+Sesamöl|sesame oil	Q230000	Sesamöl		0.92
+Tahin|Tahini|Sesammus	Q901000	Tahin (Sesammus)		1.05
+Öl|Pflanzenöl|Speiseöl|Sonnenblumenöl|oil|vegetable oil|sunflower oil	Q320000	Sonnenblumenöl		0.92
+Apfelessig|cider vinegar	R123100	Apfelessig		1
+Backpulver|baking powder	R421100	Backpulver	pack=15	0.9
+Balsamico|Balsamicoessig|Aceto Balsamico|balsamic vinegar	R125000	Balsamicoessig		1.1
+Basilikum getrocknet|dried basil	R231000	Basilikum getrocknet		0.2
+Brühwürfel|Suppenwürfel|Gemüsebrühwürfel|Brühpulver|Suppenpulver|Gemüsebrühpulver|stock cube|stock cubes|bouillon cube	R821000	Gemüse Bouillon/Brühe/Suppe (Brühwürfel, Pulver)	piece=10	0.9
+Essig|Weißweinessig|Rotweinessig|Weinessig|vinegar|white wine vinegar|red wine vinegar	R121000	Weinessig		1
+Gelatine|gelatin	R468000	Gelatine/Speisegelatine	piece=1.7
+Hefe|Germ|Frischhefe|fresh yeast	R459000	Backhefe frisch (Frischbackhefe)	piece=42;pack=42
+Ingwer|ginger	R211200	Ingwer/Ingwerwurzel, roh	piece=20
+Ketchup|Tomatenketchup	R141100	Tomatenketchup		1.1
+Passierte Tomaten|Passata|Tomatenpassata|Polpa	R161200	Tomaten passiert/Tomatenpüree	can=400;pack=500;bottle=690	1.03
+Pfeffer|Schwarzer Pfeffer|pepper|black pepper	R258100	Pfeffer schwarz, getrocknet	pinch=0.2	0.5	taste
+Salz|Meersalz|Jodsalz|salt|sea salt	R111000	Speisesalz/Siedesalz/Tafelsalz	pinch=0.4	1.2	taste
+Senf|Dijon-Senf|mustard	R132000	Senf mittelscharf		1.1
+Sojasauce|Sojasoße|soy sauce	R143000	Sojasauce/Sojasoße		1.15
+Tomatenmark|tomato paste|tomato puree	R160000	Tomatenmark		1.1
+Trockenhefe|Trockengerm|dry yeast|dried yeast	R458000	Backhefe getrocknet (Trockenbackhefe)	pack=7	0.6
+Ahornsirup|maple syrup	S151100	Ahornsirup		1.3
+Brauner Zucker|Rohrzucker|Rohrohrzucker|brown sugar	S112000	Zucker braun (Kandisfarin/Rohzucker)		0.8
+Honig|honey	S120000	Honig		1.4
+Kakao|Kakaopulver|Backkakao|cocoa|cocoa powder	S711000	Kakaopulver schwach entölt		0.45
+Marmelade|Konfitüre|Marillenmarmelade|Erdbeermarmelade|Himbeermarmelade|Aprikosenmarmelade|Preiselbeermarmelade|Erdbeerkonfitüre|Aprikosenkonfitüre|strawberry jam|apricot jam|raspberry jam	S132000	Konfitüre extra		1.3
+Puderzucker|Staubzucker|icing sugar|powdered sugar	S111100	Puderzucker		0.5
+Schokolade|Zartbitterschokolade|Kochschokolade|Kuvertüre|dark chocolate|chocolate	S560000	Zartbitter-/Halbbitterschokolade	pack=100
+Vanillezucker|vanilla sugar	S114000	Vanillezucker	pack=8	0.8
+Vollmilchschokolade|Milchschokolade|milk chocolate	S539900	Vollmilchschokolade	pack=100
+Weiße Schokolade|white chocolate	S580000	Schokolade weiß	pack=100
+Zucker|Kristallzucker|Feinkristallzucker|sugar|caster sugar|granulated sugar	S111000	Zucker weiß (Raffinadezucker/Weißzucker)		0.85
+Forelle|trout	T422100	Forelle roh	piece=250
+Garnelen|Garnele|Shrimps|Scampi|prawns|shrimp	T753100	Garnele/Granat/Krabbe, roh	piece=12
+Kabeljau|Dorsch|cod	T204100	Dorsch/Kabeljau, roh	piece=150
+Lachs|Lachsfilet|salmon	T410100	Lachs roh	piece=150
+Räucherlachs|smoked salmon	T410600	Lachs geräuchert (Räucherlachs)
+Thunfisch|tuna	T121902	Thunfisch im eigenen Saft, Konserve, abgetropft	can=140
+Hackfleisch|Faschiertes|Gemischtes Hackfleisch|minced meat|mince|ground meat	U020100	Schwein Hackfleisch, roh
+Kalbfleisch|Kalbsschnitzel|veal	U401000	Kalb Muskelfleisch, roh
+Lammfleisch|Lamm|lamb	U807000	Lamm Muskelfleisch, roh
+Rinderbrühe|Rindsuppe|Rinderfond|Fleischbrühe|Hühnerbrühe|Hühnersuppe|Hühnerfond|beef stock|beef broth|chicken stock|chicken broth	U985200	Rindfleischbrühe Konserve		1
+Rinderfilet|Rindsfilet|Rindersteak|Steak|beef fillet|beef steak	U211100	Rind Filet/Lende, roh	piece=200
+Rinderhackfleisch|Rinderhack|Rindsfaschiertes|Rindfleisch Faschiertes|minced beef|ground beef|beef mince	U010100	Rind Hackfleisch, roh
+Rindfleisch|Rindsgulasch|Rindergulasch|Gulaschfleisch|beef	U201000	Rind Muskelfleisch, roh
+Schweinefilet|Schweinsfilet|Schweinelende|pork fillet|pork tenderloin	U611100	Schwein Filet/Lende, roh	piece=400
+Schweinefleisch|Schweineschnitzel|Schnitzel|Schweinsschnitzel|pork	U601000	Schwein Muskelfleisch, roh
+Hähnchenbrust|Hähnchenbrustfilet|Hühnerbrust|Hühnerbrustfilet|Hendlbrust|Hühnerfilet|Hähnchenfilet|chicken breast|chicken breasts	V416100	Hähnchen Brustfilet, roh	piece=180
+Hähnchenschenkel|Hühnerkeule|Hühnerkeulen|Hendlhaxen|chicken thighs|chicken legs	V4A5100	Hähnchen Oberschenkel, mit Haut, roh	piece=180
+Hähnchen|Huhn|Hühnerfleisch|Hähnchenfleisch|Hendl|chicken	V413000	Hähnchen Fleisch, ohne Haut, roh
+Putenbrust|Putenschnitzel|Putenfleisch|Pute|turkey|turkey breast	V486100	Pute Brust, ohne Haut, roh
+Bratwurst|Bratwürste|Bratwürstel	W222100	Bratwurst mittelgrob	piece=100
+Salami	W140000	Salami	slice=6
+Schinken|Kochschinken|ham	W424000	Schwein Kochschinken, Kochpökelware	slice=20
+Speck|Bauchspeck|Räucherspeck|Frühstücksspeck|Bacon|Speckwürfel	W411300	Schwein Bauchspeck, Rohpökelware, geräuchert	slice=15
+Wiener Würstchen|Wiener|Frankfurter|Würstel|Würstchen	W211200	Wiener Würstchen	piece=50
+Chili|Chilischote|Chilischoten|Chilipulver|Chiliflocken|Cayennepfeffer|chilli|chili powder|chilli flakes|cayenne pepper	-
+Curry|Currypulver|curry powder	-
+Dill	-
+Eiswürfel|ice|ice cubes	-
+Gemüsebrühe|Gemüsesuppe|Gemüsefond|Brühe|Suppe|vegetable stock|stock|broth|vegetable broth	-
+Kaffee|Espresso|coffee	-
+Koriander|Korianderpulver|Koriandergrün|coriander|cilantro|ground coriander	-
+Kresse|cress	-
+Kreuzkümmel|Cumin|ground cumin	-
+Kräuter|Gewürze|Kräuter der Provence|Italienische Kräuter|herbs|mixed herbs	-
+Kurkuma|turmeric	-
+Kümmel|caraway	-
+Lorbeer|Lorbeerblatt|Lorbeerblätter|bay leaf|bay leaves	-
+Majoran|marjoram	-
+Mineralwasser|sparkling water	-
+Minze|mint	-
+Muskat|Muskatnuss|nutmeg	-
+Natron|baking soda|bicarbonate of soda	-
+Nelken|Gewürznelken|cloves	-
+Oregano	-
+Paprikapulver|Paprika edelsüß|Paprikapulver edelsüß|Paprika rosenscharf|smoked paprika|sweet paprika	-
+Piment|allspice	-
+Rosmarin|rosemary	-
+Salbei|sage	-
+Tee|tea	-
+Thymian|thyme	-
+Vanille|Vanilleschote|Vanilleextrakt|vanilla|vanilla extract|vanilla pod	-
+Wacholderbeeren|juniper berries	-
+Wasser|Leitungswasser|water	-
+Zimt|Zimtstange|cinnamon|cinnamon stick	-
+Zitronenschale|Zitronenabrieb|Orangenschale|lemon zest|orange zest	-

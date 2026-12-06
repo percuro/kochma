@@ -102,6 +102,8 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
         me = next(e for e in a.get(f"{base}/eaters").json() if e["me"])
         a.put(f"{base}/eaters/{me['id']}/dislikes", json={"items": [{"product_id": flour["product_id"]}]})
         a.put(f"{base}/products/{flour['product_id']}/food-groups", json={"food_groups": ["gluten"]})
+        # Which flour it is, for the nutrition values
+        a.put(f"{base}/products/{flour['product_id']}/nutrition", json={"choice": "food", "code": "C213200"})
         # Cooked with leftovers: a product of its own, counted in portions
         a.post(f"{base}/recipes/{rid}/cooked", json={"servings": 4, "leftovers": {"servings": 2}})
         a.put(f"{base}/barcodes/4000000000105", json={"name": "Butter", "pack": "250 g"})

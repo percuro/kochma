@@ -18,6 +18,7 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - **A pantry that counts exactly:** what is there, where and until when, in exact amounts. Put the shopping away with a tap, let cooking book out what the recipe used, take stock per shelf, undo any step. Below its minimum a product goes on the shopping list by itself, and each ingredient of a recipe says whether it is there. Works without a connection like the list. Scan a barcode to book a pack in: each code is taught once, with a suggestion from Open Food Facts. See [docs/pantry.md](docs/pantry.md).
 - **A meal plan that knows the pantry:** a week of recipes, leftovers, something from the pantry (an apple as a snack) and free entries in your own meals of the day (breakfast, two snacks, lunch and dinner to start with, recipes that suit a meal first), moved by dragging or from a sheet. Each planned recipe says what is missing; "what can I cook?" ranks recipes by what is there and uses up what runs out soon; one button puts what the chosen days need on the list, minus the pantry and what is listed already. Cooking from the plan keeps the leftovers to plan for another day. Cook ahead on Sunday for the meals of the week, and freeze the rest. See [docs/meal-plan.md](docs/meal-plan.md).
 - **A week in one go:** "Suggest" fills the free meals of the week from your own recipes by fixed rules: nothing someone is allergic to, what runs out soon first, what the pantry covers, what you rated well, what was not on the table for a while. Each recipe says why it is there; swap one, leave a day free, then take the week over. Or repeat an earlier week. With a key for the Anthropic API, a wish in your own words ("light and quick this week") moves recipes forward or out; the rules still plan.
+- **Nutrition values without typing:** each recipe says what a portion holds (energy, fat, carbohydrate, fibre, protein, salt), estimated from its ingredients with the German food composition table (BLS 4.0), which the app ships. It names what it could not count. See [docs/nutrition.md](docs/nutrition.md).
 - **Who eats with you:** members and people without a login (children), each with what they do not like or are allergic to, by food group (the 14 EU allergens, mushrooms, meat …) or product. Recipes say whom they do not suit, the list filters for "suits everyone", suggestions put such recipes further back, and planning one someone is allergic to asks first. See [docs/tastes.md](docs/tastes.md).
 - **Reminders on your phone** (optional, per person): in the morning what runs out, in the evening what to thaw, soak or still buy for tomorrow.
 - **Households with roles:** every person has their own login; admins invite others with a one-time link. A person can be in several households. A household moves to another instance with its export.
@@ -44,6 +45,7 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 - [The pantry](docs/pantry.md): how it counts and books
 - [The meal plan](docs/meal-plan.md): the week, what can be cooked, shopping for the plan, leftovers, cooking ahead
 - [Who eats with us](docs/tastes.md): dislikes and allergies, food groups
+- [Nutrition values](docs/nutrition.md): where they come from, how a recipe is counted, what is left out
 - [Importing recipes](docs/importing.md): from a web address, a photo, a text or another recipe app, new recipes of other sites, and a whole household from another instance
 - [Keys for other apps](docs/api.md): Home Assistant, iPhone shortcuts
 - [Login through your own provider](docs/oidc.md)
@@ -64,3 +66,5 @@ Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE) with 
 - **Commercial use requires a license**: for example offering it as a paid hosted service or using it inside a company. See [COMMERCIAL.md](COMMERCIAL.md).
 
 Contributions are welcome under the [Contributor License Agreement](CLA.md); see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The nutrition values come from the Bundeslebensmittelschlüssel (BLS) 4.0 of the Max Rubner-Institut, of which the app ships an extract under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the license above does not cover it. See [Nutrition values](docs/nutrition.md#where-the-values-come-from).

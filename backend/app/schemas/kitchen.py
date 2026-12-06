@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.schemas.nutrition import ProductNutrition
 from app.schemas.tastes import TasteConflict
 from app.services.ingredient_parser import clean
 from app.services.quantity import Amount
@@ -121,6 +122,8 @@ class ProductRead(BaseModel):
     # Food groups (app.services.food_groups) for dislikes and allergies; set: by the household, else from the name
     food_groups: list[str] = []
     food_groups_set: bool = False
+    # Its food in the food composition table, for nutrition values
+    nutrition: ProductNutrition | None = None
 
 
 class ProductUpdate(BaseModel):

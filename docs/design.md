@@ -82,6 +82,12 @@ Other apps give each shop its own list or its own categories, and then milk has 
 
 What a household buys every week is not planned, it is just missing again. So a regular purchase is no calendar and no reminder: on its day the same line a person would have typed goes on the list, in the name of whoever set it up, and from then on it is an ordinary line that can be changed, ticked or removed. If the product is still waiting on the list, nothing is added and the day moves on all the same; nobody wants two lines of milk because the last shopping was skipped. Counting starts when the rhythm is set, not when something was last bought: the app does not know that, and the pantry's minimum is the better tool where it does. A product with a minimum and a rhythm gets one line, whichever comes first.
 
+## Nutrition is estimated, and says so
+
+Other apps ask a model for the values of a recipe, or let people type them in. Here they come from the German food composition table (BLS 4.0), which is open, fits in 210 kB and needs no network: each product is one food, each line of a recipe is turned into grams, and the sum is divided by the portions. Which food a product is comes from its name where the name is a sure one (the same careful matching as for food groups: whole names, no parts of words), and the household can choose it once. What a piece weighs comes from the household's own conversions first, then from typical weights.
+
+The estimate is honest about its limits rather than complete: an ingredient that cannot be counted is left out and named with the reason, the line says "5 of 6 ingredients counted", and salt to taste is not guessed. There are no goals and no tracking; the app is for a kitchen, not for a diet. See [Nutrition values](nutrition.md).
+
 ## Out of the app: a calendar, paper, a link
 
 The plan and the recipes should not need the app to be of use to someone who does not have it open.

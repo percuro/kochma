@@ -81,6 +81,9 @@ class ProductFile(_Row):
     # Said by the household (else they come from the name again)
     food_groups_set: bool = False
     food_groups: list[str] = Field(default_factory=list, max_length=40)
+    # Its food in the food composition table, when the household chose it
+    nutrition_set: bool = False
+    nutrition_code: str | None = Field(default=None, max_length=8)
     aisle_id: int | None = None
     tracked: bool | None = None
     presence_only: bool = False

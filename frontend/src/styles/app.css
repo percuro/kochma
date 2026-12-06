@@ -444,6 +444,27 @@ details.more-fields > summary .subtle { font-weight: 400; }
 .shared-foot { padding: var(--space-4) var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); text-align: center; }
 .print-week { display: none; }
 
+/* ---------- Nutrition: one calm line under the ingredients, a food label's table behind it ---------- */
+.nutrition-slot { min-height: 4.5rem; }
+details.nutrition { margin-top: var(--space-3); border-top: 1px solid var(--border); }
+details.nutrition > summary { font-weight: 400; font-size: var(--text-sm); align-items: baseline; padding: var(--space-2) 0; }
+details.nutrition > summary b { font-weight: 600; }
+details.nutrition > summary::before { content: "▸"; content: "▸" / ""; color: var(--muted); }
+details.nutrition[open] > summary::before { transform: rotate(90deg); }
+.nutrition-table { width: 100%; max-width: 22rem; border-collapse: collapse; font-size: var(--text-sm); margin: 0 0 var(--space-3); }
+.nutrition-table th { text-align: left; font-weight: 400; padding: var(--space-1) 0; }
+.nutrition-table td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nutrition-table tr + tr { border-top: 1px solid var(--border); }
+.nutrition-table .of-which th { padding-left: var(--space-4); color: var(--muted); }
+/* Choosing the food of a product: each hit is one button as wide as the list */
+.food-hits { max-height: 16rem; overflow-y: auto; }
+.food-hits button.row {
+  width: 100%; min-height: var(--tap); background: none; border: 0; padding: var(--space-1) 0;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.food-hits button.row[aria-pressed="true"] .title { font-weight: 600; }
+.food-hits .title { white-space: normal; font-weight: 400; }
+
 /* ---------- On paper: a recipe, the week, the shopping list ----------
    Black on white whatever the device shows, nothing to tap, no frame of the app. */
 @media print {

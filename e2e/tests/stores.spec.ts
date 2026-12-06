@@ -1,23 +1,9 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { addToList, axeViolations, createHousehold, shoppingList } from './helpers';
+import { addToList, axeOfWholePage, axeViolations, createHousehold, shoppingList } from './helpers';
 
 /** The headings of the list, top to bottom. */
 const sections = (page: Page) =>
   page.locator('section[aria-label]').evaluateAll((found) => found.map((section) => section.getAttribute('aria-label')));
-
-/**
- * axe judges a target by what covers it, and wherever a long list is scrolled to, one of its rows
- * lies half under the header: so the whole page is put in view for the check.
- */
-async function axeOfWholePage(page: Page, label: string): Promise<string[]> {
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: size.width, height: 3000 });
-  try {
-    return await axeViolations(page, label);
-  } finally {
-    await page.setViewportSize(size);
-  }
-}
 
 /** Lines on the list, each product in its aisle. */
 async function listIn(request: APIRequestContext, groupId: number, lines: [string, string][]) {

@@ -28,7 +28,7 @@ from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import User
 from app.models.web import WebSourceHidden
 from app.schemas.household_import import FORMAT, HouseholdExportFile, ImportCounts
-from app.services import food_groups, taste_service, unit_catalog
+from app.services import food_groups, nutrition_data, taste_service, unit_catalog
 from app.services.auth_service import utcnow
 from app.services.ingredient_parser import clean, name_key, unit_key
 from app.services.limits import check_new_group
@@ -272,6 +272,11 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             location_id=getattr(ids.get("location", row.location_id, f"products[{index}].location_id"), "id", None),
             shelf_days=row.shelf_days,
         )
+        if row.nutrition_set:
+            # A code this version's table does not have is kept as "no values" rather than refused
+            known_code = row.nutrition_code == nutrition_data.NOTHING or nutrition_data.food(row.nutrition_code)
+            product.nutrition_set = True
+            product.nutrition_code = row.nutrition_code if known_code else None
         db.add(product)
         ids.put("product", row.id, product, f"products[{index}]")
         return product

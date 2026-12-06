@@ -14,6 +14,7 @@ from app.api.routers.health import router as health_router
 from app.api.routers.invitations import router as invitations_router
 from app.api.routers.meta import router as meta_router
 from app.api.routers.notifications import router as notifications_router
+from app.api.routers.nutrition import router as nutrition_router
 from app.api.routers.oidc import router as oidc_router
 from app.api.routers.pantry import router as pantry_router
 from app.api.routers.plan import router as plan_router
@@ -63,6 +64,7 @@ app.include_router(pantry_router, tags=["pantry"], **in_group)
 app.include_router(plan_router, tags=["plan"], **in_group)
 app.include_router(barcodes_router, tags=["barcodes"], **in_group)
 app.include_router(tastes_router, tags=["tastes"], **in_group)
+app.include_router(nutrition_router, tags=["nutrition"], **in_group)
 app.include_router(web_router, tags=["web"], **in_group)
 
 

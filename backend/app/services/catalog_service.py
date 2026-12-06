@@ -10,7 +10,7 @@ from app.models.plan import MealSlot, PlanEntry
 from app.models.product import KIND_COUNT, Aisle, Location, Product, ProductCode, ProductUnit, Unit
 from app.models.recipe import Ingredient
 from app.models.shopping import ShoppingItem, Staple
-from app.services import taste_service, unit_catalog, word_forms
+from app.services import nutrition_service, taste_service, unit_catalog, word_forms
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.ingredient_parser import ParsedLine, clean, name_key, parse_line, unit_key
@@ -480,12 +480,16 @@ def product_read(product: Product, recipes: int = 0) -> dict:
         "location_id": product.location_id,
         "shelf_days": product.shelf_days,
         "food_groups_set": product.food_groups_set,
+        # What the household chose as its food (nutrition_service); not set: from the name
+        "nutrition_code": product.nutrition_code,
+        "nutrition_set": product.nutrition_set,
     }
 
 
 def _product_full(ctx: GroupContext, product: Product) -> dict:
     groups = taste_service.groups_of(ctx, [product])[product.id]
-    return product_read(product, _uses(ctx).get(product.id, 0)) | {"food_groups": groups}
+    nutrition = nutrition_service.product_fields(product, ctx.group.language)
+    return product_read(product, _uses(ctx).get(product.id, 0)) | {"food_groups": groups, "nutrition": nutrition}
 
 
 def list_products(ctx: GroupContext) -> list[dict]:
@@ -508,7 +512,11 @@ def list_products(ctx: GroupContext) -> list[dict]:
                 twin.setdefault(by_key[plural], product.id)
     return [
         product_read(product, uses.get(product.id, 0))
-        | {"food_groups": groups[product.id], "same_as": twin.get(product.id)}
+        | {
+            "food_groups": groups[product.id],
+            "same_as": twin.get(product.id),
+            "nutrition": nutrition_service.product_fields(product, ctx.group.language),
+        }
         for product in products
     ]
 

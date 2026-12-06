@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
 import { AlertIcon, BasketIcon, CalendarIcon, CheckIcon, ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
+import { Nutrition } from '../components/Nutrition';
 import { PlanRecipeSheet } from '../components/PlanRecipeSheet';
 import { PrintButton } from '../components/PrintButton';
 import { ShareRecipe } from '../components/ShareRecipe';
@@ -155,6 +156,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
               <button type="button" className="button small" onClick={() => setPicking(true)}><BasketIcon />{r.toShopping}</button>
             </div>
           )}
+          {!picking && <Nutrition recipeId={recipe.id} />}
         </section>
         <section aria-labelledby="steps-heading">
           <h2 id="steps-heading">{r.steps}</h2>

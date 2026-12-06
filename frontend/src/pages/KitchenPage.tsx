@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useFeedback } from '../components/feedback-context';
 import { FoodGroupChips } from '../components/FoodGroupSheet';
+import { ProductFood } from '../components/ProductFood';
 import { ChevronLeftIcon, PencilIcon, SearchIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { Tabs } from '../components/Tabs';
@@ -52,23 +53,29 @@ function Products({ products, aisles, groups }: { products: Product[]; aisles: A
   const s = t.shopping;
   const k = t.kitchen;
   const [search, setSearch] = useState('');
-  const [chosen, setFilter] = useState<'all' | 'noAisle' | 'unused' | 'twice'>('all');
+  const [chosen, setFilter] = useState<'all' | 'noAisle' | 'unused' | 'twice' | 'noFood'>('all');
   // "Apfel" next to "Äpfel": products from before the app took the two for one
   const twice = products.some((product) => product.same_as != null);
   // Once the last pair is merged, its filter goes, and with it what it hid
   const filter = chosen === 'twice' && !twice ? 'all' : chosen;
-  const filters: (readonly ['noAisle' | 'unused' | 'twice', string])[] = [['noAisle', k.noAisleFilter], ['unused', k.unusedFilter], ...(twice ? [['twice', k.twiceFilter] as const] : [])];
+  const filters: (readonly ['noAisle' | 'unused' | 'twice' | 'noFood', string])[] = [
+    ['noAisle', k.noAisleFilter], ['unused', k.unusedFilter], ['noFood', t.nutrition.noFoodFilter], ...(twice ? [['twice', k.twiceFilter] as const] : []),
+  ];
   const [editing, setEditing] = useState<number | null>(null);
   const shown = useMemo(() => {
     const word = search.trim().toLocaleLowerCase();
     return products.filter(
       (product) =>
-        (!word || product.name.toLocaleLowerCase().includes(word))
+        // What is being edited stays where it is, also once it no longer fits the filter
+        product.id === editing
+        || (!word || product.name.toLocaleLowerCase().includes(word))
         && (filter !== 'noAisle' || product.aisle_id === null)
         && (filter !== 'unused' || product.recipes === 0)
-        && (filter !== 'twice' || product.same_as != null),
+        && (filter !== 'twice' || product.same_as != null)
+        // In a recipe, and nobody knows which food it is: what the nutrition values leave out
+        && (filter !== 'noFood' || (product.recipes > 0 && !product.nutrition?.code && !product.nutrition?.nothing && !product.nutrition?.set)),
     );
-  }, [products, search, filter]);
+  }, [products, search, filter, editing]);
   return (
     <section className="card">
       <p className="subtle small mt-0">{k.productsHint}</p>
@@ -196,6 +203,7 @@ function ProductEditor({ product, products, groups, onClose }: {
             </button>
           )}
         </fieldset>
+        <ProductFood product={product} />
         <div className="button-row mt-0">
           <button type="submit" className="button primary" disabled={rename.isPending || setGroups.isPending}>{t.common.save}</button>
           <button type="button" className="button" onClick={onClose}>{t.common.cancel}</button>

@@ -1,0 +1,64 @@
+# Which food of the list a product name is: the name, a tab, the first name of the entry it must
+# be, or "none" when the name must not be taken for anything. tests/test_nutrition.py asks for
+# exactly this. A name that was wrongly matched (or wrongly missed) gets a line here.
+# As written, singular and plural
+Zwiebel	Zwiebel
+Zwiebeln	Zwiebel
+Äpfel	Apfel
+Eier	Ei
+egg	Ei
+onions	Zwiebel
+Tomaten	Tomate
+Knoblauchzehen	Knoblauch
+Kartoffeln	Kartoffel
+Erdäpfel	Kartoffel
+Paradeiser	Tomate
+Schlagobers	Sahne
+Topfen	Quark
+Faschiertes	Hackfleisch
+# Describing words in front
+rote Zwiebel	Zwiebel
+frische Petersilie	Petersilie
+Bio-Eier	Ei
+large eggs	Ei
+extra virgin olive oil	Olivenöl
+Natives Olivenöl extra	Olivenöl
+mittelgroße Kartoffeln	Kartoffel
+gehackte Petersilie	Petersilie
+gelbe Paprika	Paprika
+schwarzer Pfeffer	Pfeffer
+# A name of its own wins over the describing word
+Rote Linsen	Rote Linsen
+Rote Bete	Rote Bete
+Weiße Bohnen	Weiße Bohnen
+weiße Schokolade	Weiße Schokolade
+Gehackte Tomaten	Gehackte Tomaten
+Gemahlene Mandeln	Gemahlene Mandeln
+brown sugar	Brauner Zucker
+brown rice	Vollkornreis
+Grüne Bohnen	Grüne Bohnen
+# What changes the food is no describing word
+getrocknete Pilze	none
+geräucherter Tofu	none
+getrocknete Tomaten	Getrocknete Tomaten
+# Parts of words are nothing
+Zwiebelkuchen	none
+Tomatensuppe	none
+Olivenölseife	none
+Eis	none
+Reisessig	none
+Kokosblütenzucker	none
+Mehl Type 405	none
+# Two languages, one spelling: German decides
+Paprika	Paprika
+Paprikapulver	Paprikapulver
+pepper	Pfeffer
+bell peppers	Paprika
+# Counts as nothing
+Wasser	Wasser
+Kreuzkümmel	Kreuzkümmel
+Lorbeerblätter	Lorbeer
+Gemüsebrühe	Gemüsebrühe
+# Not in the list at all
+Rehrücken	none
+Xanthan	none

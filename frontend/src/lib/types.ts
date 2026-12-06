@@ -281,6 +281,57 @@ export interface Product {
   /** Food groups for dislikes and allergies; set: said by the household, else from the name */
   food_groups: string[];
   food_groups_set: boolean;
+  /** Its food in the food composition table; set: chosen by the household, else from the name */
+  nutrition?: ProductNutrition | null;
+}
+
+export interface ProductNutrition {
+  code: string | null;
+  name: string | null;
+  /** Per 100 g */
+  kcal: number | null;
+  /** Counts as nothing (water, a spice) */
+  nothing: boolean;
+  set: boolean;
+}
+
+/** Energy in kcal, the rest in grams */
+export interface Nutrients {
+  kcal: number;
+  protein: number;
+  fat: number;
+  saturated: number;
+  carbs: number;
+  sugar: number;
+  fibre: number;
+  salt: number;
+}
+
+/** A food of the table, per 100 g */
+export interface FoodHit extends Nutrients {
+  code: string;
+  name: string;
+}
+
+export interface NutritionLine {
+  ingredient_id: number;
+  product_id: number;
+  product: string;
+  state: 'counted' | 'nothing' | 'to_taste' | 'no_food' | 'no_amount' | 'no_weight';
+  food: string | null;
+  grams: number | null;
+  kcal: number | null;
+  estimated: boolean;
+}
+
+/** What a portion of a recipe holds, estimated from its ingredients */
+export interface RecipeNutrition {
+  servings: number;
+  per_serving: Nutrients | null;
+  counted: number;
+  of: number;
+  estimated: boolean;
+  lines: NutritionLine[];
 }
 
 export interface FoodGroup {

@@ -2,6 +2,19 @@
 
 From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.1.0-rc.4 (2026-12-06)
+
+Nutrition values. The fourth of five steps towards 1.1.
+
+- **What a portion holds:** under the ingredients of a recipe, one line: energy, protein, fat and carbohydrate per portion. Behind it the eight values of a food label (with saturates, sugars, fibre and salt). Estimated from the ingredients, never typed in, without a model and without the network.
+- **From the German food composition table:** the app ships an extract of the Bundeslebensmittelschlüssel 4.0 (Max Rubner-Institut, CC BY 4.0): 7,140 foods with German and English names. See [Nutrition values](docs/nutrition.md) for the source, the licence and what the extract changes.
+- **Most products are a food without doing anything:** about 250 foods a kitchen names ("Zwiebel", "onions", "Schlagobers") are known by name, in the singular and the plural, with what a piece, a bunch or a spoonful of them weighs. For the rest, choose the food once under More → Products and units (search the table), or say that a product counts as nothing. The filter "Without nutrition" lists what is still open.
+- **It says what it left out:** "5 of 6 ingredients counted", and each ingredient that could not be counted by name with the reason (no food chosen, no amount, weight of the unit unknown) and a link to where to say it. A product's own conversions ("1 pack = 250 g") come before typical weights.
+- The demo recipes show values from the start.
+- For other apps: the household export carries the food a household chose for a product (`household-export/1`, new optional fields `nutrition_set` and `nutrition_code`). New routes (`…/recipes/{id}/nutrition`, `…/nutrition/foods`, `…/products/{id}/nutrition`) are internal.
+- For operators: no new setting. The image grows by about 0.2 MB.
+- Database migration `0016`.
+
 ## 1.1.0-rc.3 (2026-12-06)
 
 Out of the app. The third of five steps towards 1.1.

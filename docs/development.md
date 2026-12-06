@@ -107,6 +107,21 @@ e2e/upgrade/local.sh v0.4.0-rc.1      # from one release
 
 It uses port 8010 (`PORT`). CI runs it from the first release and from the previous one. `backend/tests/test_migrations.py` does the same for the migrations alone, in a second: a household in the schema of 0.1, upgraded and downgraded again.
 
+## The food composition table
+
+The nutrition values come from two files in `backend/app/data`:
+
+- `bls.tsv.gz`, the extract of the BLS 4.0 the app ships. To build it again (for a new version of the table), download "BLS-Daten" from <https://blsdb.de/bls>, unpack it outside the repository and run:
+
+  ```sh
+  python tools/bls/build.py /path/to/BLS_4_0_Daten_2025_DE.xlsx
+  ```
+
+  The tool needs only the standard library and writes the same file for the same table. It applies the energy correction of the errata to version 4.0 (`ENERGY_COUNTS_OLSAC_TWICE`; turn it off for a version that carries the corrected values). The Excel file itself (14 MB) does not belong in the repository.
+- `nutrition_names.tsv`, the app's own list of kitchen names with their food, typical weights and densities; the format is described at its top. `backend/tests/test_nutrition.py` checks every line against the table, and `backend/tests/data/nutrition_names.tsv` says which product names must and must not be taken for which entry: a name that was matched wrongly gets a line there.
+
+Whoever passes the app on with the extract keeps the attribution in [Nutrition values](nutrition.md#where-the-values-come-from).
+
 ## Conventions
 
 - English for code, comments, docs and commit messages.
