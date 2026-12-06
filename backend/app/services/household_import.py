@@ -28,7 +28,7 @@ from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import User
 from app.models.web import WebSourceHidden
 from app.schemas.household_import import FORMAT, HouseholdExportFile, ImportCounts
-from app.services import food_groups, nutrition_data, taste_service, unit_catalog
+from app.services import cost_service, food_groups, nutrition_data, taste_service, unit_catalog
 from app.services.auth_service import utcnow
 from app.services.ingredient_parser import clean, name_key, unit_key
 from app.services.limits import check_new_group
@@ -224,6 +224,8 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
         name=clean(source.name),
         timezone=timezone,
         language=source.language if source.language in ("de", "en") else "en",
+        currency=source.currency if source.currency in cost_service.CURRENCIES else "EUR",
+        weekly_budget_cents=source.weekly_budget_cents,
     )
     db.add(group)
     db.flush()
@@ -272,6 +274,8 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             location_id=getattr(ids.get("location", row.location_id, f"products[{index}].location_id"), "id", None),
             shelf_days=row.shelf_days,
         )
+        if row.price_cents is not None and row.price_amount:
+            product.price_cents, product.price_amount = row.price_cents, row.price_amount
         if row.nutrition_set:
             # A code this version's table does not have is kept as "no values" rather than refused
             known_code = row.nutrition_code == nutrition_data.NOTHING or nutrition_data.food(row.nutrition_code)
@@ -423,6 +427,7 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             opened_on=row.opened_on,
             frozen_on=row.frozen_on,
             bought_amount=row.bought_amount,
+            price_cents=row.price_cents,
             recipe_id=getattr(ids.get("recipe", row.recipe_id, f"{where}.recipe_id"), "id", None),
             user_id=user.id,
             created_at=_naive(row.created_at) or now,

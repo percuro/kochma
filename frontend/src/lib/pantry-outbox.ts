@@ -22,6 +22,8 @@ export interface PutAwayLine {
   location_id?: number | null;
   best_before?: string | null;
   per_unit?: Amount;
+  /** What was paid for the line, in hundredths */
+  price_cents?: number;
   skip?: boolean;
   never?: boolean;
 }

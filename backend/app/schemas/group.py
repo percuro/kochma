@@ -16,6 +16,10 @@ class GroupUpdate(BaseModel):
     timezone: str | None = Field(default=None, max_length=64)
     # Renames what still has the app's name in the old language: units, aisles, places, meals, leftovers
     language: str | None = Field(default=None, pattern=r"^(de|en)$")
+    # What the household pays in (one of cost_service.CURRENCIES)
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    # What a week of the plan may cost, in hundredths; null = no budget
+    weekly_budget_cents: int | None = Field(default=None, ge=0, le=100_000_00)
 
 
 class MemberRead(BaseModel):
@@ -45,6 +49,8 @@ class GroupRead(BaseModel):
     timezone: str | None
     effective_timezone: str
     language: str
+    currency: str = "EUR"
+    weekly_budget_cents: int | None = None
     today: str
     my_role: str
     members: list[MemberRead]

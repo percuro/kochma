@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.schemas.cost import WeekCost
 from app.schemas.kitchen import ProductRef, RecipeSummary, Short, UnitRead, _cleaned
 from app.services.ingredient_parser import clean
 from app.services.quantity import Amount
@@ -200,6 +201,8 @@ class Week(BaseModel):
     leftovers: list[LeftoversInPantry]
     # For tomorrow's recipes (always tomorrow, whatever week is shown)
     tomorrow: list[Tomorrow] = []
+    # What the week costs, by the last prices
+    cost: WeekCost | None = None
 
 
 class EntryWrite(BaseModel):
@@ -266,6 +269,8 @@ class ProposalWrite(BaseModel):
     # A wish (POST …/plan/proposal/wish): recipes to put forward and to leave out
     prefer: list[int] = Field(default_factory=list, max_length=500)
     avoid: list[int] = Field(default_factory=list, max_length=500)
+    # Put forward what costs less per portion than the household's recipes usually do
+    cheap: bool = False
 
 
 class RepeatWrite(BaseModel):
@@ -278,9 +283,13 @@ class RepeatWrite(BaseModel):
 class ReasonRead(BaseModel):
     """Why a recipe is proposed: wished (asked for), uses_soon (``names`` run out soon), all_there
     (nothing to buy), liked (``rating``), long_ago (``days`` since it was cooked), never (not cooked
-    yet), quick (``minutes``), suits_all (nobody dislikes it), repeated (from the repeated week)."""
+    yet), quick (``minutes``), suits_all (nobody dislikes it), repeated (from the repeated week),
+    cheap (a portion costs ``cents``, less than the household's recipes usually do)."""
 
-    code: Literal["wished", "uses_soon", "all_there", "liked", "long_ago", "never", "quick", "suits_all", "repeated"]
+    code: Literal[
+        "wished", "uses_soon", "all_there", "liked", "long_ago", "never", "quick", "suits_all", "repeated", "cheap"
+    ]
+    cents: int | None = None
     names: list[str] | None = None
     days: int | None = None
     minutes: int | None = None

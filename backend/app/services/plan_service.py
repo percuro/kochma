@@ -25,7 +25,15 @@ from app.models.plan import KIND_LEFTOVERS, KIND_NOTE, KIND_PRODUCT, KIND_RECIPE
 from app.models.product import Product, Unit
 from app.models.recipe import CookLog, Recipe
 from app.models.shopping import ShoppingItem
-from app.services import idempotency, recipe_service, shopping_service, stock_service, taste_service, units
+from app.services import (
+    cost_service,
+    idempotency,
+    recipe_service,
+    shopping_service,
+    stock_service,
+    taste_service,
+    units,
+)
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
 from app.services.catalog_service import get_product, unit_read
@@ -226,6 +234,10 @@ LONG_MINUTES = 60
 # How much chance moves a recipe: enough that another ``seed`` gives another week among near equals,
 # too little to put a recipe nobody likes before one that uses up the spinach
 JITTER = 0.75
+# "Cheap": how much the price of a portion moves a recipe (at most, either way), and from which
+# share of the usual price on a recipe says that it is cheap
+CHEAP_WEIGHT = 1.5
+CHEAP_SHARE = 0.75
 
 
 @dataclass
@@ -241,6 +253,8 @@ class _Candidate:
     tags: set[str]
     # The days it is on the plan, in and around the stretch
     planned: list[date]
+    # What a portion costs, as far as prices are known (only looked up for a cheap week)
+    cost: Fraction | None = None
 
 
 def _proposal_range(start: date, end: date) -> None:
@@ -282,6 +296,7 @@ def _judge(
     picky: bool,
     history: bool,
     chance: float,
+    usual: Fraction | None = None,
 ) -> tuple[float, list[dict]]:
     """How well a recipe suits a day of the proposal, and the reasons it gives for itself."""
     score = chance
@@ -331,6 +346,13 @@ def _judge(
     score -= 1.5 * c.dislikes
     if picky and not c.dislikes:
         reasons.append({"code": "suits_all"})
+    # A cheap week: against what a portion usually costs here; a recipe without prices stays where it is
+    if usual and c.cost is not None:
+        share = float(c.cost / usual)
+        score += max(-CHEAP_WEIGHT, min(CHEAP_WEIGHT, CHEAP_WEIGHT * (1 - share)))
+        if share <= CHEAP_SHARE:
+            # Asked for, so said early: only the first few reasons are shown
+            reasons.insert(1 if wished else 0, {"code": "cheap", "cents": cost_service.cents(c.cost)})
     return score, reasons
 
 
@@ -358,6 +380,7 @@ def propose(
     skip: Iterable[int] = (),
     prefer: Iterable[int] = (),
     avoid: Iterable[int] = (),
+    cheap: bool = False,
 ) -> dict:
     """ "Suggest a week": a recipe for every free meal of ``slot_ids`` from ``start`` to ``end``
     (today at the earliest). Saves nothing; what is taken over is planned like anything else.
@@ -373,6 +396,8 @@ def propose(
     ({day, slot_id, recipe_id}) and ``skip`` recipes not wanted, so "another one" for a day sends
     the rest as ``keep``, the rejected ones as ``skip`` and the next ``seed``. ``prefer`` and
     ``avoid`` carry a wish (plan_ai): preferred recipes move forward, avoided ones are left out.
+    ``cheap`` puts recipes forward whose portion costs less than the household's recipes usually
+    do (the median of those with prices), and holds dearer ones back.
 
     The pantry is judged as it is today: that Monday's dinner uses the eggs Wednesday's counts on
     shows when shopping for the plan."""
@@ -402,7 +427,10 @@ def propose(
             minutes=(recipe.prep_minutes or 0) + (recipe.cook_minutes or 0) or None,
             tags={tag.casefold() for tag in summary["tags"]},
             planned=planned.get(recipe.id, []),
+            cost=cost_service.per_serving(recipe) if cheap else None,
         )
+    priced = sorted(c.cost for c in candidates.values() if c.cost is not None)
+    usual = priced[len(priced) // 2] if priced else None
 
     first = max(start, today)
     days = [first + timedelta(days=offset) for offset in range((end - first).days + 1)]
@@ -428,7 +456,7 @@ def propose(
     def judge(c: _Candidate, day: date, slot_id: int) -> tuple[float, list[dict]]:
         # A random number of its own per recipe, day and meal: keeping one day does not move the others
         chance = random.Random(f"{seed}:{c.recipe.id}:{day.isoformat()}:{slot_id}").random() * JITTER
-        return _judge(c, day, first, near(day), used_soon, c.recipe.id in wished, picky, history, chance)
+        return _judge(c, day, first, near(day), used_soon, c.recipe.id in wished, picky, history, chance, usual)
 
     wanted_slots = {slot.id for slot in slots}
     for item in keep or []:
@@ -803,6 +831,7 @@ def week(ctx: GroupContext, start: date, today: date) -> dict:
         "expiring": expiring,
         "leftovers": _leftovers(found),
         "tomorrow": tomorrow(ctx, today, found),
+        "cost": cost_service.of_entries(ctx, entries, recipes),
     }
 
 

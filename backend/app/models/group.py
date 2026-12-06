@@ -21,6 +21,10 @@ class Group(Base):
     timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Language of what the app writes into the household itself: its first units and aisles
     language: Mapped[str] = mapped_column(String(5), nullable=False, default="en")
+    # What the household pays in (ISO 4217); prices are kept in its hundredths
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="EUR", server_default="EUR")
+    # What a week of the plan may cost; NULL = no budget
+    weekly_budget_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
     memberships: Mapped[list["Membership"]] = relationship(back_populates="group", cascade="all, delete-orphan")

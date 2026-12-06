@@ -6,9 +6,10 @@ from fastapi import APIRouter, Depends, Response, status
 
 from app.api.dependencies.clock import get_group_today
 from app.api.dependencies.group import require_member
+from app.schemas.cost import ListCost
 from app.schemas.kitchen import Cleared, ShoppingItemCreate, ShoppingItemRead, ShoppingItemUpdate, ShoppingList
 from app.schemas.shops import StapleCreate, StapleRead, StapleUpdate, StoreAisles, StoreRead, StoreWrite
-from app.services import shopping_service, staple_service, store_service
+from app.services import cost_service, shopping_service, staple_service, store_service
 from app.services.access import GroupContext
 from app.services.idempotency import idempotency_key
 
@@ -33,6 +34,12 @@ def add_item(
         response.status_code = status.HTTP_200_OK
         response.headers["Idempotent-Replayed"] = "true"
     return item
+
+
+@router.get("/shopping/cost", response_model=ListCost)
+def read_cost(ctx: GroupContext = Depends(require_member)):
+    """What the open lines will cost, by the last price of each product; the browser adds them up."""
+    return cost_service.of_list(ctx)
 
 
 @router.post("/shopping/clear-checked", response_model=Cleared)

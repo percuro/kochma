@@ -483,6 +483,9 @@ def product_read(product: Product, recipes: int = 0) -> dict:
         # What the household chose as its food (nutrition_service); not set: from the name
         "nutrition_code": product.nutrition_code,
         "nutrition_set": product.nutrition_set,
+        # The last price: price_cents for price_amount of the stock unit
+        "price_cents": product.price_cents,
+        "price_amount": product.price_amount,
     }
 
 

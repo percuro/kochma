@@ -40,6 +40,7 @@ class DemoBought:
     line: str
     best_before: int | None = None
     location: int | None = None  # position of a storage place of the household (0: fridge)
+    price: int | None = None  # what was paid for the line, in hundredths
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,9 @@ class DemoHousehold:
     plan: tuple[DemoPlanned, ...]
     cooked: tuple[DemoCooked, ...]
     ratings: dict[str, int] = field(default_factory=dict)
+    # What things that are not in the pantry cost: a line and its price in hundredths
+    prices: tuple[tuple[str, int], ...] = ()
+    weekly_budget: int | None = None
 
 
 GERMAN = DemoHousehold(
@@ -279,17 +283,17 @@ GERMAN = DemoHousehold(
         ),
     ),
     pantry=(
-        DemoBought("1 kg Mehl", best_before=180),
-        DemoBought("6 Eier", best_before=12, location=0),
-        DemoBought("1 l Milch", best_before=1, location=0),
-        DemoBought("250 g Butter", best_before=20, location=0),
-        DemoBought("200 g Feta", best_before=0, location=0),
-        DemoBought("4 Äpfel", best_before=14),
-        DemoBought("1,5 kg Kartoffeln", best_before=30),
-        DemoBought("500 g rote Linsen", best_before=300),
-        DemoBought("400 ml Kokosmilch", best_before=200),
-        DemoBought("1 kg Zwiebeln", best_before=40),
-        DemoBought("500 g Haferflocken", best_before=150),
+        DemoBought("1 kg Mehl", price=129, best_before=180),
+        DemoBought("6 Eier", price=249, best_before=12, location=0),
+        DemoBought("1 l Milch", price=149, best_before=1, location=0),
+        DemoBought("250 g Butter", price=249, best_before=20, location=0),
+        DemoBought("200 g Feta", price=199, best_before=0, location=0),
+        DemoBought("4 Äpfel", price=160, best_before=14),
+        DemoBought("1,5 kg Kartoffeln", price=249, best_before=30),
+        DemoBought("500 g rote Linsen", price=229, best_before=300),
+        DemoBought("400 ml Kokosmilch", price=149, best_before=200),
+        DemoBought("1 kg Zwiebeln", price=149, best_before=40),
+        DemoBought("500 g Haferflocken", price=99, best_before=150),
     ),
     shopping=(
         ("300 g Risottoreis", 5),
@@ -302,6 +306,30 @@ GERMAN = DemoHousehold(
     ticked=(("Brot", 1),),
     stores=(("Supermarkt", ()), ("Bauernmarkt", (1, 0, 2, 3))),
     staples=(("Joghurt", 7), ("Brot", 7)),
+    prices=(
+        ("1 kg Rindfleisch", 1490),
+        ("500 g Risottoreis", 249),
+        ("400 g Champignons", 249),
+        ("100 g Parmesan", 249),
+        ("1 Hokkaidokürbis", 299),
+        ("1 kg Bananen", 199),
+        ("500 g Joghurt", 129),
+        ("1 kg Zucker", 119),
+        ("400 g Tomaten aus der Dose", 99),
+        ("500 g Paprika", 249),
+        ("1 Zucchini", 99),
+        ("500 ml Olivenöl", 699),
+        ("1 Brot", 349),
+        ("10 Knoblauchzehen", 99),
+        ("5 Stück Ingwer", 149),
+        ("750 ml Weißwein", 499),
+        ("250 ml Kürbiskernöl", 899),
+        ("500 g Honig", 599),
+        ("250 g Schmalz", 199),
+        ("200 g Tomatenmark", 99),
+        ("1 kg rote Zwiebeln", 199),
+    ),
+    weekly_budget=9000,
     eaters=(("Emma", (("mushrooms", "dislike"),)), ("Jonas", (("peanuts", "allergy"),))),
     plan=(
         DemoPlanned(day=-2, meal="main", recipe="pancakes", done=True),
@@ -531,17 +559,17 @@ ENGLISH = DemoHousehold(
         ),
     ),
     pantry=(
-        DemoBought("1 kg flour", best_before=180),
-        DemoBought("6 eggs", best_before=12, location=0),
-        DemoBought("1 l milk", best_before=1, location=0),
-        DemoBought("250 g butter", best_before=20, location=0),
-        DemoBought("200 g feta", best_before=0, location=0),
-        DemoBought("4 apples", best_before=14),
-        DemoBought("1.5 kg potatoes", best_before=30),
-        DemoBought("500 g red lentils", best_before=300),
-        DemoBought("400 ml coconut milk", best_before=200),
-        DemoBought("1 kg onions", best_before=40),
-        DemoBought("500 g rolled oats", best_before=150),
+        DemoBought("1 kg flour", price=129, best_before=180),
+        DemoBought("6 eggs", price=249, best_before=12, location=0),
+        DemoBought("1 l milk", price=149, best_before=1, location=0),
+        DemoBought("250 g butter", price=249, best_before=20, location=0),
+        DemoBought("200 g feta", price=199, best_before=0, location=0),
+        DemoBought("4 apples", price=160, best_before=14),
+        DemoBought("1.5 kg potatoes", price=249, best_before=30),
+        DemoBought("500 g red lentils", price=229, best_before=300),
+        DemoBought("400 ml coconut milk", price=149, best_before=200),
+        DemoBought("1 kg onions", price=149, best_before=40),
+        DemoBought("500 g rolled oats", price=99, best_before=150),
     ),
     shopping=(
         ("300 g risotto rice", 5),
@@ -554,6 +582,30 @@ ENGLISH = DemoHousehold(
     ticked=(("bread", 1),),
     stores=(("Supermarket", ()), ("Farmers' market", (1, 0, 2, 3))),
     staples=(("yoghurt", 7), ("bread", 7)),
+    prices=(
+        ("1 kg stewing beef", 1490),
+        ("500 g risotto rice", 249),
+        ("400 g mushrooms", 249),
+        ("100 g parmesan", 249),
+        ("1 red kuri squash", 299),
+        ("1 kg bananas", 199),
+        ("500 g yoghurt", 129),
+        ("1 kg sugar", 119),
+        ("400 g canned tomatoes", 99),
+        ("500 g peppers", 249),
+        ("1 courgette", 99),
+        ("500 ml olive oil", 699),
+        ("1 bread", 349),
+        ("10 cloves garlic", 99),
+        ("5 pieces ginger", 149),
+        ("750 ml white wine", 499),
+        ("250 ml pumpkin seed oil", 899),
+        ("500 g honey", 599),
+        ("250 g lard", 199),
+        ("200 g tomato paste", 99),
+        ("1 kg red onions", 199),
+    ),
+    weekly_budget=9000,
     eaters=(("Emma", (("mushrooms", "dislike"),)), ("Jonas", (("peanuts", "allergy"),))),
     plan=(
         DemoPlanned(day=-2, meal="main", recipe="pancakes", done=True),

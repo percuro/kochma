@@ -30,7 +30,7 @@ from app.models.taste import Dislike, Eater, ProductFoodGroup
 from app.models.user import User
 from app.models.web import WebSourceHidden
 from app.schemas.group import GroupUpdate
-from app.services import catalog_service, photo_store, taste_service
+from app.services import catalog_service, cost_service, photo_store, taste_service
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.auth_service import AuthService, utcnow
@@ -76,6 +76,8 @@ def group_read(ctx: GroupContext, today: date) -> dict:
         "timezone": ctx.group.timezone,
         "effective_timezone": ctx.group.timezone or get_default_timezone_name(),
         "language": ctx.group.language,
+        "currency": ctx.group.currency,
+        "weekly_budget_cents": ctx.group.weekly_budget_cents,
         "today": today.isoformat(),
         "my_role": ctx.membership.role,
         "members": [
@@ -107,6 +109,14 @@ def update_group(ctx: GroupContext, data: GroupUpdate) -> None:
         renamed = catalog_service.relabel(ctx.db, ctx.group, ctx.group.language, data.language)
         ctx.group.language = changes["language"] = data.language
         changes["renamed"] = renamed
+    if data.currency is not None:
+        if data.currency not in cost_service.CURRENCIES:
+            raise AppError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "currency_invalid", "Unknown currency", currency=data.currency
+            )
+        ctx.group.currency = changes["currency"] = data.currency
+    if "weekly_budget_cents" in data.model_fields_set:
+        ctx.group.weekly_budget_cents = changes["weekly_budget_cents"] = data.weekly_budget_cents
     if changes:
         record(ctx, "group", ctx.group.id, "update", changes)
     ctx.db.commit()

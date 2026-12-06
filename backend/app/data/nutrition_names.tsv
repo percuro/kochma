@@ -89,7 +89,7 @@ Kopfsalat|Salat|lettuce	G105100	Kopfsalat roh	piece=300
 Kürbis|pumpkin|squash	G581000	Kürbis Hokkaido (C. maxima) roh	piece=1000
 Lauch|Porree|leek|leeks	G470100	Porree/Lauch, roh	piece=200
 Mais|Zuckermais|sweetcorn|corn	G570100	Zuckermais roh	piece=200;can=285
-Paprika|Paprikaschote|Paprikaschoten|bell pepper|bell peppers|red pepper|red peppers	G543100	Gemüsepaprika rot, roh	piece=150
+Paprika|Paprikaschote|Paprikaschoten|bell pepper|bell peppers|red pepper|red peppers|peppers	G543100	Gemüsepaprika rot, roh	piece=150
 Pastinake|Pastinaken|parsnip|parsnips	G640100	Pastinake roh	piece=120
 Petersilie|parsley	G250100	Petersilienblatt roh	bunch=30	0.25
 Radieschen|radish|radishes	G691100	Radieschen roh	piece=10;bunch=150

@@ -109,5 +109,8 @@ describe('suggesting a week', () => {
     );
     expect(texts).toEqual(['verbraucht Spinat, Rahm', '★ 4,5', 'zuletzt vor 5 Wochen']);
     expect(reasonTexts([{ code: 'repeated' }, { code: 'never' }, { code: 'quick', minutes: 25 }], de.plan, 'de-AT')).toEqual(['noch nie gekocht', 'schnell (25 min)']);
+    // What a portion costs is said in the household's currency; without it, the reason is left out
+    expect(reasonTexts([{ code: 'cheap', cents: 30 }, { code: 'never' }], de.plan, 'de-AT', (cents) => `günstig (${cents} c)`)).toEqual(['günstig (30 c)', 'noch nie gekocht']);
+    expect(reasonTexts([{ code: 'cheap', cents: 30 }], de.plan, 'de-AT')).toEqual([]);
   });
 });

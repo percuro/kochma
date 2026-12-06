@@ -6,10 +6,12 @@ import { PantryNotices } from '../components/PantryNotices';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { useShopping, useUnits } from '../hooks/useKitchen';
+import { useMoney } from '../hooks/useMoney';
 import { useBook, useLocations } from '../hooks/usePantry';
 import { useT } from '../i18n';
 import { parseFraction, writeAmount } from '../lib/fraction';
 import { intlLocale } from '../lib/format';
+import { isMoney, parseMoney } from '../lib/money';
 import { inCart, isAmount } from '../lib/pantry';
 import type { PutAwayLine } from '../lib/pantry-outbox';
 import type { ShoppingItem, StorageLocation, Unit } from '../lib/types';
@@ -19,6 +21,8 @@ interface Line {
   unit: string;
   place: string;
   date: string;
+  /** What was paid for the line, as typed */
+  price: string;
   choice: 'in' | 'notNow' | 'never';
 }
 
@@ -37,12 +41,12 @@ export function PutAwayPage() {
   const cart = useMemo(() => inCart(items ?? []), [items]);
   const initial = (item: ShoppingItem): Line => {
     const amount = parseFraction(item.amount);
-    return { amount: amount ? writeAmount(amount, locale) : '', unit: String(item.unit?.id ?? ''), place: '', date: '', choice: 'in' };
+    return { amount: amount ? writeAmount(amount, locale) : '', unit: String(item.unit?.id ?? ''), place: '', date: '', price: '', choice: 'in' };
   };
   const [lines, setLines] = useState<Record<number, Line>>({});
   const line = (item: ShoppingItem) => lines[item.id] ?? initial(item);
   const set = (item: ShoppingItem, change: Partial<Line>) => setLines({ ...lines, [item.id]: { ...line(item), ...change } });
-  const valid = cart.every((item) => line(item).choice !== 'in' || line(item).amount === '' || isAmount(line(item).amount));
+  const valid = cart.every((item) => line(item).choice !== 'in' || ((line(item).amount === '' || isAmount(line(item).amount)) && isMoney(line(item).price)));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -61,6 +65,8 @@ export function PutAwayPage() {
       }
       if (current.place) result.location_id = Number(current.place);
       if (current.date) result.best_before = current.date;
+      const paid = parseMoney(current.price);
+      if (paid !== null) result.price_cents = paid;
       return result;
     });
     book({ kind: 'putAway', lines: sent });
@@ -98,7 +104,9 @@ function CartLine({ item, line, places, units, onChange }: {
   units: Unit[];
   onChange: (change: Partial<Line>) => void;
 }) {
-  const p = useT().pantry;
+  const t = useT();
+  const p = t.pantry;
+  const money = useMoney();
   const name = item.product.name;
   const off = line.choice !== 'in';
   return (
@@ -122,6 +130,8 @@ function CartLine({ item, line, places, units, onChange }: {
             {places.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
           </select>
           <input type="date" value={line.date} onChange={(e) => onChange({ date: e.target.value })} aria-label={p.bestBefore} title={p.bestBefore} />
+          <input className="money-input" value={line.price} onChange={(e) => onChange({ price: e.target.value })} inputMode="decimal"
+            aria-label={t.cost.priceOf(name)} placeholder={t.cost.pricePlaceholder(money.symbol)} aria-invalid={!isMoney(line.price)} />
         </div>
       )}
     </li>

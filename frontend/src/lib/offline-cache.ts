@@ -12,7 +12,7 @@ const VERSION = 2;
 // the meal plan (the weeks that were opened) and the barcodes the household knows, to book a pack in without a
 // connection
 const GROUP_PATHS =
-  /^(|\/recipes(\/\d+)?|\/shopping|\/aisles|\/stores|\/pantry|\/locations|\/units|\/plan(\?week=\d{4}-\d{2}-\d{2})?|\/plan\/suggestions|\/meal-slots|\/barcodes)$/;
+  /^(|\/recipes(\/\d+)?|\/shopping(\/cost)?|\/aisles|\/stores|\/pantry|\/locations|\/units|\/plan(\?week=\d{4}-\d{2}-\d{2})?|\/plan\/suggestions|\/meal-slots|\/barcodes)$/;
 
 interface Saved {
   v: number;

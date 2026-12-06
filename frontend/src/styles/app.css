@@ -446,6 +446,12 @@ details.more-fields > summary .subtle { font-weight: 400; }
 
 /* ---------- Nutrition: one calm line under the ingredients, a food label's table behind it ---------- */
 .nutrition-slot { min-height: 4.5rem; }
+/* Prices: a field for an amount of money, as narrow as one for a count */
+.money-input { flex: 0 1 6.5rem; inline-size: 6.5rem; min-inline-size: 0; }
+.add-row.price-row { flex-wrap: wrap; align-items: center; }
+.add-row.price-row .money-input, .add-row.price-row .count-input { flex: 0 1 5.5rem; }
+.add-row.price-row select { flex: 1 1 6rem; }
+.list-cost, .week-cost { margin: var(--space-2) 0 0; }
 details.nutrition { margin-top: var(--space-3); border-top: 1px solid var(--border); }
 details.nutrition > summary { font-weight: 400; font-size: var(--text-sm); align-items: baseline; padding: var(--space-2) 0; }
 details.nutrition > summary b { font-weight: 600; }

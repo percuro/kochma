@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.api.dependencies.clock import get_group_today
 from app.api.dependencies.group import require_member
+from app.schemas.cost import PriceWrite
 from app.schemas.kitchen import fields_of
 from app.schemas.pantry import (
     Booked,
@@ -142,6 +143,12 @@ def undo(batch: int, ctx: GroupContext = Depends(require_member)):
 def set_units(product_id: int, data: OwnUnits, ctx: GroupContext = Depends(require_member)):
     """The product's own units, all of them: what one of each is in the stock unit."""
     return stock_service.set_units(ctx, product_id, [(own.unit_id, own.amount) for own in data.units])
+
+
+@router.put("/products/{product_id}/price", response_model=PantryProduct)
+def set_price(product_id: int, data: PriceWrite, ctx: GroupContext = Depends(require_member)):
+    """What the product costs, said by the household; putting a purchase away with its price replaces it."""
+    return stock_service.set_price(ctx, product_id, data.price_cents, data.amount, data.unit_id, data.per_unit)
 
 
 # ---------- Storage places ----------

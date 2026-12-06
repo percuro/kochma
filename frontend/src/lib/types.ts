@@ -45,6 +45,10 @@ export interface Group {
   effective_timezone: string;
   /** Language of the units and aisles the household started with */
   language: 'de' | 'en';
+  /** What the household pays in (ISO 4217); prices are whole hundredths of it */
+  currency: string;
+  /** What a week of the plan may cost; null: no budget */
+  weekly_budget_cents: number | null;
   today: string;
   my_role: 'admin' | 'member';
   members: Member[];
@@ -687,6 +691,8 @@ export interface PantryProduct {
   entries: StockEntry[];
   /** Shown while a booking of this product waits on the device */
   waiting?: boolean;
+  /** The last price: `cents` for `amount` of the stock unit */
+  price?: { cents: number; amount: Amount } | null;
 }
 
 export interface Pantry {
@@ -729,6 +735,8 @@ export interface JournalLine {
   product: { id: number; name: string };
   change: Amount | null;
   presence: number | null;
+  /** A purchase put away with what was paid */
+  price_cents?: number | null;
   recipe_id: number | null;
   user: string | null;
   created_at: string;
@@ -832,6 +840,46 @@ export interface PlanWeek {
   leftovers: LeftoversInPantry[];
   /** What to do today for tomorrow's recipes */
   tomorrow: TomorrowNote[];
+  /** What the week costs, by the last prices */
+  cost?: WeekCost | null;
+}
+
+export interface WeekCost {
+  currency: string;
+  cents: number | null;
+  /** Ingredients with a price, of all that have an amount */
+  counted: number;
+  of: number;
+  budget_cents: number | null;
+  /** Whether the household has said what anything costs */
+  priced: boolean;
+}
+
+export interface CostLine {
+  ingredient_id: number;
+  product_id: number;
+  product: string;
+  cents: number | null;
+  state: 'counted' | 'no_price' | 'no_unit' | 'to_taste' | 'little';
+  estimated: boolean;
+}
+
+/** What a recipe and a portion of it cost, by the last price of each product */
+export interface RecipeCost {
+  currency: string;
+  servings: number;
+  cents: number | null;
+  per_serving_cents: number | null;
+  counted: number;
+  of: number;
+  estimated: boolean;
+  lines: CostLine[];
+}
+
+/** What the open lines of the shopping list will cost; lines without a known cost are left out */
+export interface ListCost {
+  currency: string;
+  items: { item_id: number; cents: number }[];
 }
 
 export interface TomorrowNote {
@@ -857,7 +905,8 @@ export interface CookSuggestion {
 
 /** Why a recipe is proposed for a day. */
 export interface ProposalReason {
-  code: 'wished' | 'uses_soon' | 'all_there' | 'liked' | 'long_ago' | 'never' | 'quick' | 'suits_all' | 'repeated';
+  code: 'wished' | 'uses_soon' | 'all_there' | 'liked' | 'long_ago' | 'never' | 'quick' | 'suits_all' | 'repeated' | 'cheap';
+  cents?: number | null;
   names?: string[] | null;
   days?: number | null;
   minutes?: number | null;

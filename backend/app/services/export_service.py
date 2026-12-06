@@ -56,7 +56,13 @@ def household(ctx: GroupContext) -> dict:
             "format": EXPORT_FORMAT,
             "app_version": __version__,
             "exported_at": utcnow(),
-            "household": {"name": ctx.group.name, "timezone": ctx.group.timezone, "language": ctx.group.language},
+            "household": {
+                "name": ctx.group.name,
+                "timezone": ctx.group.timezone,
+                "language": ctx.group.language,
+                "currency": ctx.group.currency,
+                "weekly_budget_cents": ctx.group.weekly_budget_cents,
+            },
             # "key": which unit of the app's own it is (g, tbsp, piece …); None for a household's own
             "units": [
                 {**unit_read(unit), "key": unit.key}
@@ -106,6 +112,7 @@ def household(ctx: GroupContext) -> dict:
                     "opened_on": line.opened_on,
                     "frozen_on": line.frozen_on,
                     "bought_amount": line.bought_amount,
+                    "price_cents": line.price_cents,
                     "recipe_id": line.recipe_id,
                     "created_at": line.created_at,
                     "undone_at": line.undone_at,

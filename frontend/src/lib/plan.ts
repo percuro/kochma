@@ -96,7 +96,7 @@ export function startingMeals(slots: MealSlot[]): number[] {
 const REASONS_SHOWN = 3;
 
 /** Why a recipe is proposed, in words: "uses up spinach", "last cooked 5 weeks ago", "suits everyone". */
-export function reasonTexts(reasons: ProposalReason[], p: Messages['plan'], locale: string): string[] {
+export function reasonTexts(reasons: ProposalReason[], p: Messages['plan'], locale: string, cheap?: (cents: number) => string): string[] {
   const texts = reasons.map((reason) => {
     switch (reason.code) {
       case 'wished': return p.reasonWished;
@@ -107,6 +107,7 @@ export function reasonTexts(reasons: ProposalReason[], p: Messages['plan'], loca
       case 'never': return p.reasonNever;
       case 'quick': return p.reasonQuick(reason.minutes ?? 0);
       case 'suits_all': return p.reasonSuitsAll;
+      case 'cheap': return cheap ? cheap(reason.cents ?? 0) : '';
       default: return '';
     }
   });

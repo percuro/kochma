@@ -36,10 +36,26 @@ The household's products and units are kept in order under Household → Product
 
 A product with a minimum goes on the shopping list by itself when it falls below it, once (not again while it is still on the list). What is bought in a rhythm whatever the pantry says (bread every week) is set under More → "Bought regularly" or on a line of the list: it goes on the list on its day, also once. The pantry page says what runs out within three days or is past its date.
 
+## Prices and costs
+
+A product has one price: the last one, as "what was paid for how much" (€ 1.29 for 1 kg). It comes from two places:
+
+- **Putting the shopping away:** each line has a field for what was paid. Leave it empty and nothing changes; fill it and the price stays with the booking in the journal and becomes the product's price. Undoing the booking takes the price back to the one before.
+- **The product's page:** say the price by hand, for an amount in any unit the product converts from ("€ 2.49 for 250 g", "€ 3.49 for 10 pieces"), or forget it.
+
+From the prices the app works out, without looking anything up anywhere:
+
+- **A recipe:** under the ingredients, what a portion costs; unfolded, what the whole recipe costs and which ingredients have no price yet. An ingredient is converted into the unit the product is counted in by the household's own conversions first; where there is none, by what a piece or a spoonful of the food typically weighs (the list behind the [nutrition values](nutrition.md)), and the line then says that it is estimated. An ingredient without an amount (salt to taste), a spice, water, and a pinch or a teaspoon of anything without a price are neither counted nor missed.
+- **The week:** on the plan, the recipes of the week for the portions planned (a recipe cooked ahead counts on the day it is cooked, with all its portions) and what is planned from the pantry with an amount. Leftovers cost nothing: they were paid for when they were cooked. With a weekly budget (Household → settings) the line says "about € 62 of € 90", and when the week is over it.
+- **The shopping list:** what the open lines will cost. A line with an amount costs its share of the last price (shops sell packs, so the till may say more); a line without an amount counts as what was bought last time.
+- **Suggesting a week:** with "Plan cheaply", recipes whose portion costs less than the household's recipes usually do (the median of those with prices) move forward and dearer ones back.
+
+Everything here is an estimate from the last price of each product, and says how much of it is known ("5 of 6 ingredients with a price"). Costs are only mentioned once the household has a price for anything. Money is kept in whole hundredths of the household's currency; changing the currency changes the sign, not the numbers.
+
 ## Without a connection
 
 Bookings wait on the device like changes to the shopping list and are sent when there is a connection again; a booking sent twice because an answer got lost is booked once. Buying and using add up in any order, so a late booking still counts. A stocktaking states an absolute amount: if someone booked the product in between, the count is not taken over silently but shown, to be confirmed or made again.
 
 ## What it keeps
 
-The history of every booking (who, when, how much, from which recipe) is part of the household's export, together with the places, the entries, the own units and the barcodes.
+The history of every booking (who, when, how much, from which recipe) is part of the household's export, together with the places, the entries, the own units, the barcodes, and the prices: each product's last one and what was paid with each booking.

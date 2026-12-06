@@ -2,11 +2,13 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiFetch, apiUrl, errorText } from '../lib/api';
+import { isMoney, parseMoney } from '../lib/money';
 import type { Group, GroupInviteCreated, Member } from '../lib/types';
 import { useAudit, useGroup, useGroupMutation, useMemberNames } from '../hooks/useGroupData';
 import { ME_KEY } from '../hooks/useMe';
 import { useSession } from '../hooks/useSession';
 import { useFormat } from '../hooks/useFormat';
+import { useMoney } from '../hooks/useMoney';
 import { useT } from '../i18n';
 import { useFeedback } from '../components/feedback-context';
 import { ChevronLeftIcon } from '../components/Icons';
@@ -38,6 +40,9 @@ export function GroupPage() {
 }
 
 /** Everything the household keeps, to take along: one JSON document and the photos as a ZIP. */
+/** The currencies the server takes: those counted in hundredths */
+const CURRENCIES = ['EUR', 'CHF', 'USD', 'GBP', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'CAD', 'AUD'];
+
 function Data({ groupId }: { groupId: number }) {
   const g = useT().group;
   return (
@@ -163,9 +168,15 @@ function GroupSettings({ group }: { group: Group }) {
   const [name, setName] = useState(group.name);
   const [timezone, setTimezone] = useState(group.timezone ?? '');
   const [language, setLanguage] = useState(group.language);
+  const money = useMoney();
+  const [currency, setCurrency] = useState(group.currency);
+  const [budget, setBudget] = useState(group.weekly_budget_cents === null ? '' : money.write(group.weekly_budget_cents));
+  const budgetCents = budget.trim() ? parseMoney(budget) : null;
+  const budgetValid = isMoney(budget);
   const timezones = useTimezones(group.timezone);
   const save = useGroupMutation<Record<string, unknown>>('PATCH', () => '', (v) => v);
-  const changed = name.trim() !== group.name || (timezone || null) !== group.timezone || language !== group.language;
+  const changed = name.trim() !== group.name || (timezone || null) !== group.timezone || language !== group.language
+    || currency !== group.currency || budgetCents !== group.weekly_budget_cents;
   // The default label shows the server's zone only while the group uses it
   const serverZone = group.timezone ? null : group.effective_timezone;
   const submit = (event: FormEvent) => {
@@ -173,6 +184,8 @@ function GroupSettings({ group }: { group: Group }) {
     const body: Record<string, unknown> = { timezone: timezone || null };
     if (name.trim() !== group.name) body.name = name.trim();
     if (language !== group.language) body.language = language;
+    if (currency !== group.currency) body.currency = currency;
+    if (budgetCents !== group.weekly_budget_cents) body.weekly_budget_cents = budgetCents;
     save.mutate(body, {
       onSuccess: () => {
         toast(t.common.saved);
@@ -203,8 +216,19 @@ function GroupSettings({ group }: { group: Group }) {
         </select>
         <span id="language-hint" className="hint">{g.languageHint}</span>
       </label>
+      <label className="field">
+        <span>{t.cost.currency}</span>
+        <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+          {CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
+        </select>
+      </label>
+      <label className="field">
+        <span>{t.cost.budget} <span className="hint">({money.symbol})</span></span>
+        <input value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="decimal" aria-invalid={!budgetValid} aria-describedby="budget-hint" />
+        <span id="budget-hint" className="hint">{budgetValid ? t.cost.budgetHint : t.cost.budgetInvalid}</span>
+      </label>
       {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
-      <button type="submit" className="button" disabled={save.isPending || !changed}>{t.common.save}</button>
+      <button type="submit" className="button" disabled={save.isPending || !changed || !budgetValid}>{t.common.save}</button>
     </form>
   );
 }

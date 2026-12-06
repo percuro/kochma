@@ -38,7 +38,7 @@ from app.services import (
 from app.services.access import GroupContext, load_group_context
 from app.services.auth_service import AuthService
 from app.services.background import ThreadRuns
-from app.services.catalog_service import list_aisles
+from app.services.catalog_service import Kitchen, list_aisles
 from app.services.demo_data import HOUSEHOLDS, DemoHousehold
 from app.services.ingredient_parser import name_key
 
@@ -124,6 +124,7 @@ def _fill(ctx: GroupContext, data: DemoHousehold, today: date) -> None:
             text=bought.line,
             best_before=None if bought.best_before is None else day(bought.best_before),
             location_id=_location(ctx, bought.location),
+            price_cents=bought.price,
         )
 
     listed: dict[str, int] = {}
@@ -192,6 +193,16 @@ def _fill(ctx: GroupContext, data: DemoHousehold, today: date) -> None:
 
     for key, stars in data.ratings.items():
         recipe_service.rate(ctx, recipes[key], stars)
+
+    # What the household said about prices of things it has not put away with one
+    kitchen = Kitchen(ctx)
+    for line, price in data.prices:
+        parsed = kitchen.parse(line)
+        product, unit = kitchen.product(parsed.name), kitchen.unit(parsed.unit)
+        ctx.db.flush()
+        stock_service.set_price(ctx, product.id, price, parsed.amount, unit.id if unit else None)
+    ctx.group.weekly_budget_cents = data.weekly_budget
+    ctx.db.commit()
 
 
 def build(db: Session, user: User, today: date) -> None:

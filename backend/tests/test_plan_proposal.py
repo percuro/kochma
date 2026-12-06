@@ -154,7 +154,7 @@ class ProposalTests(GroupSetupMixin, unittest.TestCase):
             self.assertNotIn("uses_soon", self.codes(item))
 
     def blank(self, *given: str) -> dict:
-        return {key: None for key in ("names", "days", "minutes", "rating") if key not in given}
+        return {key: None for key in ("names", "days", "minutes", "rating", "cents") if key not in given}
 
     def test_what_the_pantry_covers_comes_before_what_needs_shopping(self):
         self.bought("1 kg Linsen")

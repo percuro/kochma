@@ -7,6 +7,7 @@ import { TasteMark } from './Tastes';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useMeta } from '../hooks/useMeta';
+import { useMoney } from '../hooks/useMoney';
 import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
 import { intlLocale } from '../lib/format';
@@ -53,6 +54,10 @@ export function ProposeSheet({ week, onClose }: { week: PlanWeek; onClose: () =>
 
   const [meals, setMeals] = useState<number[]>(() => rememberedMeals(gid, week));
   const [wish, setWish] = useState('');
+  // Only offered once the household has said what anything costs
+  const priced = week.cost?.priced === true;
+  const [cheap, setCheap] = useState(false);
+  const money = useMoney();
   const [hint, setHint] = useState<Wish | null>(null);
   const [wishError, setWishError] = useState('');
   const [proposal, setProposal] = useState<Proposal | null>(null);
@@ -78,6 +83,7 @@ export function ProposeSheet({ week, onClose }: { week: PlanWeek; onClose: () =>
       keep: next.keep.flatMap((item) => (item.slot_id === null ? [] : [{ day: item.day, slot_id: item.slot_id, recipe_id: item.recipe.id }])),
       prefer: next.hint?.prefer ?? [],
       avoid: next.hint?.avoid ?? [],
+      cheap: priced && cheap,
     });
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
@@ -169,7 +175,7 @@ export function ProposeSheet({ week, onClose }: { week: PlanWeek; onClose: () =>
             <ul className="list proposal" aria-label={p.proposalFor(range)}>
               {shown.map((item, index) => {
                 const day = `${weekdayLong(item.day, locale)}, ${dayOfMonth(item.day)}.`;
-                const reasons = reasonTexts(item.reasons, p, locale);
+                const reasons = reasonTexts(item.reasons, p, locale, (cents) => t.cost.reasonCheap(money.format(cents)));
                 const lacks = item.cover.missing + item.cover.short;
                 return (
                   <li key={`${placeOf(item)}:${item.recipe.id}`} className="row">
@@ -222,6 +228,12 @@ export function ProposeSheet({ week, onClose }: { week: PlanWeek; onClose: () =>
           <label>{p.wish}
             <input value={wish} onChange={(event) => setWish(event.target.value)} maxLength={500} placeholder={p.wishPlaceholder} aria-describedby="wish-hint" />
             <span id="wish-hint" className="hint">{p.wishHint}</span>
+          </label>
+        )}
+        {priced && (
+          <label className="check">
+            <input type="checkbox" checked={cheap} onChange={(event) => setCheap(event.target.checked)} aria-describedby="cheap-hint" />
+            <span>{t.cost.cheap} <span id="cheap-hint" className="hint">{t.cost.cheapHint}</span></span>
           </label>
         )}
         <details className="more-fields">

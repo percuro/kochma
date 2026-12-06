@@ -47,6 +47,8 @@ class HouseholdFile(_Row):
     name: str = Field(min_length=1, max_length=80)
     timezone: str | None = Field(default=None, max_length=64)
     language: str = Field(default="en", max_length=5)
+    currency: str = Field(default="EUR", max_length=3)
+    weekly_budget_cents: int | None = Field(default=None, ge=0, le=100_000_00)
 
 
 class UnitFile(_Row):
@@ -84,6 +86,9 @@ class ProductFile(_Row):
     # Its food in the food composition table, when the household chose it
     nutrition_set: bool = False
     nutrition_code: str | None = Field(default=None, max_length=8)
+    # The last price: price_cents for price_amount of the stock unit
+    price_cents: int | None = Field(default=None, ge=0, le=100_000_00)
+    price_amount: Amount | None = None
     aisle_id: int | None = None
     tracked: bool | None = None
     presence_only: bool = False
@@ -179,6 +184,7 @@ class JournalFile(_Row):
     opened_on: date | None = None
     frozen_on: date | None = None
     bought_amount: Amount | None = None
+    price_cents: int | None = Field(default=None, ge=0, le=100_000_00)
     recipe_id: int | None = None
     created_at: datetime | None = None
     undone_at: datetime | None = None

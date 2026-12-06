@@ -98,6 +98,10 @@ class Product(Base):
     # otherwise the food comes from the product's name, each time anew.
     nutrition_code: Mapped[str | None] = mapped_column(String(8), nullable=True)
     nutrition_set: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
+    # The last price: ``price_cents`` was paid for ``price_amount`` of the stock unit (a purchase put
+    # away with its price, or what the household said). NULL: no price known
+    price_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    price_amount: Mapped[Fraction | None] = mapped_column(Quantity, nullable=True)
     # Leftovers of this recipe, counted in portions; never offered for lines or the shopping list
     leftover_recipe_id: Mapped[int | None] = mapped_column(
         ForeignKey("recipes.id", ondelete="SET NULL", name="fk_products_leftover_recipe_id"), nullable=True

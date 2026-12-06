@@ -27,7 +27,7 @@ from app.models.recipe import Recipe
 from app.models.shopping import ShoppingItem
 from app.models.stock import CONSUME, CORRECT, MOVE, OPEN, PURCHASE, SPOILED, StockEntry, StockLog
 from app.models.user import User
-from app.services import idempotency, shopping_service, unit_catalog, units
+from app.services import cost_service, idempotency, shopping_service, unit_catalog, units
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
 from app.services.catalog_service import Kitchen, get_product, unit_read
@@ -133,6 +133,8 @@ def product_stock_read(holding: Holding) -> dict:
         "units": [{"unit": unit_read(own.unit), "amount": own.amount} for own in product.units],
         "version": product.stock_version,
         "entries": [_entry_read(entry) for entry in entries],
+        # The last price: ``cents`` for ``amount`` of the stock unit
+        "price": cost_service.price_read(product),
     }
 
 
@@ -288,6 +290,7 @@ class Booking:
         change: Fraction | None = None,
         presence: int | None = None,
         shopping_item: ShoppingItem | None = None,
+        price_cents: int | None = None,
     ) -> StockLog:
         """A journal line; it keeps the entry as it is now, so call it before changing the entry."""
         line = StockLog(
@@ -303,6 +306,7 @@ class Booking:
             opened_on=entry.opened_on,
             frozen_on=entry.frozen_on,
             bought_amount=entry.bought_amount,
+            price_cents=price_cents,
             recipe_id=self.recipe.id if self.recipe else None,
             shopping_item_id=shopping_item.id if shopping_item else None,
             user_id=self.ctx.user.id,
@@ -353,7 +357,7 @@ def _base_unit(ctx: GroupContext, unit: Unit | None) -> Unit | None:
 
 def _has_stock_setup(ctx: GroupContext, product: Product) -> bool:
     """Whether the product's stock unit has been settled (by stock, a minimum or own units)."""
-    if product.min_amount is not None or product.units:
+    if product.min_amount is not None or product.units or product.price_cents is not None:
         return True
     return bool(_entries(ctx, [product.id])) or bool(
         ctx.db.scalar(select(func.count()).select_from(StockLog).where(StockLog.product_id == product.id))
@@ -386,8 +390,10 @@ def _stock(
     best_before: date | None,
     per_unit: Fraction | None = None,
     shopping_item: ShoppingItem | None = None,
+    price_cents: int | None = None,
 ) -> None:
-    """Put something bought into the pantry."""
+    """Put something bought into the pantry. ``price_cents`` is what was paid for it: it stays with
+    the booking and becomes the product's price."""
     product.tracked = True
     location = get_location(ctx, location_id) if location_id is not None else product.location
     if product.presence_only:
@@ -396,7 +402,7 @@ def _stock(
         entry = StockEntry(group_id=ctx.group.id, product=product, location=location)
         ctx.db.add(entry)
         ctx.db.flush()
-        booking.log(PURCHASE, product, entry, presence=1, shopping_item=shopping_item)
+        booking.log(PURCHASE, product, entry, presence=1, shopping_item=shopping_item, price_cents=price_cents)
         return
     if amount is None:
         raise AppError(
@@ -423,7 +429,9 @@ def _stock(
     )
     ctx.db.add(entry)
     ctx.db.flush()
-    booking.log(PURCHASE, product, entry, change=counted, shopping_item=shopping_item)
+    booking.log(PURCHASE, product, entry, change=counted, shopping_item=shopping_item, price_cents=price_cents)
+    if price_cents is not None and counted > 0:
+        product.price_cents, product.price_amount = price_cents, counted
     # What the household does once becomes the suggestion next time
     if product.location_id is None and location is not None:
         product.location = location
@@ -458,6 +466,7 @@ def purchase(
     location_id: int | None = None,
     best_before: date | None = None,
     per_unit: Fraction | None = None,
+    price_cents: int | None = None,
     key: str | None = None,
 ) -> dict:
     """Book something in: a typed line ("500 g Mehl") or a product with an amount."""
@@ -472,7 +481,7 @@ def purchase(
         product = get_product(ctx, product_id)
         unit = _unit_for(ctx, product, unit_id)
     booking = Booking(ctx)
-    _stock(ctx, booking, product, amount, unit, today, location_id, best_before, per_unit)
+    _stock(ctx, booking, product, amount, unit, today, location_id, best_before, per_unit, price_cents=price_cents)
     result = _done(ctx, booking, key)
     return {**result, "product_id": product.id}
 
@@ -685,6 +694,8 @@ class Stocked:
     location_id: int | None = None
     best_before: date | None = None
     per_unit: Fraction | None = None
+    # What was paid for the line
+    price_cents: int | None = None
     # Not now, and: never ask again for this product
     skip: bool = False
     never: bool = False
@@ -720,6 +731,7 @@ def from_shopping(ctx: GroupContext, today: date, lines: list[Stocked], key: str
                 line.best_before,
                 line.per_unit,
                 shopping_item=item,
+                price_cents=line.price_cents,
             )
         except AppError as error:
             error.detail["params"]["item_id"] = item.id
@@ -958,6 +970,7 @@ def _line_read(line: StockLog, names: dict[int, str]) -> dict:
         "product": {"id": line.product_id, "name": line.product.name},
         "change": line.change,
         "presence": line.presence,
+        "price_cents": line.price_cents,
         "recipe_id": line.recipe_id,
         "user": names.get(line.user_id),
         "created_at": line.created_at,
@@ -1023,8 +1036,60 @@ def undo(ctx: GroupContext, batch: int) -> dict:
     ctx.db.flush()
     for product in touched.values():
         product.stock_version += 1
+    for line in lines:
+        if line.price_cents is not None:
+            _price_undone(ctx, line)
     ctx.db.commit()
     return {"batch": batch, "short": [], "replayed": False}
+
+
+def _price_undone(ctx: GroupContext, line: StockLog) -> None:
+    """A purchase that is undone takes its price along: the product goes back to the price of the
+    purchase before it. A price that came later (another purchase, the household's word) stays."""
+    product = line.product
+    if (product.price_cents, product.price_amount) != (line.price_cents, line.change):
+        return
+    earlier = ctx.db.scalar(
+        select(StockLog)
+        .where(
+            StockLog.product_id == product.id,
+            StockLog.kind == PURCHASE,
+            StockLog.undone_at.is_(None),
+            StockLog.price_cents.is_not(None),
+            StockLog.change.is_not(None),
+        )
+        .order_by(StockLog.id.desc())
+        .limit(1)
+    )
+    if earlier is None:
+        product.price_cents = product.price_amount = None
+    else:
+        product.price_cents, product.price_amount = earlier.price_cents, earlier.change
+
+
+def set_price(
+    ctx: GroupContext,
+    product_id: int,
+    price_cents: int | None,
+    amount: Fraction | None,
+    unit_id: int | None,
+    per_unit: Fraction | None = None,
+) -> dict:
+    """What the household says the product costs: ``price_cents`` for ``amount`` of a unit. None
+    forgets the price. Purchases put away with a price replace it again."""
+    product = get_product(ctx, product_id)
+    if price_cents is None:
+        product.price_cents = product.price_amount = None
+    else:
+        unit = _unit_for(ctx, product, unit_id)
+        if not _has_stock_setup(ctx, product):
+            product.stock_unit = _base_unit(ctx, unit)
+            ctx.db.flush()
+        counted = _in_stock_unit(ctx, product, amount or Fraction(1), unit, per_unit)
+        product.price_cents, product.price_amount = price_cents, counted
+    # The stock version stays: a price is no booking, and a count under way is still good
+    ctx.db.commit()
+    return product_stock(ctx, product.id)
 
 
 def _restored(ctx: GroupContext, line: StockLog, amount: Fraction | None) -> StockEntry:
@@ -1068,7 +1133,8 @@ def change_stock_unit(ctx: GroupContext, product: Product, unit_id: int | None) 
     one = units.in_stock_unit(product, Fraction(1), unit)
     if one is None:
         # The product has no stock that would need converting yet
-        if not _entries(ctx, [product.id]) and product.min_amount is None and not product.units:
+        nothing_kept = product.min_amount is None and not product.units and product.price_amount is None
+        if not _entries(ctx, [product.id]) and nothing_kept:
             product.stock_unit = unit
             return
         raise _unit_unknown(product, unit)
@@ -1083,6 +1149,8 @@ def change_stock_unit(ctx: GroupContext, product: Product, unit_id: int | None) 
             line.bought_amount = limited(line.bought_amount / one)
     if product.min_amount is not None:
         product.min_amount = limited(product.min_amount / one)
+    if product.price_amount is not None:
+        product.price_amount = limited(product.price_amount / one)
     old = product.stock_unit
     for own in list(product.units):
         if units.same(own.unit, unit):
@@ -1152,4 +1220,6 @@ def merge_into(ctx: GroupContext, product: Product, into: Product) -> None:
         into.location_id = product.location_id
     if into.shelf_days is None:
         into.shelf_days = product.shelf_days
+    if into.price_cents is None and product.price_amount is not None:
+        into.price_cents, into.price_amount = product.price_cents, limited(product.price_amount * factor)
     into.stock_version += 1

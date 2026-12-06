@@ -14,6 +14,7 @@ import { useOnline } from '../hooks/useOnline';
 import { usePrinting } from '../hooks/usePrinting';
 import { useProducts, useUnits } from '../hooks/useKitchen';
 import { useGroupQuery } from '../hooks/useGroupData';
+import { useMoney } from '../hooks/useMoney';
 import { useLocations } from '../hooks/usePantry';
 import { useCookSuggestions, usePlanWeek } from '../hooks/usePlan';
 import { useT } from '../i18n';
@@ -26,7 +27,7 @@ import {
   weekRange,
 } from '../lib/plan';
 import { newKey, totalMinutes } from '../lib/recipes';
-import type { Expiring, LeftoversInPantry, MealSlot, Pantry, PlanEntry, PlanKind, PlanWeek, TomorrowNote } from '../lib/types';
+import type { Expiring, LeftoversInPantry, MealSlot, Pantry, PlanEntry, PlanKind, PlanWeek, TomorrowNote, WeekCost } from '../lib/types';
 
 // Loaded when a week is to be suggested: it needs a connection anyway
 const ProposeSheet = lazy(() => import('../components/ProposeSheet').then((module) => ({ default: module.ProposeSheet })));
@@ -218,6 +219,7 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }:
         {proposalStart(data) && <button type="button" className="button small" disabled={!online} onClick={onPropose}><WeekIcon />{p.propose}</button>}
         <Link className="button small" to={`shopping?start=${shopFrom}&end=${addDays(data.start, 6)}`}><BasketIcon />{p.shop}</Link>
       </div>
+      {data.cost?.cents != null && <WeekCostLine cost={data.cost} />}
       {!online && <p className="notice info" role="status">{p.offline}</p>}
       <div className="cols">
         <div>
@@ -972,5 +974,20 @@ function PrepSheet({ week, entry, onClose }: { week: PlanWeek; entry: PlanEntry;
         </div>
       </form>
     </Sheet>
+  );
+}
+
+/** What the week costs by the last prices, against the budget when the household has one. */
+function WeekCostLine({ cost }: { cost: WeekCost }) {
+  const c = useT().cost;
+  const money = useMoney();
+  const sum = money.format(cost.cents ?? 0);
+  const over = cost.budget_cents !== null && (cost.cents ?? 0) > cost.budget_cents;
+  return (
+    <p className="week-cost subtle small no-print">
+      {cost.budget_cents === null ? c.week(sum) : c.weekOf(sum, money.format(cost.budget_cents))}
+      {over && <> · <span className="badge warn">{c.over}</span></>}
+      {cost.counted < cost.of && ` · ${c.partly(cost.counted, cost.of)}`}
+    </p>
   );
 }

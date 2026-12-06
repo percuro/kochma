@@ -139,6 +139,7 @@ def propose(data: ProposalWrite, ctx: GroupContext = Depends(require_member), to
         skip=data.skip,
         prefer=data.prefer,
         avoid=data.avoid,
+        cheap=data.cheap,
     )
 
 

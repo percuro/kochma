@@ -2,6 +2,23 @@
 
 From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.1.0-rc.5 (2026-12-06)
+
+Prices and a budget. The last of five steps towards 1.1.
+
+- **Prices come from putting the shopping away:** each line has a field for what was paid, to fill or to leave. The price stays with the booking and becomes the product's price, "€ 1.29 for 1 kg". It also works without a connection, like the rest of putting away. On a product's page in the pantry the price can be said by hand, for an amount in any unit that converts, and the journal shows what was paid when.
+- **What a portion costs:** the line under a recipe's ingredients now starts with the cost of a portion, as soon as one of its products has a price. Behind it: the cost of the whole recipe, "5 of 6 ingredients with a price", and each ingredient without a price by name with a link to where to give one. Onions bought by the kilo and used by the piece are converted with what an onion typically weighs, as for the nutrition values. Salt to taste, spices and teaspoons of anything are not missed.
+- **What the week costs:** the plan says what the recipes of the week cost for the portions planned, against a weekly budget if the household has one, and says when the week is over it.
+- **What is still to buy:** under the open lines of the shopping list, what they will cost by the last prices; a line without an amount counts as what was bought last time.
+- **A cheap week:** "Suggest" has a switch that puts forward what costs less per portion than the household's recipes usually do; such a recipe says so.
+- **Currency and budget** are set with the household (twelve currencies, the euro to start with).
+- Costs are only mentioned once a household has said what anything costs. Nothing is looked up anywhere: no offers, no shops' prices.
+- The demo households have prices and a budget from the start.
+- Fixed: "peppers" in an English recipe counted as the spice for the nutrition values; it is the vegetable now.
+- For other apps: the household export carries prices (`household-export/1`, new optional fields `price_cents` and `price_amount` of a product, `price_cents` of a booking, `currency` and `weekly_budget_cents` of the household). New routes (`…/recipes/{id}/cost`, `…/shopping/cost`, `…/products/{id}/price`) and the new fields of the plan are internal.
+- For operators: no new setting.
+- Database migration `0017`.
+
 ## 1.1.0-rc.4 (2026-12-06)
 
 Nutrition values. The fourth of five steps towards 1.1.

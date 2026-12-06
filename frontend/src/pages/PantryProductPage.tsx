@@ -7,11 +7,13 @@ import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { useGroupMutation, useGroupQuery } from '../hooks/useGroupData';
 import { useUnits } from '../hooks/useKitchen';
+import { useMoney } from '../hooks/useMoney';
 import { useBook, useJournal, useLocations, useProductStock } from '../hooks/usePantry';
 import { useT } from '../i18n';
 import { errorText } from '../lib/api';
 import { parseFraction, parseSigned, writeAmount } from '../lib/fraction';
 import { intlLocale } from '../lib/format';
+import { parseMoney } from '../lib/money';
 import { isAmount, stockText } from '../lib/pantry';
 import type { BarcodeCode, JournalLine, PantryProduct, StockEntry, StorageLocation, Unit } from '../lib/types';
 import { TakeForm } from './PantryPage';
@@ -63,6 +65,7 @@ function Product({ product, places, units }: { product: PantryProduct; places: S
         )}
       </section>
       <Settings product={product} places={places} units={units} />
+      {!product.leftovers && <Price product={product} units={units} />}
       {!product.presence_only && <OwnUnits product={product} units={units} />}
       <Codes productId={product.product.id} />
       <History productId={product.product.id} unit={product.unit} />
@@ -182,6 +185,63 @@ function Settings({ product, places, units }: { product: PantryProduct; places: 
   );
 }
 
+/** What the product costs: the last price, for an amount in any unit that converts. Saved right away, like the settings. */
+function Price({ product, units }: { product: PantryProduct; units: Unit[] }) {
+  const t = useT();
+  const c = t.cost;
+  const p = t.pantry;
+  const format = useFormat();
+  const money = useMoney();
+  const { toast } = useFeedback();
+  const locale = intlLocale(format.lang);
+  const known = product.price ?? null;
+  const knownAmount = known ? parseFraction(known.amount) : null;
+  const [price, setPrice] = useState(known ? money.write(known.cents) : '');
+  const [amount, setAmount] = useState(knownAmount ? writeAmount(knownAmount, locale) : '1');
+  const [unit, setUnit] = useState(String(product.unit?.id ?? ''));
+  const save = useGroupMutation<Record<string, unknown>>('PUT', () => `/products/${product.product.id}/price`, (fields) => fields);
+  const cents = parseMoney(price);
+  const valid = cents !== null && isAmount(amount);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!valid) return;
+    save.mutate({ price_cents: cents, amount: amount.trim(), unit_id: unit ? Number(unit) : null }, { onSuccess: () => toast(p.saved) });
+  };
+  const forget = () =>
+    save.mutate({ price_cents: null }, {
+      onSuccess: () => {
+        setPrice('');
+        toast(p.saved);
+      },
+    });
+  return (
+    <section className="card" aria-labelledby="price-heading">
+      <h2 id="price-heading" className="mt-0">{c.price}</h2>
+      <p className="subtle small">{c.hint}</p>
+      <p className="m-0">{known && knownAmount ? c.current(money.format(known.cents), stockText(knownAmount, product.unit, locale, p.pieces)) : c.none}</p>
+      <form className="form" onSubmit={submit}>
+        <div className="add-row price-row">
+          <input className="money-input" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal"
+            aria-label={c.priceOf(product.product.name)} placeholder={c.pricePlaceholder(money.symbol)} aria-invalid={price !== '' && cents === null} />
+          <span>{c.for}</span>
+          <input className="count-input" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" aria-label={c.amountLabel}
+            aria-invalid={!isAmount(amount)} />
+          <select value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={p.unit}>
+            <option value="">{p.pieces}</option>
+            {units.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </div>
+        <div className="button-row mt-0">
+          {known && <button type="button" className="button small" disabled={save.isPending} onClick={forget}>{c.forget}</button>}
+          <span className="spacer" />
+          <button type="submit" className="button primary" disabled={!valid || save.isPending}>{t.common.save}</button>
+        </div>
+        {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
+      </form>
+    </section>
+  );
+}
+
 /** "1 Packung = 250 g": what one of another unit is in the stock unit. */
 /** The barcodes a scan books in as this product. */
 function Codes({ productId }: { productId: number }) {
@@ -286,9 +346,11 @@ function History({ productId, unit }: { productId: number; unit: Unit | null }) 
 }
 
 function Line({ line, unit, first }: { line: JournalLine; unit: Unit | null; first: boolean }) {
-  const p = useT().pantry;
+  const t = useT();
+  const p = t.pantry;
   const format = useFormat();
   const book = useBook();
+  const money = useMoney();
   const locale = intlLocale(format.lang);
   const change = parseSigned(line.change);
   const amount = change ? `${change.n < 0 ? '−' : '+'}${stockText({ n: Math.abs(change.n), d: change.d }, unit, locale, p.pieces)}` : '';
@@ -297,7 +359,12 @@ function Line({ line, unit, first }: { line: JournalLine; unit: Unit | null; fir
       <span className="main">
         <span className="title">{p.kinds[line.kind] ?? line.kind} {amount}</span>
         <span className="meta">
-          {[format.moment(line.created_at), line.user ? p.by(line.user) : null, line.undone ? p.undoneMark : null].filter(Boolean).join(' · ')}
+          {[
+            line.price_cents != null ? t.cost.paid(money.format(line.price_cents)) : null,
+            format.moment(line.created_at),
+            line.user ? p.by(line.user) : null,
+            line.undone ? p.undoneMark : null,
+          ].filter(Boolean).join(' · ')}
         </span>
       </span>
       {first && !line.undone && (

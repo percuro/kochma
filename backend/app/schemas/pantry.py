@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.schemas.cost import Cents, Price
 from app.schemas.kitchen import ProductRef, Short, UnitRead
 from app.services.ingredient_parser import clean
 from app.services.quantity import Amount
@@ -85,6 +86,8 @@ class PantryProduct(BaseModel):
     version: int
     # In the order they are used: opened first, then the earliest date
     entries: list[StockEntryRead]
+    # The last price, for an amount of the stock unit
+    price: Price | None = None
 
 
 class SoonRead(BaseModel):
@@ -127,6 +130,8 @@ class Purchase(BaseModel):
     best_before: date | None = None
     # Answer to "how much of the stock unit is one of this unit?", kept for the product
     per_unit: Amount | None = None
+    # What was paid for it; becomes the product's price
+    price_cents: Cents | None = None
 
     @model_validator(mode="after")
     def _what(self):
@@ -183,6 +188,8 @@ class PutAway(BaseModel):
     location_id: int | None = None
     best_before: date | None = None
     per_unit: Amount | None = None
+    # What was paid for the line; becomes the product's price
+    price_cents: Cents | None = None
     # Not now
     skip: bool = False
     # Never keep count of this product
@@ -222,6 +229,8 @@ class JournalLine(BaseModel):
     product: ProductRef
     change: Amount | None = None
     presence: int | None
+    # A purchase put away with what was paid
+    price_cents: int | None = None
     recipe_id: int | None
     user: str | None
     created_at: datetime

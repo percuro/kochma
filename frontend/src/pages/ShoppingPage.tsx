@@ -5,7 +5,8 @@ import { BasketIcon, ChevronRightIcon, PencilIcon, PlusIcon } from '../component
 import { PrintButton } from '../components/PrintButton';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
-import { groupKey, useGroupId } from '../hooks/useGroupData';
+import { groupKey, useGroupId, useGroupQuery } from '../hooks/useGroupData';
+import { useMoney } from '../hooks/useMoney';
 import { useAisles, useShopping, useStaples, useStores } from '../hooks/useKitchen';
 import { ScanButton } from '../components/ScanButton';
 import { useT } from '../i18n';
@@ -16,7 +17,7 @@ import { parseFraction } from '../lib/fraction';
 import { amountText, ingredientLine, productName } from '../lib/recipes';
 import { actionError, isLocal, removeAction, retryAction, type QueuedAction, type ShoppingAction } from '../lib/shopping-outbox';
 import { byAisle, intervalsWith, readStore, writeStore } from '../lib/stores';
-import type { Aisle, ShoppingItem } from '../lib/types';
+import type { Aisle, ListCost, ShoppingItem } from '../lib/types';
 
 /** While the list is open, it follows what the other person ticks in the next aisle. */
 const REFRESH_MS = 5_000;
@@ -130,6 +131,7 @@ export function ShoppingPage() {
               </section>
             ))}
           </div>
+          <OpenCost open={open} listedAt={query.dataUpdatedAt} />
           {cart > 0 && (
             <div className="cart-bar" role="status">
               <BasketIcon />
@@ -288,5 +290,33 @@ function Refused({ queued, items }: { queued: QueuedAction; items: ShoppingItem[
       )}
       <button type="button" className="button small" onClick={() => removeAction(queued.id)}>{s.discard}</button>
     </div>
+  );
+}
+
+/**
+ * What is still to buy will cost about this much, by the last price of each product. Said only
+ * where a line has a price; lines added on the device since are counted once the server has them.
+ */
+function OpenCost({ open, listedAt }: { open: ShoppingItem[]; listedAt: number }) {
+  const c = useT().cost;
+  const money = useMoney();
+  const cost = useGroupQuery<ListCost>('/shopping/cost');
+  const { refetch } = cost;
+  // The list was read anew (someone added or ticked something): its prices are asked for again
+  const seen = useRef(listedAt);
+  useEffect(() => {
+    if (seen.current === listedAt) return;
+    seen.current = listedAt;
+    void refetch();
+  }, [listedAt, refetch]);
+  const prices = useMemo(() => new Map((cost.data?.items ?? []).map((item) => [item.item_id, item.cents])), [cost.data]);
+  const priced = open.filter((item) => prices.has(item.id));
+  if (priced.length === 0) return null;
+  const sum = priced.reduce((total, item) => total + prices.get(item.id)!, 0);
+  return (
+    <p className="list-cost subtle small no-print">
+      {c.listOpen(money.format(sum))}
+      {priced.length < open.length && ` · ${c.listPartly(priced.length, open.length)}`}
+    </p>
   );
 }

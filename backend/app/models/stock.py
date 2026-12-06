@@ -70,6 +70,8 @@ class StockLog(Base):
     opened_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     frozen_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     bought_amount: Mapped[Fraction | None] = mapped_column(Quantity, nullable=True)
+    # A purchase: what was paid for it, when the person said so
+    price_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
     recipe_id: Mapped[int | None] = mapped_column(ForeignKey("recipes.id", ondelete="SET NULL"), nullable=True)
     shopping_item_id: Mapped[int | None] = mapped_column(
         ForeignKey("shopping_items.id", ondelete="SET NULL"), nullable=True
