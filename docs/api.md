@@ -123,17 +123,18 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 
 ## Stability
 
-From 1.0 on, the parts other apps rely on are stable until 2.0:
+From 1.1.0, the first release, the parts other apps rely on are stable until 2.0:
 
 - `GET /api/v1/groups/{id}/today`
 - the shopping list with a key: `GET`, `POST /api/v1/groups/{id}/shopping`, `PATCH /api/v1/groups/{id}/shopping/{item}`
+- the meal plan as a calendar: `GET /api/v1/groups/{id}/plan.ics` (an all-day event per planned meal, as described [above](#the-plan-in-a-calendar))
 - `GET /api/health`
-- keys (`Authorization: Bearer ak_…`) and their scopes `read` and `shopping`
+- keys (`Authorization: Bearer ak_…`, for the calendar `?key=`) and their scopes `read`, `shopping` and `calendar`
 - the form of errors and the codes in the table above
 
 Within 1.x their addresses, methods, status codes and fields of answers are not removed or renamed, a field that has a value does not become `null`, and a request needs nothing it did not need before. New optional fields of a request, new fields of an answer, new values of `kind` and new addresses and error codes can come in any release; a client should ignore what it does not know.
 
-The calendar feed (`GET …/plan.ics`, scope `calendar`) is new in 1.1 and joins the stable parts with the release of 1.1.0; until then its events may still change. `GET …/plan` and `GET …/pantry` can be read with a key too, but they answer with what the app's own pages show, and that changes with the app: use them for a look, and `…/today` for what has to keep working. Everything else under `/api/v1` is the app's own and may change in any release. With `API_DOCS=true` the OpenAPI description at `/api/openapi.json` marks every operation with `x-stability: stable` or `internal`.
+`GET …/plan` and `GET …/pantry` can be read with a key too, but they answer with what the app's own pages show, and that changes with the app: use them for a look, and `…/today` for what has to keep working. Everything else under `/api/v1` is the app's own and may change in any release. With `API_DOCS=true` the OpenAPI description at `/api/openapi.json` marks every operation with `x-stability: stable` or `internal`.
 
 Something that is to go away is first marked as deprecated, in the OpenAPI description and in the changelog, and goes no earlier than 2.0.
 

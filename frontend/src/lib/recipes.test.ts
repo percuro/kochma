@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { linesFromText, minutesFromText, stepsFromText, tagsFromText, textFromIngredients, textFromLines } from './recipe-form';
-import { amountText, clock, findDurations, fitWithin, ingredientLine, ingredientName, productName, totalMinutes } from './recipes';
+import { amountText, clock, findDurations, fitWithin, ingredientLine, ingredientName, productName, stepIngredients, totalMinutes } from './recipes';
 import type { Ingredient, Unit } from './types';
 
 const unit = (name: string, plural: string | null = null): Unit => ({ id: 1, name, plural, kind: 'count', factor: null });
@@ -105,5 +105,24 @@ describe('one apple, three apples', () => {
     expect(ingredientName(line, 4, 4)).toBe('Äpfel');
     expect(ingredientName(line, 2, 4)).toBe('Apfel');
     expect(ingredientLine({ ...line, amount: '1', note: 'geschält' }, 'de-AT')).toBe('1 Apfel, geschält');
+  });
+});
+
+describe('the ingredients of a step', () => {
+  const line = (name: string, singular: string | null = null, plural: string | null = null) => ({ product: { id: name.length, name, singular, plural } });
+  const onion = line('Zwiebel', 'Zwiebel', 'Zwiebeln');
+  const oil = line('Öl');
+  const olive = line('Olivenöl');
+  const redOnion = line('rote Zwiebel');
+  const flour = line('Mehl');
+
+  it('finds products by name, by their forms and by the last word of a longer name', () => {
+    expect(stepIngredients('Die Zwiebeln würfeln und in Öl anbraten.', [onion, oil, olive, flour])).toEqual([onion, oil]);
+    expect(stepIngredients('Zwiebel fein hacken.', [redOnion])).toEqual([redOnion]);
+  });
+
+  it('does not count parts of words', () => {
+    expect(stepIngredients('Olivenöl erhitzen, Mehlschwitze machen.', [oil, flour])).toEqual([]);
+    expect(stepIngredients('Mit Olivenöl beträufeln.', [olive])).toEqual([olive]);
   });
 });

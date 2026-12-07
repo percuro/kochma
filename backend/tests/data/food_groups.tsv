@@ -148,8 +148,13 @@ bacon	meat,pork
 ham	meat,pork
 lard	meat,pork
 pork chops	meat,pork
-Peperoni	
-grüne Pepperoni	
+Peperoni	chili
+grüne Pepperoni	chili
+Pfefferoni	chili
+eingelegte Pfefferoni	chili
+grüne Chili oder Pepperoni	chili
+Chili/Pepperoni	chili
+Pepperonischoten	chili
 pepperoni	meat,pork
 Wurst	meat
 Bratwurst	meat,pork
@@ -304,7 +309,10 @@ Butter	milk
 Milch	milk
 Sahne	milk
 Schlagobers	milk
-Oberschale	
+Oberschale	meat,beef
+Unterschale vom Rind	meat,beef
+Schulterscherzel	meat,beef
+Beinscheibe	meat,beef
 Topfen	milk
 Tropfen Zitronensaft	
 Käse	milk

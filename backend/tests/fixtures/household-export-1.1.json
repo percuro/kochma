@@ -1,0 +1,1194 @@
+{
+  "aisles": [
+    {
+      "id": 1,
+      "name": "Obst und Gemüse",
+      "position": 0
+    },
+    {
+      "id": 2,
+      "name": "Brot und Gebäck",
+      "position": 1
+    },
+    {
+      "id": 3,
+      "name": "Kühlregal",
+      "position": 2
+    },
+    {
+      "id": 4,
+      "name": "Fleisch und Fisch",
+      "position": 3
+    },
+    {
+      "id": 5,
+      "name": "Tiefkühl",
+      "position": 4
+    },
+    {
+      "id": 6,
+      "name": "Nudeln, Reis, Konserven",
+      "position": 5
+    },
+    {
+      "id": 7,
+      "name": "Backen und Gewürze",
+      "position": 6
+    },
+    {
+      "id": 8,
+      "name": "Frühstück und Süßes",
+      "position": 7
+    },
+    {
+      "id": 9,
+      "name": "Getränke",
+      "position": 8
+    },
+    {
+      "id": 10,
+      "name": "Haushalt",
+      "position": 9
+    }
+  ],
+  "app_version": "1.1.0-rc.8",
+  "cook_log": [
+    {
+      "cooked_on": "2026-11-24",
+      "note": null,
+      "recipe_id": 1,
+      "servings": 4
+    },
+    {
+      "cooked_on": "2026-11-24",
+      "note": "Mehr Kreuzkümmel",
+      "recipe_id": 1,
+      "servings": 2
+    }
+  ],
+  "eaters": [
+    {
+      "dislikes": [
+        {
+          "food_group": null,
+          "level": "dislike",
+          "product_id": 9
+        }
+      ],
+      "id": 1,
+      "member": true,
+      "name": "Alex"
+    },
+    {
+      "dislikes": [],
+      "id": 2,
+      "member": true,
+      "name": "Sam"
+    },
+    {
+      "dislikes": [
+        {
+          "food_group": "eggs",
+          "level": "allergy",
+          "product_id": null
+        }
+      ],
+      "id": 3,
+      "member": false,
+      "name": "Emma"
+    }
+  ],
+  "exported_at": "2026-12-07T06:31:46.369402",
+  "format": "household-export/1",
+  "household": {
+    "currency": "CHF",
+    "language": "de",
+    "name": "Test household",
+    "timezone": null,
+    "weekly_budget_cents": 15000
+  },
+  "locations": [
+    {
+      "frozen": false,
+      "id": 1,
+      "name": "Kühlschrank",
+      "position": 0
+    },
+    {
+      "frozen": true,
+      "id": 2,
+      "name": "Tiefkühler",
+      "position": 1
+    },
+    {
+      "frozen": false,
+      "id": 3,
+      "name": "Speis",
+      "position": 2
+    }
+  ],
+  "meal_plan": [
+    {
+      "amount": null,
+      "day": "2026-11-24",
+      "done_at": null,
+      "freeze": null,
+      "id": 1,
+      "kind": "recipe",
+      "note": null,
+      "position": 0,
+      "prep_entry_id": null,
+      "product_id": null,
+      "recipe_id": 1,
+      "servings": 4,
+      "shopped_at": null,
+      "slot_id": 2,
+      "title": "Shakshuka",
+      "unit_id": null
+    },
+    {
+      "amount": "100",
+      "day": "2026-11-25",
+      "done_at": null,
+      "freeze": null,
+      "id": 5,
+      "kind": "product",
+      "note": null,
+      "position": 0,
+      "prep_entry_id": null,
+      "product_id": 9,
+      "recipe_id": null,
+      "servings": null,
+      "shopped_at": null,
+      "slot_id": 2,
+      "title": "Mehl",
+      "unit_id": 1
+    },
+    {
+      "amount": null,
+      "day": "2026-11-27",
+      "done_at": null,
+      "freeze": 2,
+      "id": 2,
+      "kind": "recipe",
+      "note": null,
+      "position": 0,
+      "prep_entry_id": null,
+      "product_id": null,
+      "recipe_id": 1,
+      "servings": 10,
+      "shopped_at": null,
+      "slot_id": 2,
+      "title": "Shakshuka",
+      "unit_id": null
+    },
+    {
+      "amount": null,
+      "day": "2026-11-28",
+      "done_at": null,
+      "freeze": null,
+      "id": 3,
+      "kind": "leftovers",
+      "note": null,
+      "position": 0,
+      "prep_entry_id": 2,
+      "product_id": 10,
+      "recipe_id": null,
+      "servings": 2,
+      "shopped_at": null,
+      "slot_id": 2,
+      "title": "Reste: Shakshuka",
+      "unit_id": null
+    },
+    {
+      "amount": null,
+      "day": "2026-11-29",
+      "done_at": null,
+      "freeze": null,
+      "id": 4,
+      "kind": "leftovers",
+      "note": null,
+      "position": 0,
+      "prep_entry_id": 2,
+      "product_id": 10,
+      "recipe_id": null,
+      "servings": 2,
+      "shopped_at": null,
+      "slot_id": null,
+      "title": "Reste: Shakshuka",
+      "unit_id": null
+    }
+  ],
+  "meal_slots": [
+    {
+      "id": 1,
+      "kind": "breakfast",
+      "name": "Frühstück",
+      "position": 0
+    },
+    {
+      "id": 2,
+      "kind": "snack",
+      "name": "Vormittagssnack",
+      "position": 1
+    },
+    {
+      "id": 3,
+      "kind": "main",
+      "name": "Mittagessen",
+      "position": 2
+    },
+    {
+      "id": 4,
+      "kind": "snack",
+      "name": "Nachmittagssnack",
+      "position": 3
+    },
+    {
+      "id": 5,
+      "kind": "main",
+      "name": "Abendessen",
+      "position": 4
+    }
+  ],
+  "product_codes": [
+    {
+      "amount": "250",
+      "code": "4000000000105",
+      "product_id": 8,
+      "unit": {
+        "factor": "1",
+        "id": 1,
+        "kind": "mass",
+        "name": "g",
+        "plural": null
+      }
+    }
+  ],
+  "products": [
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [],
+      "food_groups_set": false,
+      "id": 1,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Olivenöl",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": null,
+      "singular": null,
+      "stock_unit": null,
+      "tracked": null,
+      "units": []
+    },
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [
+        "onions"
+      ],
+      "food_groups_set": false,
+      "id": 2,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Zwiebel",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": null,
+      "singular": null,
+      "stock_unit": null,
+      "tracked": null,
+      "units": []
+    },
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [],
+      "food_groups_set": false,
+      "id": 3,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Tomaten",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": null,
+      "singular": null,
+      "stock_unit": null,
+      "tracked": null,
+      "units": []
+    },
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [],
+      "food_groups_set": false,
+      "id": 4,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Kreuzkümmel",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": null,
+      "singular": null,
+      "stock_unit": null,
+      "tracked": null,
+      "units": []
+    },
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [
+        "eggs"
+      ],
+      "food_groups_set": false,
+      "id": 5,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Eier",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": null,
+      "singular": null,
+      "stock_unit": null,
+      "tracked": null,
+      "units": []
+    },
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [],
+      "food_groups_set": false,
+      "id": 6,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Salz",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": null,
+      "singular": null,
+      "stock_unit": null,
+      "tracked": null,
+      "units": []
+    },
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [
+        "milk"
+      ],
+      "food_groups_set": false,
+      "id": 7,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Milch",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": null,
+      "singular": null,
+      "stock_unit": null,
+      "tracked": null,
+      "units": []
+    },
+    {
+      "aisle_id": null,
+      "emoji": "🧊",
+      "food_groups": [
+        "milk"
+      ],
+      "food_groups_set": false,
+      "id": 8,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Butter",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": true,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": "250",
+      "price_cents": 329,
+      "recipes": 0,
+      "shelf_days": null,
+      "singular": null,
+      "stock_unit": {
+        "factor": "1",
+        "id": 1,
+        "kind": "mass",
+        "name": "g",
+        "plural": null
+      },
+      "tracked": true,
+      "units": []
+    },
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [
+        "gluten"
+      ],
+      "food_groups_set": true,
+      "id": 9,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Mehl",
+      "nutrition_code": "C213200",
+      "nutrition_set": true,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": 26,
+      "singular": null,
+      "stock_unit": {
+        "factor": "1",
+        "id": 1,
+        "kind": "mass",
+        "name": "g",
+        "plural": null
+      },
+      "tracked": true,
+      "units": [
+        {
+          "amount": "1000",
+          "unit_id": 10
+        }
+      ]
+    },
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [],
+      "food_groups_set": false,
+      "id": 10,
+      "leftover_recipe_id": 1,
+      "location_id": 1,
+      "min_amount": null,
+      "name": "Reste: Shakshuka",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": 3,
+      "singular": null,
+      "stock_unit": null,
+      "tracked": true,
+      "units": []
+    },
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [
+        "milk"
+      ],
+      "food_groups_set": false,
+      "id": 11,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Joghurt",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": null,
+      "singular": null,
+      "stock_unit": null,
+      "tracked": null,
+      "units": []
+    },
+    {
+      "aisle_id": null,
+      "emoji": null,
+      "food_groups": [
+        "gluten"
+      ],
+      "food_groups_set": false,
+      "id": 12,
+      "leftover_recipe_id": null,
+      "location_id": null,
+      "min_amount": null,
+      "name": "Hafermilch",
+      "nutrition_code": null,
+      "nutrition_set": false,
+      "photo": false,
+      "plural": null,
+      "presence_only": false,
+      "price_amount": null,
+      "price_cents": null,
+      "recipes": 0,
+      "shelf_days": null,
+      "singular": null,
+      "stock_unit": null,
+      "tracked": null,
+      "units": []
+    }
+  ],
+  "ratings": [
+    {
+      "name": "Alex",
+      "recipe_id": 1,
+      "stars": 4
+    }
+  ],
+  "recipes": [
+    {
+      "catalog_id": null,
+      "cook_minutes": 25,
+      "cooked_count": 2,
+      "created_at": "2026-12-07T06:31:45",
+      "created_by": 1,
+      "description": "Eggs poached in a spiced tomato sauce.",
+      "id": 1,
+      "ingredients": [
+        {
+          "amount": "2",
+          "id": 1,
+          "note": null,
+          "product": {
+            "id": 1,
+            "name": "Olivenöl",
+            "plural": null,
+            "singular": null
+          },
+          "section": null,
+          "stock": null,
+          "unit": {
+            "factor": "15",
+            "id": 6,
+            "kind": "volume",
+            "name": "EL",
+            "plural": null
+          }
+        },
+        {
+          "amount": "1",
+          "id": 2,
+          "note": "gewürfelt",
+          "product": {
+            "id": 2,
+            "name": "Zwiebel",
+            "plural": null,
+            "singular": null
+          },
+          "section": null,
+          "stock": null,
+          "unit": null
+        },
+        {
+          "amount": "800",
+          "id": 3,
+          "note": "aus der Dose",
+          "product": {
+            "id": 3,
+            "name": "Tomaten",
+            "plural": null,
+            "singular": null
+          },
+          "section": null,
+          "stock": null,
+          "unit": {
+            "factor": "1",
+            "id": 1,
+            "kind": "mass",
+            "name": "g",
+            "plural": null
+          }
+        },
+        {
+          "amount": "1/2",
+          "id": 4,
+          "note": null,
+          "product": {
+            "id": 4,
+            "name": "Kreuzkümmel",
+            "plural": null,
+            "singular": null
+          },
+          "section": null,
+          "stock": null,
+          "unit": {
+            "factor": "5",
+            "id": 5,
+            "kind": "volume",
+            "name": "TL",
+            "plural": null
+          }
+        },
+        {
+          "amount": "4",
+          "id": 5,
+          "note": null,
+          "product": {
+            "id": 5,
+            "name": "Eier",
+            "plural": null,
+            "singular": null
+          },
+          "section": "Zum Schluss",
+          "stock": null,
+          "unit": null
+        },
+        {
+          "amount": null,
+          "id": 6,
+          "note": null,
+          "product": {
+            "id": 6,
+            "name": "Salz",
+            "plural": null,
+            "singular": null
+          },
+          "section": null,
+          "stock": null,
+          "unit": null
+        }
+      ],
+      "last_cooked_on": "2026-11-24",
+      "meals": [
+        "breakfast",
+        "main"
+      ],
+      "my_rating": 4,
+      "notes": null,
+      "photo": "d2314a473c7e41b38dd0c08dc8349dd2.jpg",
+      "photos": [
+        {
+          "credit": null,
+          "file": "d2314a473c7e41b38dd0c08dc8349dd2.jpg",
+          "height": 30,
+          "id": 1,
+          "license": null,
+          "source_url": null,
+          "width": 40
+        }
+      ],
+      "prep_ahead": null,
+      "prep_minutes": 10,
+      "products": [
+        "Olivenöl",
+        "Zwiebel",
+        "Tomaten",
+        "Kreuzkümmel",
+        "Eier",
+        "Salz"
+      ],
+      "rating": 4.0,
+      "rating_count": 1,
+      "ratings": [
+        {
+          "name": "Alex",
+          "stars": 4,
+          "user_id": 1
+        }
+      ],
+      "servings": 4,
+      "source_credit": null,
+      "source_license": null,
+      "source_license_url": null,
+      "source_name": null,
+      "source_note": null,
+      "source_url": null,
+      "steps": [
+        "Zwiebel in Öl anschwitzen.",
+        "Tomaten 15 Minuten köcheln.",
+        "Eier hineinschlagen, 8 Minuten stocken lassen."
+      ],
+      "tags": [
+        "quick",
+        "Vegetarian"
+      ],
+      "tastes": [
+        {
+          "details": [
+            {
+              "groups": [
+                "eggs"
+              ],
+              "name": "Eier",
+              "product_id": 5,
+              "products": []
+            }
+          ],
+          "eater_id": 3,
+          "items": [
+            "Eier"
+          ],
+          "level": "allergy",
+          "name": "Emma"
+        }
+      ],
+      "title": "Shakshuka",
+      "updated_at": "2026-12-07T06:31:45.790656",
+      "version": 2
+    }
+  ],
+  "shopping_list": [
+    {
+      "aisle_id": null,
+      "amount": "2",
+      "checked": false,
+      "id": 1,
+      "note": null,
+      "product": {
+        "id": 7,
+        "name": "Milch",
+        "plural": null,
+        "singular": null
+      },
+      "recipe": null,
+      "stocked": false,
+      "tracked": null,
+      "unit": {
+        "factor": "1000",
+        "id": 4,
+        "kind": "volume",
+        "name": "l",
+        "plural": null
+      },
+      "version": 1
+    },
+    {
+      "aisle_id": null,
+      "amount": null,
+      "checked": true,
+      "id": 2,
+      "note": null,
+      "product": {
+        "id": 8,
+        "name": "Butter",
+        "plural": null,
+        "singular": null
+      },
+      "recipe": null,
+      "stocked": false,
+      "tracked": true,
+      "unit": null,
+      "version": 1
+    },
+    {
+      "aisle_id": null,
+      "amount": "3",
+      "checked": false,
+      "id": 3,
+      "note": null,
+      "product": {
+        "id": 11,
+        "name": "Joghurt",
+        "plural": null,
+        "singular": null
+      },
+      "recipe": null,
+      "stocked": false,
+      "tracked": null,
+      "unit": {
+        "factor": null,
+        "id": 16,
+        "kind": "count",
+        "name": "Becher",
+        "plural": null
+      },
+      "version": 1
+    },
+    {
+      "aisle_id": null,
+      "amount": "1",
+      "checked": false,
+      "id": 4,
+      "note": null,
+      "product": {
+        "id": 12,
+        "name": "Hafermilch",
+        "plural": null,
+        "singular": null
+      },
+      "recipe": null,
+      "stocked": false,
+      "tracked": null,
+      "unit": {
+        "factor": "1000",
+        "id": 4,
+        "kind": "volume",
+        "name": "l",
+        "plural": null
+      },
+      "version": 1
+    }
+  ],
+  "staples": [
+    {
+      "amount": "1",
+      "every_days": 7,
+      "next_on": "2026-12-01",
+      "note": null,
+      "paused": false,
+      "product_id": 12,
+      "unit_id": 4
+    }
+  ],
+  "stock": [
+    {
+      "amount": "750",
+      "best_before": "2026-12-20",
+      "bought_amount": "1000",
+      "created_at": "2026-12-07T06:31:45",
+      "frozen_on": null,
+      "id": 1,
+      "location_id": null,
+      "opened_on": null,
+      "product_id": 9
+    },
+    {
+      "amount": "250",
+      "best_before": null,
+      "bought_amount": "250",
+      "created_at": "2026-12-07T06:31:46",
+      "frozen_on": null,
+      "id": 2,
+      "location_id": null,
+      "opened_on": null,
+      "product_id": 8
+    },
+    {
+      "amount": "2",
+      "best_before": "2026-11-27",
+      "bought_amount": "2",
+      "created_at": "2026-12-07T06:31:46",
+      "frozen_on": null,
+      "id": 3,
+      "location_id": 1,
+      "opened_on": null,
+      "product_id": 10
+    }
+  ],
+  "stock_log": [
+    {
+      "batch": 1,
+      "best_before": "2026-12-20",
+      "bought_amount": "1000",
+      "change": "1000",
+      "created_at": "2026-12-07T06:31:45",
+      "entry_id": 1,
+      "frozen_on": null,
+      "kind": "purchase",
+      "location_id": null,
+      "opened_on": null,
+      "presence": null,
+      "price_cents": null,
+      "product_id": 9,
+      "recipe_id": null,
+      "undone_at": null
+    },
+    {
+      "batch": 2,
+      "best_before": "2026-12-20",
+      "bought_amount": "1000",
+      "change": "-100",
+      "created_at": "2026-12-07T06:31:45",
+      "entry_id": 1,
+      "frozen_on": null,
+      "kind": "consume",
+      "location_id": null,
+      "opened_on": null,
+      "presence": null,
+      "price_cents": null,
+      "product_id": 9,
+      "recipe_id": null,
+      "undone_at": "2026-12-07T06:31:45.878319"
+    },
+    {
+      "batch": 3,
+      "best_before": "2026-12-20",
+      "bought_amount": "1000",
+      "change": "-250",
+      "created_at": "2026-12-07T06:31:45",
+      "entry_id": 1,
+      "frozen_on": null,
+      "kind": "consume",
+      "location_id": null,
+      "opened_on": null,
+      "presence": null,
+      "price_cents": null,
+      "product_id": 9,
+      "recipe_id": null,
+      "undone_at": null
+    },
+    {
+      "batch": 4,
+      "best_before": null,
+      "bought_amount": "250",
+      "change": "250",
+      "created_at": "2026-12-07T06:31:46",
+      "entry_id": 2,
+      "frozen_on": null,
+      "kind": "purchase",
+      "location_id": null,
+      "opened_on": null,
+      "presence": null,
+      "price_cents": 329,
+      "product_id": 8,
+      "recipe_id": null,
+      "undone_at": null
+    },
+    {
+      "batch": 5,
+      "best_before": "2026-11-27",
+      "bought_amount": "2",
+      "change": "2",
+      "created_at": "2026-12-07T06:31:46",
+      "entry_id": 3,
+      "frozen_on": null,
+      "kind": "purchase",
+      "location_id": 1,
+      "opened_on": null,
+      "presence": null,
+      "price_cents": null,
+      "product_id": 10,
+      "recipe_id": 1,
+      "undone_at": null
+    }
+  ],
+  "stores": [
+    {
+      "aisles": [
+        {
+          "aisle_id": 10,
+          "hidden": true
+        },
+        {
+          "aisle_id": 9,
+          "hidden": false
+        },
+        {
+          "aisle_id": 8,
+          "hidden": false
+        },
+        {
+          "aisle_id": 7,
+          "hidden": false
+        },
+        {
+          "aisle_id": 6,
+          "hidden": false
+        },
+        {
+          "aisle_id": 5,
+          "hidden": false
+        },
+        {
+          "aisle_id": 4,
+          "hidden": false
+        },
+        {
+          "aisle_id": 3,
+          "hidden": false
+        },
+        {
+          "aisle_id": 2,
+          "hidden": false
+        },
+        {
+          "aisle_id": 1,
+          "hidden": false
+        }
+      ],
+      "name": "Bauernmarkt",
+      "position": 0
+    }
+  ],
+  "units": [
+    {
+      "factor": "1",
+      "id": 1,
+      "key": "g",
+      "kind": "mass",
+      "name": "g",
+      "plural": null
+    },
+    {
+      "factor": "1000",
+      "id": 2,
+      "key": "kg",
+      "kind": "mass",
+      "name": "kg",
+      "plural": null
+    },
+    {
+      "factor": "1",
+      "id": 3,
+      "key": "ml",
+      "kind": "volume",
+      "name": "ml",
+      "plural": null
+    },
+    {
+      "factor": "1000",
+      "id": 4,
+      "key": "l",
+      "kind": "volume",
+      "name": "l",
+      "plural": null
+    },
+    {
+      "factor": "5",
+      "id": 5,
+      "key": "tsp",
+      "kind": "volume",
+      "name": "TL",
+      "plural": null
+    },
+    {
+      "factor": "15",
+      "id": 6,
+      "key": "tbsp",
+      "kind": "volume",
+      "name": "EL",
+      "plural": null
+    },
+    {
+      "factor": "240",
+      "id": 7,
+      "key": "cup",
+      "kind": "volume",
+      "name": "Tasse",
+      "plural": "Tassen"
+    },
+    {
+      "factor": null,
+      "id": 8,
+      "key": "piece",
+      "kind": "count",
+      "name": "Stück",
+      "plural": null
+    },
+    {
+      "factor": null,
+      "id": 9,
+      "key": "pinch",
+      "kind": "count",
+      "name": "Prise",
+      "plural": "Prisen"
+    },
+    {
+      "factor": null,
+      "id": 10,
+      "key": "pack",
+      "kind": "count",
+      "name": "Packung",
+      "plural": "Packungen"
+    },
+    {
+      "factor": null,
+      "id": 11,
+      "key": "can",
+      "kind": "count",
+      "name": "Dose",
+      "plural": "Dosen"
+    },
+    {
+      "factor": null,
+      "id": 12,
+      "key": "jar",
+      "kind": "count",
+      "name": "Glas",
+      "plural": "Gläser"
+    },
+    {
+      "factor": null,
+      "id": 13,
+      "key": "bunch",
+      "kind": "count",
+      "name": "Bund",
+      "plural": null
+    },
+    {
+      "factor": null,
+      "id": 14,
+      "key": "clove",
+      "kind": "count",
+      "name": "Zehe",
+      "plural": "Zehen"
+    },
+    {
+      "factor": null,
+      "id": 15,
+      "key": "slice",
+      "kind": "count",
+      "name": "Scheibe",
+      "plural": "Scheiben"
+    },
+    {
+      "factor": null,
+      "id": 16,
+      "key": "tub",
+      "kind": "count",
+      "name": "Becher",
+      "plural": null
+    }
+  ],
+  "web_sources_hidden": [
+    "allrecipes"
+  ]
+}

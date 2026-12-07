@@ -47,6 +47,8 @@ def household(ctx: GroupContext) -> dict:
     recipes = ctx.db.scalars(recipe_service._query(ctx)).all()
     stock = stock_service.coverage(ctx)
     tastes = taste_service.conflicts(ctx)
+    cooked = recipe_service._cooked(ctx)
+    ratings = recipe_service._ratings(ctx)
     products = list(ctx.db.scalars(select(Product).where(Product.group_id == gid).order_by(Product.id)))
     groups = taste_service.groups_of(ctx, products)
     entries = ctx.db.scalars(select(StockEntry).where(StockEntry.group_id == gid).order_by(StockEntry.id))
@@ -119,11 +121,14 @@ def household(ctx: GroupContext) -> dict:
                 }
                 for line in journal
             ],
-            "recipes": [recipe_service.recipe_read(ctx, recipe, stock, tastes, export=True) for recipe in recipes],
+            "recipes": [
+                recipe_service.recipe_read(ctx, recipe, stock, tastes, export=True, cooked=cooked, ratings=ratings)
+                for recipe in recipes
+            ],
             # Ratings belong to people: kept with the name, not taken over by an import
             "ratings": [
                 {"recipe_id": recipe_id, "name": item["name"], "stars": item["stars"]}
-                for recipe_id, items in sorted(recipe_service._ratings(ctx).items())
+                for recipe_id, items in sorted(ratings.items())
                 for item in items
             ],
             "cook_log": [

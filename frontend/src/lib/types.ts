@@ -287,6 +287,7 @@ export interface Product {
   food_groups_set: boolean;
   /** Its food in the food composition table; set: chosen by the household, else from the name */
   nutrition?: ProductNutrition | null;
+  picture?: Picture | null;
 }
 
 export interface ProductNutrition {
@@ -621,6 +622,7 @@ export interface ShoppingItem {
   stocked: boolean;
   /** Whether the pantry keeps count of the product: null = not asked yet, false = never */
   tracked: boolean | null;
+  picture?: Picture | null;
 }
 
 export interface ShoppingList {
@@ -693,8 +695,14 @@ export interface PantryProduct {
   waiting?: boolean;
   /** The last price: `cents` for `amount` of the stock unit */
   price?: { cents: number; amount: Amount } | null;
-  /** Its picture: the emoji (chosen, or the one of its name) and the file of an own photo */
-  picture?: { emoji: string | null; chosen: boolean; photo: string | null } | null;
+  picture?: Picture | null;
+}
+
+/** A product's picture: the emoji (chosen, or the one of its name) and the file of an own photo */
+export interface Picture {
+  emoji: string | null;
+  chosen: boolean;
+  photo: string | null;
 }
 
 export interface Pantry {

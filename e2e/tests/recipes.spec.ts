@@ -85,10 +85,14 @@ test('cook step by step with a timer; the recipe remembers when it was cooked', 
   await timers.getByRole('button', { name: 'Stopp' }).click();
   await expect(timers).toBeHidden();
 
-  // The ingredients for the portions chosen before, to tick off
+  // The step names the tomatoes: they stand under it, for the portions chosen before
+  await expect(page.getByRole('list', { name: 'Zutaten für diesen Schritt' })).toContainText('1000 g Tomaten');
+
+  // All the ingredients, to tick off
   await page.getByText('Zutaten für 5 Portionen').click();
-  await expect(page.getByRole('listitem').filter({ hasText: 'Tomaten' })).toContainText('1000 g');
-  await page.getByRole('listitem').filter({ hasText: 'Tomaten' }).getByRole('checkbox').check();
+  const tomatoes = page.getByRole('listitem').filter({ hasText: 'Tomaten', has: page.getByRole('checkbox') });
+  await expect(tomatoes).toContainText('1000 g');
+  await tomatoes.getByRole('checkbox').check();
 
   await page.getByRole('button', { name: 'Weiter' }).click();
   await page.getByRole('button', { name: 'Fertig gekocht' }).click();

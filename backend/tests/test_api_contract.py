@@ -1,7 +1,7 @@
-"""The 1.x promise: the stable API (app/api/contract.py) stays compatible with the 1.0 baseline.
+"""The 1.x promise: the stable API (app/api/contract.py) stays compatible with the baseline of 1.1.0, the first release.
 
-The baseline tests/fixtures/openapi-1.0.json is written with scripts/openapi_stable.py. It may be
-rewritten until 1.0.0 is published; from then on it stays as it is for the whole of 1.x. If this
+The baseline tests/fixtures/openapi-1.1.json is written with scripts/openapi_stable.py. It may be
+rewritten until 1.1.0, the first release, is published; from then on it stays as it is for the whole of 1.x. If this
 test fails, the change breaks a script, a shortcut or a home automation: make it additive instead
 (a new optional field, a new operation) or keep it for 2.0.
 """
@@ -24,7 +24,7 @@ from app.main import app
 from app.models.plan import KINDS
 from app.services.token_service import TOKEN_ROUTES
 
-BASELINE = Path(__file__).parent / "fixtures" / "openapi-1.0.json"
+BASELINE = Path(__file__).parent / "fixtures" / "openapi-1.1.json"
 ROOT = Path(__file__).resolve().parents[2]
 TODAY = "/v1/groups/{group_id}/today"
 SHOPPING = "/v1/groups/{group_id}/shopping"
@@ -70,7 +70,6 @@ class ApiContractTest(unittest.TestCase):
             {
                 ("GET", "/v1/groups/{group_id}/plan"),
                 ("GET", "/v1/groups/{group_id}/pantry"),
-                ("GET", "/v1/groups/{group_id}/plan.ics"),
             },
         )
 

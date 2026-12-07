@@ -55,6 +55,28 @@ class ShareTest(GroupSetupMixin, unittest.TestCase):
         self.assertNotIn(token, export.text)
         self.assertNotIn("share", export.json()["recipes"][0])
 
+    def test_the_export_does_not_ask_the_database_again_for_every_recipe(self):
+        from sqlalchemy import event
+
+        def statements() -> int:
+            count = 0
+
+            def counted(*_args):
+                nonlocal count
+                count += 1
+
+            event.listen(self.env.engine, "before_cursor_execute", counted)
+            try:
+                self.assertEqual(self.alex.get(f"{self.base}/export.json").status_code, 200)
+            finally:
+                event.remove(self.env.engine, "before_cursor_execute", counted)
+            return count
+
+        one = statements()
+        for number in range(10):
+            self.alex.post(f"{self.base}/recipes", json={**SHAKSHUKA, "title": f"Shakshuka {number}"})
+        self.assertLessEqual(statements() - one, 5)
+
     def test_the_link_shows_the_recipe_and_not_what_the_household_says_about_it(self):
         self.alex.put(f"{self.path}/rating", json={"stars": 5})
         self.alex.post(f"{self.path}/cooked", json={"note": "Weniger Salz"})

@@ -142,18 +142,29 @@ def _summary(recipe: Recipe, cooked: dict[int, tuple[date, int]]) -> dict:
 
 
 def recipe_read(
-    ctx: GroupContext, recipe: Recipe, stock: dict | None = None, tastes: dict | None = None, export: bool = False
+    ctx: GroupContext,
+    recipe: Recipe,
+    stock: dict | None = None,
+    tastes: dict | None = None,
+    export: bool = False,
+    cooked: dict | None = None,
+    ratings: dict | None = None,
 ) -> dict:
-    """``stock``: stock_service.coverage(ctx), ``tastes``: taste_service.conflicts(ctx), passed in
-    when many recipes are read at once. ``export``: without what the export carries elsewhere (cook
-    notes are in its cook log) or must not carry at all (a live public link)."""
+    """``stock``: stock_service.coverage(ctx), ``tastes``: taste_service.conflicts(ctx), ``cooked``:
+    _cooked(ctx), ``ratings``: _ratings(ctx), passed in when many recipes are read at once.
+    ``export``: without what the export carries elsewhere (cook notes are in its cook log) or must
+    not carry at all (a live public link)."""
     if stock is None:
         stock = stock_service.coverage(ctx, {ingredient.product_id for ingredient in recipe.ingredients})
     if tastes is None:
         tastes = taste_service.conflicts(ctx, [recipe.id])
-    ratings = _ratings(ctx, recipe.id).get(recipe.id, [])
+    if cooked is None:
+        cooked = _cooked(ctx, recipe.id)
+    if ratings is None:
+        ratings = _ratings(ctx, recipe.id)
+    ratings = ratings.get(recipe.id, [])
     read = {
-        **_summary(recipe, _cooked(ctx, recipe.id)),
+        **_summary(recipe, cooked),
         **rating_fields(ratings, ctx.user.id),
         "tastes": tastes.get(recipe.id, []),
         "ratings": ratings,

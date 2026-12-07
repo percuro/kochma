@@ -16,9 +16,6 @@ function addDays(iso: string, days: number): string {
   return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** On a Sunday tomorrow belongs to the next week, which the plan does not show by itself. */
-const isSunday = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay() === 0;
-
 async function plan(request: APIRequestContext, groupId: number, data: object) {
   const response = await request.post(`/api/v1/groups/${groupId}/plan/entries`, { data });
   expect(response.status(), await response.text()).toBe(201);
@@ -60,17 +57,37 @@ test('plan a recipe for today and a note for tomorrow, then move the note', asyn
   await sheet.getByLabel('Eintrag').fill('Auswärts');
   await sheet.getByRole('button', { name: 'Einplanen' }).click();
   await expect(sheet).toBeHidden();
-  if (isSunday(today)) await page.goto(`/g/${group.id}/plan?week=${addDays(today, 1)}`);
+  // On a Sunday tomorrow is in the next week: the plan shows that week
   await expect(page.getByRole('button', { name: /^Auswärts/ })).toBeVisible();
 
   // Moved to the day after: the entry keeps its text
   await page.getByRole('button', { name: /^Auswärts/ }).click();
   const entry = page.getByRole('dialog', { name: 'Auswärts' });
-  await entry.getByLabel('Tag', { exact: true }).fill(addDays(today, 2));
+  // The same chips as when planning; any other date behind "Anderer Tag"
+  await expect(entry.getByRole('group', { name: 'Tag' }).getByRole('button', { name: 'Morgen' })).toHaveAttribute('aria-pressed', 'true');
+  await entry.getByRole('group', { name: 'Tag' }).getByRole('button', { name: 'Anderer Tag' }).click();
+  await entry.getByLabel('Datum').fill(addDays(today, 2));
   await entry.getByRole('button', { name: 'Speichern' }).click();
   await expect(entry).toBeHidden();
   const week = (await (await request.get(`/api/v1/groups/${group.id}/plan?week=${addDays(today, 2)}`)).json()) as { entries: { title: string; day: string }[] };
   expect(week.entries.find((item) => item.title === 'Auswärts')?.day).toBe(addDays(today, 2));
+});
+
+test('something planned for another week shows that week', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  const today = await todayOf(request, group.id);
+  const later = addDays(today, 7);
+  await page.goto(`/g/${group.id}/plan`);
+  await page.getByRole('region', { name: /^Heute/ }).getByRole('button', { name: 'Einplanen' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Einplanen' });
+  await sheet.getByRole('group', { name: 'Tag' }).getByRole('button', { name: 'Anderer Tag' }).click();
+  await sheet.getByLabel('Datum').fill(later);
+  await sheet.getByRole('button', { name: 'Frei' }).click();
+  await sheet.getByLabel('Eintrag').fill('Grillfest');
+  await sheet.getByRole('button', { name: 'Einplanen' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/[?&]week=\d{4}-\d{2}-\d{2}/);
+  await expect(page.getByRole('button', { name: /^Grillfest/ })).toBeVisible();
 });
 
 test('the days of this week that are over fold into one line', async ({ page, request }) => {

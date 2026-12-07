@@ -30,5 +30,9 @@ describe('money', () => {
     expect(euro.symbol).toBe('€');
     expect(createMoney('CHF', 'de-CH').symbol).toBe('CHF');
     expect(createMoney('GBP', 'en-GB').format(1999)).toBe('£19.99');
+    // A whole amount without hundredths; a part of one keeps both digits
+    expect(euro.format(9000).replace(/\s/g, ' ')).toBe('€ 90');
+    expect(euro.format(190).replace(/\s/g, ' ')).toBe('€ 1,90');
+    expect(euro.write(9000)).toBe('90,00');
   });
 });

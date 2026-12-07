@@ -1,6 +1,21 @@
 # Changelog
 
-From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
+From 1.1.0, the first release, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
+
+## 1.1.0-rc.9 (2026-12-07)
+
+Polish before 1.1.0, and what other apps can rely on from then.
+
+- **Whole amounts without cents:** "€ 90" instead of "€ 90.00"; "€ 1.29" stays as it was. Fields to type an amount still show both digits.
+- **Planning for another week shows that week:** whatever is planned or moved to a day outside the week on screen (on a Sunday, "Tomorrow" is next week), the plan turns to that week afterwards, so the new entry is in sight.
+- **Moving an entry of the plan** picks the day like adding one does: Today, Tomorrow and the days of the week to tap, "Another day" for a date; the meal is chosen the same way.
+- **Pictures in more places:** the small picture of a product (its emoji, its photo or its first letter) now also stands in the pantry list, on the shopping list and in "Products and units". It is not part of the text of a line: copying the shopping list gives the names only.
+- **Buttons of a sheet on a phone:** where a sheet keeps "Remove" apart from the rest (an entry of the plan, a product), its buttons no longer squeeze their words on a narrow screen; they wrap, with "Remove" on the right, and "Close" keeps some space to them. Long names in "Products and units" are hyphenated instead of broken anywhere.
+- **Cooking:** under a step stand the ingredients it names, with their amounts ("Ingredients for this step"), found by whole words in the singular or the plural. A step that names none shows nothing extra.
+- **Food groups:** "Peperoni", "Pfefferoni", "grüne Pepperoni" and "Chili oder Pepperoni" count as chili, no longer as pork ("Pepperoni" on its own stays the sausage); "Oberschale", "Unterschale", "Schulterscherzel" and "Beinscheibe" count as beef.
+- **Faster:** exporting a household asks the database twice for all recipes instead of twice for each; the app loads about 20 kB less at the start (sign-in, setup and the sheets of the plan come when they are needed).
+- For other apps: **the calendar feed is stable** (`GET …/plan.ics` with a key that has the right `calendar`, also as `?key=`), alongside the day at a glance and the shopping list. The stable part of the API is recorded as of 1.1 (`backend/tests/fixtures/openapi-1.1.json`), and an export of this version is kept as a file every later version must import. Products in `GET …/shopping` and in the products of the kitchen carry their `picture` (optional field, as in the pantry).
+- For operators: no new setting, no database migration.
 
 ## 1.1.0-rc.8 (2026-12-07)
 

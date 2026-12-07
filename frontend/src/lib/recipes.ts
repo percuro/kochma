@@ -22,6 +22,23 @@ export function totalMinutes(recipe: { prep_minutes: number | null; cook_minutes
   return total > 0 ? total : null;
 }
 
+/**
+ * The ingredients a step names, in the order of the recipe: by the product's name or one of its
+ * forms, as whole words ("Zwiebeln" in "Die Zwiebeln würfeln"), or by the last word of a longer
+ * name ("rote Zwiebel"). Parts of words do not count: "Öl" is not in "Olivenöl".
+ */
+export function stepIngredients<T extends Pick<Ingredient, 'product'>>(step: string, ingredients: T[]): T[] {
+  const text = ` ${step.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+  const named = (name: string | null | undefined) => {
+    const words = (name ?? '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    if (!words) return false;
+    if (text.includes(` ${words} `)) return true;
+    const last = words.split(' ').pop()!;
+    return words.includes(' ') && last.length >= 4 && text.includes(` ${last} `);
+  };
+  return ingredients.filter(({ product }) => named(product.name) || named(product.singular) || named(product.plural));
+}
+
 export function unitName(unit: Unit | null, amount: Fraction | null): string {
   if (!unit) return '';
   return unit.plural && amount && valueOf(amount) > 1 ? unit.plural : unit.name;

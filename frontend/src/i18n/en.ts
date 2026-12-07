@@ -1052,6 +1052,7 @@ export const en: Messages = {
     draftFacts: (ingredients: number, steps: number) => `${ingredients} ingredients · ${steps} steps`,
   },
   cook: {
+    forStep: 'Ingredients for this step',
     leave: 'Stop cooking',
     leaveShort: 'Stop',
     timers: 'Running timers',

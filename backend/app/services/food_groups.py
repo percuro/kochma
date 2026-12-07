@@ -215,6 +215,7 @@ CATALOG: tuple[FoodGroup, ...] = (
         "Rind",
         "beef",
         r"\brind(?:er|s|fleisch)\w*|\w+rind(?:fleisch|er\w+)|\brind\b|kalb|tafelspitz|roastbeef|bresaola|beef|veal"
+        r"|\b(?:ober|unter)schale|\bschulterscherzel|\bhüferscherzel|\bbeinscheibe"
         r"|corned|ochsen(?!herz|auge)|oxtail|\bchuck\b",
         r"(?:lemon|lime|orange|citrus|bacon|pork|ham|parmesan|parmigiano|cheese|watermelon|melon|grapefruit|grated"
         r"|pared) rind|rind (?:of|from)|rinds\b|beef(?:steak)? tomato\w*",
@@ -270,7 +271,8 @@ CATALOG: tuple[FoodGroup, ...] = (
         "Scharfes (Chili)",
         "chili",
         r"chili|chilli|\bchiles?\b|peperoncin|cayenne|jalapeñ|jalapen|habanero|sriracha|harissa|sambal|tabasco"
-        r"|gochujang|pul biber",
+        r"|gochujang|pul biber|peperoni|pfefferoni|pepperonischote\w*"
+        r"|(?:grüne|rote|milde|scharfe|eingelegte|frische)n? pepperoni",
     ),
     _group(
         "alcohol",
@@ -319,6 +321,9 @@ _NO_MILK = re.compile(
 _NO_EGGS = re.compile(r"\beifrei|egg[- ]free|ei[- ]?ersatz|eiersatz|egg (?:substitute|replacer|replacement)")
 # "Butter oder Margarine", "chicken or vegetable broth", "Butter/Margarine": each is looked at by itself
 _ALTERNATIVES = re.compile(r"\s+(?:oder|or|bzw\.?|und/oder|and/or)\s+|\s*/\s*")
+_PEPPER_BESIDE_CHILI = re.compile(
+    r"((?:chili|chilli|peperoni|pfefferoni|jalape\w+)\w*\s*(?:\s(?:oder|or|bzw\.?)\s|/)\s*)pepperoni"
+)
 
 
 def suggest(name: str) -> list[str]:
@@ -335,6 +340,8 @@ def is_substitute(name: str) -> bool:
 @lru_cache(maxsize=8192)
 def _suggest(text: str) -> tuple[str, ...]:
     found: set[str] = set()
+    # "Chili oder Pepperoni": next to a chili it is the pepper, not the sausage
+    text = _PEPPER_BESIDE_CHILI.sub(r"\1peperoni", text)
     # Of alternatives every one counts: with "butter or margarine" there may be butter
     for part in _ALTERNATIVES.split(text):
         found |= _of_one(part)

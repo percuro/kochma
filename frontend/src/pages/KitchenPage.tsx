@@ -6,6 +6,7 @@ import { ProductFood } from '../components/ProductFood';
 import { ChevronLeftIcon, PencilIcon, SearchIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { Tabs } from '../components/Tabs';
+import { ProductPicture } from '../components/ProductPicture';
 import { useFormat } from '../hooks/useFormat';
 import { useGroupMutation, useGroupQuery } from '../hooks/useGroupData';
 import { useAisles, useFoodGroups, useProducts } from '../hooks/useKitchen';
@@ -120,6 +121,7 @@ function ProductRow({ product, aisles, onEdit, twin }: { product: Product; aisle
   const meta = [product.recipes > 0 ? s.inRecipes(product.recipes) : null, groups || null, twin ? s.sameAs(twin) : null].filter(Boolean).join(' · ');
   return (
     <li className="row wrap">
+      <ProductPicture name={product.name} picture={product.picture} size="small" />
       <span className="main">
         <span className="title">{product.name}</span>
         {meta && <span className="meta">{meta}</span>}

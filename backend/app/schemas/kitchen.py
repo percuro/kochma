@@ -102,6 +102,16 @@ class AisleOrder(BaseModel):
     ids: list[int] = Field(max_length=200)
 
 
+class Picture(BaseModel):
+    """A product's picture: the emoji (chosen by the household, else the one of its name, else none)
+    and the file of an own photo."""
+
+    emoji: str | None = None
+    chosen: bool = False
+    # File name under …/photos/{file}
+    photo: str | None = None
+
+
 class ProductRead(BaseModel):
     id: int
     name: str
@@ -124,6 +134,7 @@ class ProductRead(BaseModel):
     food_groups_set: bool = False
     # Its food in the food composition table, for nutrition values
     nutrition: ProductNutrition | None = None
+    picture: Picture | None = None
 
 
 class ProductUpdate(BaseModel):
@@ -535,6 +546,7 @@ class ShoppingItemRead(BaseModel):
     stocked: bool = False
     # Whether the pantry keeps count of the product: None = not asked yet, False = never
     tracked: bool | None = None
+    picture: Picture | None = None
 
 
 class ShoppingItemCreate(BaseModel):

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useMatch, useNavigationType, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../lib/types';
@@ -6,8 +6,7 @@ import { ME_KEY, useMe } from '../hooks/useMe';
 import { SessionContext } from '../hooks/useSession';
 import { useSetupStatus } from '../hooks/useSetupStatus';
 import { isValidGroupId } from '../hooks/useGroupData';
-import { LoginPage } from '../pages/LoginPage';
-import { SetupPage } from '../pages/SetupPage';
+import { loadChunk } from '../app/lazy';
 import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
@@ -18,6 +17,10 @@ import { clearCache } from '../lib/offline-cache';
 import { unsubscribeLocally } from '../lib/push';
 import { clearActions } from '../lib/shopping-outbox';
 import { clearBookings } from '../lib/pantry-outbox';
+
+// Someone signed in never needs these; they are loaded when the session is gone or on the first run
+const LoginPage = lazy(() => loadChunk(() => import('../pages/LoginPage')).then((module) => ({ default: module.LoginPage })));
+const SetupPage = lazy(() => loadChunk(() => import('../pages/SetupPage')).then((module) => ({ default: module.SetupPage })));
 import { BasketIcon, BookIcon, CalendarIcon, ListIcon, PantryIcon, UserIcon } from './Icons';
 import { BrandMark } from './BrandMark';
 
@@ -66,7 +69,7 @@ export function AppLayout() {
       <>
         <SignedIn me={lastMe} />
         <div className="overlay">
-          <LoginPage notice={t.app.sessionExpired} />
+          <Suspense fallback={<Loading />}><LoginPage notice={t.app.sessionExpired} /></Suspense>
         </div>
       </>
     );
@@ -78,7 +81,11 @@ export function AppLayout() {
 function SignedOut() {
   const setup = useSetupStatus();
   if (setup.isPending) return <main className="center"><Loading /></main>;
-  return setup.data?.needed ? <SetupPage /> : <LoginPage />;
+  return (
+    <Suspense fallback={<main className="center"><Loading /></main>}>
+      {setup.data?.needed ? <SetupPage /> : <LoginPage />}
+    </Suspense>
+  );
 }
 
 function SignedIn({ me }: { me: Me }) {

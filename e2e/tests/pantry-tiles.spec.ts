@@ -18,11 +18,11 @@ test('the pantry as tiles: each product with a picture, an emoji or a photo of o
 
   // Butter is a food the app knows: its emoji, what is there, and that it runs out
   const butter = page.getByRole('link', { name: /^Butter 250 g/ });
-  await expect(butter.locator('.picture')).toHaveText('🧈');
+  await expect(butter.locator('.picture')).toHaveAttribute('data-glyph', '🧈');
   await expect(butter.locator('.tile-note.warn')).toBeVisible();
   // "Butterkekse" is no butter (parts of words never count): its first letter
   const tile = page.getByRole('link', { name: /^Butterkekse/ });
-  await expect(tile.locator('.picture')).toHaveText('B');
+  await expect(tile.locator('.picture')).toHaveAttribute('data-glyph', 'B');
   await expect(tile).toContainText('1 Packung');
   expect(await axeOfWholePage(page, 'pantry as tiles')).toEqual([]);
   await page.screenshot({ path: test.info().outputPath('tiles.png'), fullPage: true });
@@ -37,7 +37,7 @@ test('the pantry as tiles: each product with a picture, an emoji or a photo of o
   await expect(section).toContainText('Zu diesem Namen gibt es kein Emoji.');
   await section.getByText('Emoji wählen').click();
   await section.getByRole('group', { name: 'Emoji zur Auswahl' }).getByRole('button', { name: '🍪' }).click();
-  await expect(section.locator('.picture')).toHaveText('🍪');
+  await expect(section.locator('.picture')).toHaveAttribute('data-glyph', '🍪');
   await expect(section).toContainText('selbst gewählt');
   expect(await picture()).toEqual({ emoji: '🍪', chosen: true, photo: null });
   // Any other emoji can be typed; what is no emoji is refused
@@ -46,7 +46,7 @@ test('the pantry as tiles: each product with a picture, an emoji or a photo of o
   await expect(section.getByRole('alert')).toBeVisible();
   await section.getByLabel('Anderes Emoji').fill('🥠');
   await section.getByRole('button', { name: 'Übernehmen' }).click();
-  await expect(section.locator('.picture')).toHaveText('🥠');
+  await expect(section.locator('.picture')).toHaveAttribute('data-glyph', '🥠');
   expect(await axeOfWholePage(page, 'product with its picture')).toEqual([]);
 
   // A photo of one's own comes before the emoji, here and on the tile
@@ -62,9 +62,9 @@ test('the pantry as tiles: each product with a picture, an emoji or a photo of o
   // Without the photo the chosen emoji is back; "by the name again" takes that away as well
   await tile.click();
   await section.getByRole('button', { name: 'Foto entfernen' }).click();
-  await expect(section.locator('.picture')).toHaveText('🥠');
+  await expect(section.locator('.picture')).toHaveAttribute('data-glyph', '🥠');
   await section.getByText('Emoji wählen').click();
   await section.getByRole('button', { name: 'Wieder nach dem Namen' }).click();
-  await expect(section.locator('.picture')).toHaveText('B');
+  await expect(section.locator('.picture')).toHaveAttribute('data-glyph', 'B');
   expect(await picture()).toEqual({ emoji: null, chosen: false, photo: null });
 });

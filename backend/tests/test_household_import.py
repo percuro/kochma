@@ -13,6 +13,8 @@ VOLATILE = {"exported_at", "app_version"}
 # A complete export of 1.0 (written once from the household of HouseholdImportTest.setUp). Every
 # 1.x must import it: never change or rewrite this file after 1.0.0 is published.
 EXPORT_1_0 = Path(__file__).parent / "fixtures" / "household-export-1.0.json"
+# The same for 1.1.0, the first release (with shops, staples, prices, pictures and cook notes)
+EXPORT_1_1 = Path(__file__).parent / "fixtures" / "household-export-1.1.json"
 
 
 def only_known(value, like):
@@ -136,6 +138,15 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
                 "unit_id": grams["id"],
             },
         )
+        # A shop of its own order, milk every week, and a note from cooking (1.1)
+        shop = a.post(f"{base}/stores", json={"name": "Bauernmarkt"}).json()
+        aisles = [aisle["id"] for aisle in a.get(f"{base}/aisles").json()]
+        a.put(
+            f"{base}/stores/{shop['id']}/aisles",
+            json={"aisles": [{"aisle_id": aisle, "hidden": i == 0} for i, aisle in enumerate(reversed(aisles))]},
+        )
+        a.post(f"{base}/staples", json={"text": "1 l Hafermilch", "every_days": 7})
+        a.post(f"{base}/recipes/{rid}/cooked", json={"servings": 2, "note": "Mehr Kreuzkümmel"})
         self.export = a.get(f"{base}/export.json").json()
         self.raw = json.dumps(self.export).encode()
 
@@ -249,13 +260,15 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
         )
         self.assertEqual(sugar["unit"]["name"], "g")
 
-    def test_the_file_of_1_0_stays_importable(self):
-        raw = EXPORT_1_0.read_bytes()
-        answer = self.sam.post("/v1/groups/import", content=raw)
-        self.assertEqual(answer.status_code, 201, answer.text)
-        again = self.sam.get(f"/v1/groups/{answer.json()['group_id']}/export.json").json()
-        before = comparable(json.loads(raw))
-        self.assertEqual(comparable(only_known(again, json.loads(raw))), before)
+    def test_the_files_of_1_0_and_1_1_stay_importable(self):
+        for fixture in (EXPORT_1_0, EXPORT_1_1):
+            with self.subTest(fixture=fixture.name):
+                raw = fixture.read_bytes()
+                answer = self.sam.post("/v1/groups/import", content=raw)
+                self.assertEqual(answer.status_code, 201, answer.text)
+                again = self.sam.get(f"/v1/groups/{answer.json()['group_id']}/export.json").json()
+                before = comparable(json.loads(raw))
+                self.assertEqual(comparable(only_known(again, json.loads(raw))), before)
 
     def test_broken_files_are_refused_and_nothing_is_created(self):
         before = len(self.sam.get("/v1/auth/me").json()["groups"])

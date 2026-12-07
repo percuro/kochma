@@ -5,7 +5,7 @@ from datetime import date, datetime
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.cost import Cents, Price
-from app.schemas.kitchen import ProductRef, Short, UnitRead
+from app.schemas.kitchen import Picture, ProductRef, Short, UnitRead
 from app.services.ingredient_parser import clean
 from app.services.quantity import Amount
 
@@ -61,13 +61,6 @@ class OwnUnit(BaseModel):
     unit: UnitRead
     # One ``unit`` is this much of the stock unit
     amount: Amount
-
-
-class Picture(BaseModel):
-    emoji: str | None = None
-    chosen: bool = False
-    # File name under …/photos/{file}
-    photo: str | None = None
 
 
 class PictureWrite(BaseModel):

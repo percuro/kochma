@@ -67,7 +67,7 @@ function Picture({ product }: { product: PantryProduct }) {
     <section className="card" aria-labelledby="picture-heading">
       <h2 id="picture-heading" className="mt-0">{p.picture}</h2>
       <div className="picture-row">
-        <ProductPicture product={product} large />
+        <ProductPicture name={product.product.name} picture={product.picture} size="large" />
         <p className="subtle small m-0">
           {p.pictureHint} {picture?.chosen ? p.pictureChosen : picture?.emoji ? p.pictureFromName : p.pictureNone}
         </p>

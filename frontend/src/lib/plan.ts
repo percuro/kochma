@@ -113,3 +113,10 @@ export function reasonTexts(reasons: ProposalReason[], p: Messages['plan'], loca
   });
   return texts.filter(Boolean).slice(0, REASONS_SHOWN);
 }
+
+/** Into cooking mode for a planned recipe; cooked ahead, with the portions to keep and to freeze. */
+export function cookLink(entry: PlanEntry): string {
+  const recipe = entry.recipe!;
+  const ahead = entry.prep ? `&left=${entry.prep.leftovers}&freeze=${entry.prep.to_freezer}` : '';
+  return `../recipes/${recipe.id}/cook?servings=${entry.servings ?? recipe.servings}&plan=${entry.id}${ahead}`;
+}

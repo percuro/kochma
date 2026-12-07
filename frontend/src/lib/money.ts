@@ -20,7 +20,7 @@ export interface Money {
   currency: string;
   /** "€" */
   symbol: string;
-  /** "2,49 €" */
+  /** "€ 2,49"; a whole amount without hundredths, "€ 90" */
   format(cents: number): string;
   /** For a field: "2,49" */
   write(cents: number): string;
@@ -28,11 +28,12 @@ export interface Money {
 
 export function createMoney(currency: string, locale: string): Money {
   const shown = new Intl.NumberFormat(locale, { style: 'currency', currency });
+  const whole = new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 0 });
   const written = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
   return {
     currency,
     symbol: shown.formatToParts(0).find((part) => part.type === 'currency')?.value ?? currency,
-    format: (cents) => shown.format(cents / 100),
+    format: (cents) => (cents % 100 === 0 ? whole : shown).format(cents / 100),
     write: (cents) => written.format(cents / 100),
   };
 }

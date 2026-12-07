@@ -14,6 +14,40 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "Picture": {
+        "description": "A product's picture: the emoji (chosen by the household, else the one of its name, else none)\nand the file of an own photo.",
+        "properties": {
+          "chosen": {
+            "default": false,
+            "title": "Chosen",
+            "type": "boolean"
+          },
+          "emoji": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emoji"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo"
+          }
+        },
+        "title": "Picture",
+        "type": "object"
+      },
       "ProductRef": {
         "properties": {
           "id": {
@@ -23,6 +57,28 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "plural": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plural"
+          },
+          "singular": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Singular"
           }
         },
         "required": [
@@ -112,6 +168,16 @@
               }
             ],
             "title": "Note"
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Picture"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "product": {
             "$ref": "#/components/schemas/ProductRef"
@@ -550,6 +616,56 @@
           }
         },
         "summary": "Health",
+        "x-stability": "stable"
+      }
+    },
+    "/v1/groups/{group_id}/plan.ics": {
+      "get": {
+        "description": "The meal plan as a calendar to subscribe to: every meal an all-day event, two weeks back to\neight weeks ahead. With a key of the scope \"calendar\", which a calendar app may also send as ?key=.\n\nKey for other apps: scope `calendar`.",
+        "operationId": "read_calendar_v1_groups__group_id__plan_ics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/calendar": {}
+            },
+            "description": "The plan as an iCalendar feed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "calendar"
+            ]
+          }
+        ],
+        "summary": "Read Calendar",
+        "tags": [
+          "plan"
+        ],
         "x-stability": "stable"
       }
     },

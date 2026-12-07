@@ -9,6 +9,7 @@ import { groupKey, useGroupId, useGroupQuery } from '../hooks/useGroupData';
 import { useMoney } from '../hooks/useMoney';
 import { useAisles, useShopping, useStaples, useStores } from '../hooks/useKitchen';
 import { ScanButton } from '../components/ScanButton';
+import { ProductPicture } from '../components/ProductPicture';
 import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
 import { intlLocale } from '../lib/format';
@@ -183,6 +184,7 @@ function ItemRow({ item, act, onEdit }: { item: ShoppingItem; act: (action: Shop
       <label className="tick main-row">
         <input type="checkbox" checked={item.checked} disabled={local}
           onChange={(e) => act({ kind: 'check', itemId: item.id, checked: e.target.checked })} />
+        <ProductPicture name={item.product.name} picture={item.picture} size="small" />
         <span className="main">
           <span className="title">{productName(item.product, parseFraction(item.amount), item.unit)}</span>
           {details && <span className="meta">{details}</span>}

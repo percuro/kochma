@@ -4,7 +4,7 @@
 
 A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a shopping list and a pantry that know about each other. Plan the week from your recipes, get a shopping list that leaves out what is already there, tick things off in the shop without a connection, and let cooking take from the pantry what the recipe used.
 
-> Status: **1.1 in the making** (release candidates) on top of **1.0, stable.** What other apps use (the day at a glance and the shopping list with a key), the settings, the export of a household and the data volume stay compatible until 2.0; see [Stability](docs/api.md#stability).
+> Status: **1.1 in the making** (release candidates); 1.1.0 will be the first release. From then on, what other apps use (the day at a glance, the shopping list and the calendar feed with a key), the settings, the export of a household and the data volume stay compatible until 2.0; see [Stability](docs/api.md#stability).
 
 ## What is there
 

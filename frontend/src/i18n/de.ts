@@ -1059,6 +1059,7 @@ export const de = {
     draftFacts: (ingredients: number, steps: number) => `${ingredients} Zutaten · ${steps} Schritte`,
   },
   cook: {
+    forStep: 'Zutaten für diesen Schritt',
     leave: 'Kochen beenden',
     leaveShort: 'Beenden',
     timers: 'Laufende Timer',

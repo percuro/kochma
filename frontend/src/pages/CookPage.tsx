@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useFeedback } from '../components/feedback-context';
 import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, MinusIcon, PlusIcon } from '../components/Icons';
@@ -9,7 +9,7 @@ import { useRecipe } from '../hooks/useKitchen';
 import { useBook } from '../hooks/usePantry';
 import { useT } from '../i18n';
 import { intlLocale } from '../lib/format';
-import { amountText, clock, findDurations, ingredientName, sections, type Duration } from '../lib/recipes';
+import { amountText, clock, findDurations, ingredientName, sections, stepIngredients, type Duration } from '../lib/recipes';
 import { parseFraction, scale, writeAmount } from '../lib/fraction';
 import { coverage, daysUntil, isAmount } from '../lib/pantry';
 import type { UsedLine } from '../lib/pantry-outbox';
@@ -149,6 +149,8 @@ function Cooking({ recipe }: { recipe: Recipe }) {
   const steps = recipe.steps;
   const last = index >= steps.length - 1;
   const step = steps[index] ?? '';
+  // What this step uses, so the list below need not be opened
+  const named = useMemo(() => stepIngredients(step, recipe.ingredients), [step, recipe.ingredients]);
   const go = (next: number) => {
     setIndex(next);
     // The new step is read out, and the next Tab starts at it
@@ -231,6 +233,16 @@ function Cooking({ recipe }: { recipe: Recipe }) {
         <section className="card" aria-label={c.step}>
           <p className="progress" ref={heading} tabIndex={-1}>{c.stepOf(index + 1, steps.length)}</p>
           <p className="step pre-line">{step}</p>
+          {named.length > 0 && (
+            <ul className="step-ingredients" aria-label={c.forStep}>
+              {named.map((item) => (
+                <li key={item.id}>
+                  {amountText(item, locale, servings, recipe.servings) && <b>{amountText(item, locale, servings, recipe.servings)}</b>}{' '}
+                  {ingredientName(item, servings, recipe.servings)}
+                </li>
+              ))}
+            </ul>
+          )}
           {findDurations(step).length > 0 && (
             <div className="chips">
               {findDurations(step).map((duration) => (

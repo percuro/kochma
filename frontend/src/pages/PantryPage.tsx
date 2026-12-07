@@ -175,7 +175,7 @@ function PantryTile({ product, places, locale }: { product: PantryProduct; place
   return (
     <li>
       <Link className={`tile${there ? '' : ' gone'}${urgent ? ' urgent' : ''}`} to={String(product.product.id)}>
-        <ProductPicture product={product} />
+        <ProductPicture name={product.product.name} picture={product.picture} />
         <span className="tile-name">{product.product.name}</span>
         <span className="tile-amount">{amount}</span>
         {soon && <span className={days <= 2 ? 'tile-note warn' : 'tile-note'}>{p.runsOut(days)}</span>}
@@ -256,6 +256,7 @@ function PantryRow({ product, places, book, locale }: { product: PantryProduct; 
   };
   return (
     <li className="row wrap">
+      <ProductPicture name={product.product.name} picture={product.picture} size="small" />
       <Link className="main title-link" to={String(product.product.id)}>
         <span className="title">{name}{product.low && <> <span className="badge warn">{p.low}</span></>}</span>
         {(meta || runsOut) && <span className="meta">{runsOut}{runsOut && meta && ' '}{meta}</span>}

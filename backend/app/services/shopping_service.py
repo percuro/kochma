@@ -17,7 +17,7 @@ from app.errors import AppError
 from app.models.product import Product, Unit
 from app.models.recipe import Recipe
 from app.models.shopping import ShoppingItem
-from app.services import idempotency, units
+from app.services import idempotency, product_picture, units
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
 from app.services.catalog_service import Kitchen, product_ref, unit_read
@@ -38,6 +38,7 @@ def item_read(item: ShoppingItem) -> dict:
         # For "put it into the pantry": whether it is there already, and whether the pantry keeps the product
         "stocked": item.stocked_at is not None,
         "tracked": item.product.tracked,
+        "picture": product_picture.read(item.product),
     }
 
 

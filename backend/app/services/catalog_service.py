@@ -496,7 +496,11 @@ def product_read(product: Product, recipes: int = 0) -> dict:
 def _product_full(ctx: GroupContext, product: Product) -> dict:
     groups = taste_service.groups_of(ctx, [product])[product.id]
     nutrition = nutrition_service.product_fields(product, ctx.group.language)
-    return product_read(product, _uses(ctx).get(product.id, 0)) | {"food_groups": groups, "nutrition": nutrition}
+    return product_read(product, _uses(ctx).get(product.id, 0)) | {
+        "food_groups": groups,
+        "nutrition": nutrition,
+        "picture": product_picture.read(product),
+    }
 
 
 def list_products(ctx: GroupContext) -> list[dict]:
@@ -523,6 +527,7 @@ def list_products(ctx: GroupContext) -> list[dict]:
             "food_groups": groups[product.id],
             "same_as": twin.get(product.id),
             "nutrition": nutrition_service.product_fields(product, ctx.group.language),
+            "picture": product_picture.read(product),
         }
         for product in products
     ]
