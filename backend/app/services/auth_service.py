@@ -155,9 +155,6 @@ class AuthService:
             self.repository.touch_session(session, refreshed_expiry if extend else None, now if seen else None)
         return session
 
-    def current_user(self, request: Request) -> User:
-        return self.current_session(request).user
-
     def create_user(
         self,
         username: str,

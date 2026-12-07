@@ -64,3 +64,5 @@ Korn	Körner	two
 mint	mints	two
 pepper	peppers	two
 clove	cloves	two
+# A word in front makes a pair one thing again: _TWO_THINGS holds whole names ("red pepper" is mostly a bell pepper)
+red pepper	red peppers	same

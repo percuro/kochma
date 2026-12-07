@@ -90,6 +90,8 @@ Kürbis|pumpkin|squash	G581000	Kürbis Hokkaido (C. maxima) roh	piece=1000
 Lauch|Porree|leek|leeks	G470100	Porree/Lauch, roh	piece=200
 Mais|Zuckermais|sweetcorn|corn	G570100	Zuckermais roh	piece=200;can=285
 Paprika|Paprikaschote|Paprikaschoten|bell pepper|bell peppers|red pepper|red peppers|peppers	G543100	Gemüsepaprika rot, roh	piece=150
+Grüne Paprika|grüner Paprika|green pepper|green peppers|green bell pepper|green bell peppers	G541100	Gemüsepaprika grün, roh	piece=150
+Gelbe Paprika|gelber Paprika|yellow pepper|yellow peppers|yellow bell pepper|yellow bell peppers	G542100	Gemüsepaprika gelb, roh	piece=150
 Pastinake|Pastinaken|parsnip|parsnips	G640100	Pastinake roh	piece=120
 Petersilie|parsley	G250100	Petersilienblatt roh	bunch=30	0.25
 Radieschen|radish|radishes	G691100	Radieschen roh	piece=10;bunch=150
@@ -116,7 +118,7 @@ Glasnudeln|glass noodles	H030400	Glasnudeln aus Mungbohnenstärke, roh
 Haselnüsse|Haselnuss|hazelnuts	H130100	Haselnuss		0.6
 Hummus	H960000	Hummus/Kichererbsenmus		1
 Kichererbsen|Kichererbse|chickpeas	H720902	Kichererbse reif, Konserve, abgetropft	can=240;jar=220
-Kidneybohnen|Kidneybohne|kidney beans	H742902	Kidneybohne reif, Konserve, abgetropft	can=255
+Kidneybohnen|Kidneybohne|Rote Bohnen|rote Bohne|kidney beans|red beans	H742902	Kidneybohne reif, Konserve, abgetropft	can=255
 Kokosmilch|coconut milk	H154000	Kokosmilch/Kokosnussmilch	can=400	1
 Kokosraspel|Kokosflocken|desiccated coconut	H150400	Kokos Fruchtfleisch, geraspelt, getrocknet		0.35
 Kürbiskerne|pumpkin seeds	H310100	Kürbiskern		0.6
@@ -133,6 +135,7 @@ Sonnenblumenkerne|sunflower seeds	H430100	Sonnenblumenkern		0.6
 Tofu	H861000	Tofu	pack=200
 Walnüsse|Walnuss|Walnusskerne|walnuts	H120100	Walnuss		0.45
 Weiße Bohnen|Bohnen|white beans|beans	H740902	Gartenbohne reif, Konserve, abgetropft	can=255
+Schwarze Bohnen|schwarze Bohne|black beans|black bean	H740902	Gartenbohne reif, Konserve, abgetropft	can=255
 Champignon|Champignons|Pilze|mushroom|mushrooms	K701100	Champignon roh	piece=20
 Gnocchi	K270000	Gnocchi roh
 Kartoffelstärke|Kartoffelmehl|potato starch	K230000	Kartoffelstärke (Kartoffelmehl)		0.6

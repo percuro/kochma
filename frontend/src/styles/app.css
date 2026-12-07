@@ -322,8 +322,6 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .pick .amount { width: auto; font-weight: 400; color: var(--muted); }
 
 /* Form */
-.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
-.grid-3 .field > span { min-height: 2.5em; display: flex; align-items: flex-end; }
 textarea { resize: vertical; line-height: 1.5; }
 .preview > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; font-size: var(--text-sm); color: var(--muted); }
 .preview table { font-size: var(--text-sm); }

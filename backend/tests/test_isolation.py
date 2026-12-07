@@ -47,7 +47,6 @@ ROUTES = {
     ("POST", "/v1/groups/{group_id}/recipes/{recipe_id}/photos/from-url"): (404, {"url": "https://example.org/a.jpg"}),
     ("DELETE", "/v1/groups/{group_id}/recipes/{recipe_id}/photos/{photo_id}"): (404, None),
     ("GET", "/v1/groups/{group_id}/photos/{file}"): (404, None),
-    ("GET", "/v1/groups/{group_id}/recipes/{recipe_id}/consumption"): (404, None),
     ("GET", "/v1/groups/{group_id}/pantry/products/{product_id}"): (404, None),
     ("PATCH", "/v1/groups/{group_id}/pantry/entries/{entry_id}"): (404, {"opened": True}),
     ("POST", "/v1/groups/{group_id}/pantry/log/{batch}/undo"): (404, None),

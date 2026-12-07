@@ -291,10 +291,6 @@ ORDER = [group.key for group in CATALOG]
 # A dislike of the whole names its parts as well
 PARTS: dict[str, tuple[str, ...]] = {"meat": ("pork", "beef", "lamb", "poultry", "offal")}
 
-# Ticked at once for "vegetarian" in the household's settings (the app knows no diets beyond this)
-VEGETARIAN = ("meat", "fish", "crustaceans", "molluscs")
-
-
 # What comes from an animal: a substitute, or a seasoning named after a dish, is none of these
 ANIMAL = frozenset({"meat", "pork", "beef", "lamb", "poultry", "offal", "fish", "crustaceans", "molluscs"})
 

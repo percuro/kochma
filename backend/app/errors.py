@@ -4,7 +4,7 @@ Every error the API raises on purpose carries a machine-readable ``code`` and
 ``params``; the interface translates them. ``message`` is an English fallback
 for API users and logs:
 
-    {"detail": {"code": "trip_overlap", "params": {"start_km": 100, ...}, "message": "..."}}
+    {"detail": {"code": "store_limit", "params": {"max": 12}, "message": "..."}}
 """
 
 from fastapi import HTTPException

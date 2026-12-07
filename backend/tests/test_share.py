@@ -48,6 +48,13 @@ class ShareTest(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(self.sam.get(self.path).json()["share"]["url"], first.json()["url"])
         self.assertRegex(first.json()["url"].rsplit("/", 1)[1], share_service.TOKEN_PATTERN)
 
+    def test_the_export_carries_no_live_link(self):
+        token = self.share()
+        export = self.alex.get(f"{self.base}/export.json")
+        self.assertEqual(export.status_code, 200, export.text)
+        self.assertNotIn(token, export.text)
+        self.assertNotIn("share", export.json()["recipes"][0])
+
     def test_the_link_shows_the_recipe_and_not_what_the_household_says_about_it(self):
         self.alex.put(f"{self.path}/rating", json={"stars": 5})
         self.alex.post(f"{self.path}/cooked", json={"note": "Weniger Salz"})

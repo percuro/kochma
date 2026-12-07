@@ -17,6 +17,12 @@ describe('money', () => {
     expect(isMoney('zwei')).toBe(false);
   });
 
+  it('stops where the server stops', () => {
+    expect(parseMoney('100000')).toBe(10000000);
+    expect(parseMoney('100000,01')).toBeNull();
+    expect(isMoney('150000')).toBe(false);
+  });
+
   it('shows hundredths in the currency of the household', () => {
     const euro = createMoney('EUR', 'de-AT');
     expect(euro.format(249).replace(/\s/g, ' ')).toBe('€ 2,49');

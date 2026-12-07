@@ -319,11 +319,6 @@ class OidcService:
     def _payload(row: OidcLoginState) -> dict:
         return json.loads(row.payload) if row.payload else {}
 
-    def _not_linked_yet(self, identity: Identity, page: str = "/login") -> None:
-        # Checked before a link is used up, so it can be tried with another provider account
-        if self.find_identity(identity) is not None:
-            raise OidcFlowError("oidc_already_linked", page)
-
     # --- Purposes -----------------------------------------------------------
 
     def _login(self, _row, identity: Identity, request: Request, response: Response) -> str:

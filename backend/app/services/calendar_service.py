@@ -9,7 +9,7 @@ A calendar app cannot send a header, so this one route also takes its key in the
 (token_service.QUERY_KEY_ROUTES), and the key needs the scope "calendar", which opens nothing else.
 """
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from urllib.parse import urlsplit
 
 from app import config
@@ -83,6 +83,8 @@ def feed(ctx: GroupContext, today: date) -> str:
         f"X-PUBLISHED-TTL:{REFRESH}",
     ]
     start, end = today - timedelta(days=BACK_DAYS), today + timedelta(days=AHEAD_DAYS)
+    # With METHOD, DTSTAMP is when the feed was written (RFC 5545, 3.8.7.2); SEQUENCE counts the changes
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     for entry in plan_service._entries_between(ctx, start, end):
         summary = _summary(entry)
         if not summary:
@@ -90,8 +92,7 @@ def feed(ctx: GroupContext, today: date) -> str:
         lines += [
             "BEGIN:VEVENT",
             f"UID:plan-{entry.id}@{host}",
-            # When the entry was planned; SEQUENCE counts its changes
-            f"DTSTAMP:{entry.created_at.strftime('%Y%m%dT%H%M%SZ')}",
+            f"DTSTAMP:{stamp}",
             f"SEQUENCE:{max(entry.version - 1, 0)}",
             f"DTSTART;VALUE=DATE:{_day(entry.day)}",
             f"DTEND;VALUE=DATE:{_day(entry.day + timedelta(days=1))}",

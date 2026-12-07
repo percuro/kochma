@@ -24,9 +24,6 @@ from app.services.catalog_service import Kitchen, product_ref, unit_read
 
 logger = logging.getLogger(__name__)
 
-# How often: weekly, every two weeks, every four weeks ("monthly": the same weekday each time)
-INTERVALS = (7, 14, 28)
-
 
 def staple_read(staple: Staple) -> dict:
     return {
@@ -177,9 +174,11 @@ def _run_group(db: Session, group_id: int, now: datetime) -> int:
     )
     added = 0
     for staple in list(staples):
-        membership = db.scalar(
-            select(Membership).where(Membership.group_id == group_id, Membership.user_id == staple.created_by)
-        ) or db.scalar(select(Membership).where(Membership.group_id == group_id).order_by(Membership.id))
+        # In the name of who set it up while they still belong to the household, else of another member
+        active = select(Membership).where(Membership.group_id == group_id, Membership.active.is_(True))
+        membership = db.scalar(active.where(Membership.user_id == staple.created_by)) or db.scalar(
+            active.order_by(Membership.id)
+        )
         if membership is None:
             continue
         ctx = GroupContext(db=db, user=db.get(User, membership.user_id), group=group, membership=membership)

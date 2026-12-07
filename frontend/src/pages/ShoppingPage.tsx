@@ -17,7 +17,7 @@ import { parseFraction } from '../lib/fraction';
 import { amountText, ingredientLine, productName } from '../lib/recipes';
 import { actionError, isLocal, removeAction, retryAction, type QueuedAction, type ShoppingAction } from '../lib/shopping-outbox';
 import { byAisle, intervalsWith, readStore, writeStore } from '../lib/stores';
-import type { Aisle, ListCost, ShoppingItem } from '../lib/types';
+import type { Aisle, ListCost, ShoppingItem, ShoppingList } from '../lib/types';
 
 /** While the list is open, it follows what the other person ticks in the next aisle. */
 const REFRESH_MS = 5_000;
@@ -131,7 +131,7 @@ export function ShoppingPage() {
               </section>
             ))}
           </div>
-          <OpenCost open={open} listedAt={query.dataUpdatedAt} />
+          <OpenCost open={open} list={query.data} />
           {cart > 0 && (
             <div className="cart-bar" role="status">
               <BasketIcon />
@@ -297,18 +297,19 @@ function Refused({ queued, items }: { queued: QueuedAction; items: ShoppingItem[
  * What is still to buy will cost about this much, by the last price of each product. Said only
  * where a line has a price; lines added on the device since are counted once the server has them.
  */
-function OpenCost({ open, listedAt }: { open: ShoppingItem[]; listedAt: number }) {
+function OpenCost({ open, list }: { open: ShoppingItem[]; list: ShoppingList | undefined }) {
   const c = useT().cost;
   const money = useMoney();
   const cost = useGroupQuery<ListCost>('/shopping/cost');
   const { refetch } = cost;
-  // The list was read anew (someone added or ticked something): its prices are asked for again
-  const seen = useRef(listedAt);
+  // The list changed (someone added or ticked something): its prices are asked for again. A poll
+  // that brings the same list keeps the same object (structural sharing), so it asks nothing.
+  const seen = useRef(list);
   useEffect(() => {
-    if (seen.current === listedAt) return;
-    seen.current = listedAt;
+    if (seen.current === list) return;
+    seen.current = list;
     void refetch();
-  }, [listedAt, refetch]);
+  }, [list, refetch]);
   const prices = useMemo(() => new Map((cost.data?.items ?? []).map((item) => [item.item_id, item.cents])), [cost.data]);
   const priced = open.filter((item) => prices.has(item.id));
   if (priced.length === 0) return null;

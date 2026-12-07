@@ -119,7 +119,7 @@ def household(ctx: GroupContext) -> dict:
                 }
                 for line in journal
             ],
-            "recipes": [recipe_service.recipe_read(ctx, recipe, stock, tastes) for recipe in recipes],
+            "recipes": [recipe_service.recipe_read(ctx, recipe, stock, tastes, export=True) for recipe in recipes],
             # Ratings belong to people: kept with the name, not taken over by an import
             "ratings": [
                 {"recipe_id": recipe_id, "name": item["name"], "stars": item["stars"]}

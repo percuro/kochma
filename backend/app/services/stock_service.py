@@ -786,35 +786,6 @@ def ingredient_state(holding: Holding, ingredient, factor: Fraction) -> Ingredie
     return IngredientState(amount, needed, state)
 
 
-def suggest_consumption(ctx: GroupContext, recipe: Recipe, servings: int) -> list[dict]:
-    """What cooking ``recipe`` for ``servings`` takes from the pantry, per ingredient the pantry keeps."""
-    factor = Fraction(servings, recipe.servings)
-    found = holdings(ctx, {ingredient.product_id for ingredient in recipe.ingredients})
-    suggestions = []
-    for ingredient in recipe.ingredients:
-        holding = found.get(ingredient.product_id)
-        if holding is None or holding.product.tracked is not True:
-            continue
-        product = holding.product
-        judged = ingredient_state(holding, ingredient, factor)
-        amount, needed, state = judged.amount, judged.needed, judged.state
-        suggestions.append(
-            {
-                "ingredient_id": ingredient.id,
-                "product": {"id": product.id, "name": product.name},
-                "presence_only": product.presence_only,
-                "amount": amount,
-                "unit": unit_read(ingredient.unit),
-                "stock_amount": needed,
-                "stock_unit": unit_read(product.stock_unit),
-                "available": None if product.presence_only else holding.total,
-                "present": holding.present,
-                "state": state,
-            }
-        )
-    return suggestions
-
-
 @dataclass
 class Used:
     product_id: int

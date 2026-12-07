@@ -39,7 +39,6 @@ from app.schemas.kitchen import (
     ToShopping,
     fields_of,
 )
-from app.schemas.pantry import Suggestion
 from app.services import (
     photo_service,
     recipe_ai,
@@ -183,8 +182,8 @@ def mark_cooked(
     today: date = Depends(get_group_today),
     key: str | None = Depends(idempotency_key),
 ):
-    """Note that the recipe was cooked; ``used`` (from GET …/consumption, as confirmed) is taken from
-    the pantry as one batch."""
+    """Note that the recipe was cooked; ``used`` (what the cook confirmed) is taken from the pantry as
+    one batch."""
     data = data or Cooked()
     used = [stock_service.Used(**fields_of(item)) for item in data.used]
     leftovers = stock_service.Leftovers(**fields_of(data.leftovers)) if data.leftovers else None
@@ -197,17 +196,6 @@ def mark_cooked(
 def delete_cook_note(recipe_id: int, cook_log_id: int, ctx: GroupContext = Depends(require_member)):
     """Remove a note from cooking; that the recipe was cooked that day stays."""
     recipe_service.delete_cook_note(ctx, recipe_id, cook_log_id)
-
-
-@router.get("/recipes/{recipe_id}/consumption", response_model=list[Suggestion])
-def consumption(
-    recipe_id: int,
-    servings: int | None = Query(default=None, ge=1, le=999),
-    ctx: GroupContext = Depends(require_member),
-):
-    """What cooking the recipe for ``servings`` (default: the recipe's) would take from the pantry."""
-    recipe = recipe_service.get_recipe(ctx, recipe_id)
-    return stock_service.suggest_consumption(ctx, recipe, servings or recipe.servings)
 
 
 @router.post("/recipes/{recipe_id}/shopping", response_model=ShoppingAdded)

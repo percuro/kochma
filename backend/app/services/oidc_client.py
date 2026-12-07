@@ -366,8 +366,3 @@ def get_client(settings: OidcSettings) -> OidcClient:
         if client is None:
             client = _clients[settings] = OidcClient(settings)
         return client
-
-
-def reset_clients() -> None:
-    with _clients_lock:
-        _clients.clear()

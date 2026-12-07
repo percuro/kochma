@@ -31,14 +31,6 @@ class GroupContext:
             query = query.filter(Membership.active.is_(True))
         return {row[0] for row in query}
 
-    def require_members(self, *user_ids: int | None) -> None:
-        known = self.member_ids()
-        for user_id in user_ids:
-            if user_id is not None and user_id not in known:
-                raise AppError(
-                    status.HTTP_422_UNPROCESSABLE_CONTENT, "not_a_member", "Person is not a member of the group"
-                )
-
 
 def load_group_context(db: Session, user: User, group_id: int) -> GroupContext:
     membership = (

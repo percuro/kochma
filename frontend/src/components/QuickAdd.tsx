@@ -134,7 +134,7 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
       setLink(null);
       if (outcome.kind === 'saved') navigate(`/g/${gid}/recipes/${outcome.id}`, { state: { imported: outcome.imported } });
       else if (outcome.kind === 'savedAll') toast(q.savedAll(outcome.count));
-      else navigate(`/g/${gid}/recipes/new`, { state: { draft: outcome.draft, photosId: null } });
+      else navigate(`/g/${gid}/recipes/new`, { state: { draft: outcome.draft } });
     },
   });
   const { mutate } = run;

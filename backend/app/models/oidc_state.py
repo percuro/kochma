@@ -12,7 +12,6 @@ PURPOSE_REAUTH = "reauth"
 # A one-time link: group invitation, personal link, instance invitation, password reset
 PURPOSE_INVITE = "invite"
 PURPOSE_SETUP = "setup"
-PURPOSES = (PURPOSE_LOGIN, PURPOSE_REGISTER, PURPOSE_LINK, PURPOSE_REAUTH, PURPOSE_INVITE, PURPOSE_SETUP)
 
 
 class OidcLoginState(Base):

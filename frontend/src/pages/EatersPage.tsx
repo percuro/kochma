@@ -11,7 +11,7 @@ import { errorText } from '../lib/api';
 import type { Dislike, DislikeLevel, Eater, FoodGroup, Product } from '../lib/types';
 
 const useEaters = () => useGroupQuery<Eater[]>('/eaters');
-// Ticked at once for "vegetarian" (as app.services.food_groups.VEGETARIAN)
+// Ticked at once for "vegetarian": meat (with its parts), fish and seafood
 const VEGETARIAN = ['meat', 'fish', 'crustaceans', 'molluscs'];
 
 /** Everyone the household cooks for, and what each of them does not like or cannot eat. */

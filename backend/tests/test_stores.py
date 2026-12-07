@@ -4,7 +4,7 @@ import json
 import unittest
 from datetime import UTC, date, datetime, timedelta
 
-from app.models.shopping import Staple
+from app.models.shopping import ShoppingItem, Staple
 from app.services import staple_service
 from tests.support import GroupSetupMixin
 
@@ -98,6 +98,9 @@ class StoreTests(GroupSetupMixin, unittest.TestCase):
         # An aisle the file does not have is refused
         export["stores"][0]["aisles"][0]["aisle_id"] = 99999
         self.assertEqual(self.alex.post("/v1/groups/import", content=json.dumps(export).encode()).status_code, 422)
+        # More stores than a household may have are refused, as through the API
+        export["stores"] = [dict(export["stores"][1], name=f"Geschäft {n}") for n in range(13)]
+        self.assertEqual(self.alex.post("/v1/groups/import", content=json.dumps(export).encode()).status_code, 422)
 
 
 class StapleTests(GroupSetupMixin, unittest.TestCase):
@@ -137,6 +140,17 @@ class StapleTests(GroupSetupMixin, unittest.TestCase):
         # A second round on the same day adds nothing
         self.assertEqual(self.run_on(TODAY + timedelta(days=7)), 0)
         self.assertEqual(len(self.items()), 2)
+
+    def test_a_staple_of_someone_who_left_is_added_in_the_name_of_a_member(self):
+        self.typed("Kaffee", 7, client=self.sam)
+        item = self.alex.get(f"{self.base}/shopping").json()["items"][0]
+        self.alex.patch(f"{self.base}/shopping/{item['id']}", json={"checked": True})
+        left = self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"active": False})
+        self.assertEqual(left.status_code, 200, left.text)
+        self.assertEqual(self.run_on(TODAY + timedelta(days=7)), 1)
+        with self.env.SessionLocal() as db:
+            added = db.query(ShoppingItem).order_by(ShoppingItem.id.desc()).first()
+            self.assertEqual(added.created_by, self.alex_id)
 
     def test_what_still_waits_on_the_list_is_not_added_twice(self):
         self.typed("Kaffee", 14)
@@ -277,4 +291,7 @@ class StapleTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(plain(moved), plain(self.staples()))
         # The same product twice in a file is refused
         export["staples"].append(export["staples"][0])
+        self.assertEqual(self.alex.post("/v1/groups/import", content=json.dumps(export).encode()).status_code, 422)
+        # So is an interval the app does not offer
+        export["staples"] = [dict(export["staples"][0], every_days=1)]
         self.assertEqual(self.alex.post("/v1/groups/import", content=json.dumps(export).encode()).status_code, 422)

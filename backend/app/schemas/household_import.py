@@ -262,7 +262,8 @@ class StapleFile(_Row):
     amount: Amount | None = None
     unit_id: int | None = None
     note: str | None = Field(default=None, max_length=200)
-    every_days: int = Field(ge=1, le=366)
+    # The intervals the app offers (app.schemas.shops)
+    every_days: Literal[7, 14, 28]
     next_on: date
     paused: bool = False
 
@@ -283,7 +284,8 @@ class HouseholdExportFile(_Row):
     ratings: list[RatingFile] = Field(default_factory=list)
     cook_log: list[CookFile] = Field(default_factory=list)
     shopping_list: list[ShoppingFile] = Field(default_factory=list)
-    stores: list[StoreFile] = Field(default_factory=list, max_length=50)
+    # As many as a household may have (app.services.store_service.MAX_STORES)
+    stores: list[StoreFile] = Field(default_factory=list, max_length=12)
     staples: list[StapleFile] = Field(default_factory=list, max_length=2000)
     meal_slots: list[SlotFile] = Field(default_factory=list)
     meal_plan: list[PlanFile] = Field(default_factory=list)

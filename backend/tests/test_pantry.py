@@ -339,21 +339,17 @@ class PantryTests(GroupSetupMixin, unittest.TestCase):
         }
         return self.alex.post(f"{self.base}/recipes", json=recipe).json()
 
-    def test_cooking_suggests_what_it_takes_and_books_what_was_confirmed(self):
+    def test_cooking_books_what_was_confirmed(self):
         flour = self.bought("1 kg Mehl")["product_id"]
-        self.bought("250 ml Milch")
+        milk = self.bought("250 ml Milch")["product_id"]
         recipe = self.recipe()
-        suggested = self.alex.get(f"{self.base}/recipes/{recipe['id']}/consumption", params={"servings": 8}).json()
-        states = {item["product"]["name"]: (item["stock_amount"], item["state"]) for item in suggested}
-        # Eggs and salt are not kept in the pantry yet: not suggested
-        self.assertEqual(states, {"Mehl": ("240", "enough"), "Milch": ("500", "short")})
         cooked = self.alex.post(
             f"{self.base}/recipes/{recipe['id']}/cooked",
             json={
                 "servings": 8,
                 "used": [
                     {"product_id": flour, "amount": "240", "unit_id": self.unit("g")["id"]},
-                    {"product_id": suggested[1]["product"]["id"], "amount": "500", "unit_id": self.unit("ml")["id"]},
+                    {"product_id": milk, "amount": "500", "unit_id": self.unit("ml")["id"]},
                 ],
             },
         )

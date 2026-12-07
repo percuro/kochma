@@ -219,24 +219,6 @@ class ToPutAway(BaseModel):
     item_ids: list[int]
 
 
-class Suggestion(BaseModel):
-    """What cooking takes from the pantry for one ingredient."""
-
-    ingredient_id: int
-    product: ProductRef
-    presence_only: bool
-    # Scaled to the portions, in the ingredient's unit
-    amount: Amount | None
-    unit: UnitRead | None
-    # The same in the product's stock unit; None when it cannot be converted
-    stock_amount: Amount | None
-    stock_unit: UnitRead | None
-    available: Amount | None
-    present: bool
-    # enough, short, missing, or unknown (the units cannot be compared)
-    state: str
-
-
 class JournalLine(BaseModel):
     id: int
     batch: int

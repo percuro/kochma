@@ -717,19 +717,6 @@ export interface Booked {
   replayed: boolean;
 }
 
-export interface Suggestion {
-  ingredient_id: number;
-  product: { id: number; name: string };
-  presence_only: boolean;
-  amount: Amount | null;
-  unit: Unit | null;
-  stock_amount: Amount | null;
-  stock_unit: Unit | null;
-  available: Amount | null;
-  present: boolean;
-  state: 'enough' | 'short' | 'missing' | 'unknown';
-}
-
 export interface JournalLine {
   id: number;
   batch: number;

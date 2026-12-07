@@ -1,33 +1,3 @@
-/**
- * The photos a recipe was read from, kept in memory from the import page to the form: there one
- * of them can become the recipe's photo. They are too large for the router's state, and they
- * are gone when the page is reloaded, which is fine: the draft is too.
- */
-export interface ImportPhoto {
-  key: string;
-  blob: Blob;
-  url: string;
-}
-
-const kept = new Map<string, ImportPhoto[]>();
-
-/** Keep the photos of one import; returns the id to find them again. */
-export function keepImportPhotos(id: string, photos: ImportPhoto[]): string {
-  // Only the last import matters
-  for (const [other, old] of kept) {
-    if (other !== id) {
-      old.forEach((photo) => URL.revokeObjectURL(photo.url));
-      kept.delete(other);
-    }
-  }
-  kept.set(id, photos);
-  return id;
-}
-
-export function importPhotos(id: string | null | undefined): ImportPhoto[] {
-  return (id && kept.get(id)) || [];
-}
-
 /** Bytes as base64 without going through a string of the whole file at once. */
 export async function toBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
