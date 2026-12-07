@@ -2,6 +2,18 @@
 
 From 1.0 on, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance and the shopping list with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.1.0-rc.8 (2026-12-07)
+
+A review of everything new in 1.1: fixes, and code that no longer did anything taken out.
+
+- **Nutrition values:** "green pepper" and "yellow pepper" were counted as black pepper, "schwarze Bohnen", "rote Bohnen" and "black beans" as white beans. Green and yellow bell peppers now have values of their own, red beans count as kidney beans, black beans as the garden beans they are.
+- **The shopping list** asks for the cost of its open lines only when the list changed, no longer every few seconds while it is open.
+- **Bought regularly:** what someone set up who has since left the household is still put on the list, now in the name of a member.
+- **Prices:** a price field no longer takes more than the server does (100,000.00); before, putting away a whole cart failed on one such line.
+- Four errors had no text of their own and showed the English message of the server (an unknown currency, no emoji, an unknown food, an unknown site).
+- For other apps: the recipes of the household export no longer carry the address of a shared recipe (a working public link in a file kept anywhere) nor its cook notes (they are in `cook_log` as before). Importing a household keeps to the limits of the app: at most 12 shops, regular purchases every 7, 14 or 28 days. The calendar feed writes `DTSTAMP` as the time the feed was made, as RFC 5545 asks when `METHOD` is present. The internal route `GET …/recipes/{id}/consumption` is gone; cooking works out what it takes in the browser.
+- For operators: no new setting, no database migration.
+
 ## 1.1.0-rc.7 (2026-12-06)
 
 The pantry at a glance.
