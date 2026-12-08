@@ -2,8 +2,8 @@
 # The upgrade test on this machine: builds the image of the working tree and the images of earlier
 # releases from their git tags, then runs run.sh from each of them.
 #
-#   e2e/upgrade/local.sh                          from v0.1.0-rc.2, v0.3.0-rc.1 and the previous release
-#   e2e/upgrade/local.sh v0.4.0-rc.1              from one release
+#   e2e/upgrade/local.sh                          from v1.1.0, the first release, and the previous one
+#   e2e/upgrade/local.sh v1.1.0                   from one release
 #   ENGINE=docker e2e/upgrade/local.sh            with Docker instead of Podman
 #
 # Port 8010 (PORT) must be free. Old images are kept (localhost/app-old:<tag>), so a second run is quick.
@@ -23,7 +23,7 @@ previous() {
 if [ $# -gt 0 ]; then
   bases=("$@")
 else
-  bases=(v0.1.0-rc.2 v0.3.0-rc.1)
+  bases=(v1.1.0)
   last="$(previous)"
   case " ${bases[*]} " in *" $last "*) ;; *) bases+=("$last") ;; esac
 fi

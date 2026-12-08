@@ -101,11 +101,11 @@ Without Docker, run `uvicorn app.web:application` with `FRONTEND_DIST=../fronten
 `e2e/upgrade/local.sh` starts an earlier release, creates data through its API (recipes with a photo, the shopping list, a second member, and the pantry and the meal plan where the release has them), then starts the image of the working tree on the same volume. Every row must be unchanged, the instance must still work, and a dump must restore every row. The old images are built from their git tags (`localhost/app-old:<tag>`) and kept for the next run.
 
 ```sh
-e2e/upgrade/local.sh                  # from v0.1.0-rc.2, v0.3.0-rc.1 and the previous release
-e2e/upgrade/local.sh v0.4.0-rc.1      # from one release
+e2e/upgrade/local.sh                  # from v1.1.0 and the previous release
+e2e/upgrade/local.sh v1.1.0           # from one release
 ```
 
-It uses port 8010 (`PORT`). CI runs it from the first release and from the previous one. `backend/tests/test_migrations.py` does the same for the migrations alone, in a second: a household in the schema of 0.1, upgraded and downgraded again.
+It uses port 8010 (`PORT`). CI runs it from the previous release. `backend/tests/test_migrations.py` does the same for the migrations alone, in a second: a household in the schema of 0.1, upgraded and downgraded again.
 
 ## The food composition table
 

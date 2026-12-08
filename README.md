@@ -4,7 +4,7 @@
 
 A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a shopping list and a pantry that know about each other. Plan the week from your recipes, get a shopping list that leaves out what is already there, tick things off in the shop without a connection, and let cooking take from the pantry what the recipe used.
 
-> Status: **1.1 in the making** (release candidates); 1.1.0 will be the first release. From then on, what other apps use (the day at a glance, the shopping list and the calendar feed with a key), the settings, the export of a household and the data volume stay compatible until 2.0; see [Stability](docs/api.md#stability).
+> Status: **1.1.0**, the first release. What other apps use (the day at a glance, the shopping list and the calendar feed with a key), the settings, the export of a household and the data volume stay compatible until 2.0; see [Stability](docs/api.md#stability).
 
 ## What is there
 
@@ -36,7 +36,8 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 ## Roadmap
 
 - **1.0:** a stable API and export format, a demo mode, checks with a screen reader
-- **1.1** (in the making, one release candidate per step): a week suggested in one go, a note from cooking, "Apfel" and "Äpfel" as one product (rc.1) · several shops with their own order of aisles, and things bought regularly (rc.2) · the plan as a calendar feed, printing, a recipe shared by link (rc.3) · nutrition values from the German food composition table BLS (rc.4) · prices, what a recipe and a week cost, a budget (rc.5) · the pantry as tiles with a picture for each product (rc.7)
+- **1.1:** a week suggested in one go, a note from cooking, "Apfel" and "Äpfel" as one product · several shops with their own order of aisles, and things bought regularly · the plan as a calendar feed, printing, a recipe shared by link · nutrition values from the German food composition table BLS · prices, what a recipe and a week cost, a budget · the pantry as tiles with a picture for each product
+- **1.2** (planned): portions per person, the nutrition of a week, what is in season, a shop receipt read into the pantry
 - **Later:** ideas and wishes are collected in the issues; nothing is promised yet
 
 ## Documentation

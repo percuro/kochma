@@ -2,7 +2,7 @@
 # Upgrade test: an instance of an earlier release gets data, then the new image starts on the same
 # volume. Everything that existed must still be there and work.
 #
-#   e2e/upgrade/run.sh localhost/app-old:v0.1.0-rc.2 app:e2e
+#   e2e/upgrade/run.sh localhost/app-old:v1.1.0 app:e2e
 #
 # Creates data only with API calls that exist since 0.1; the pantry (0.3) and the meal plan (0.4)
 # get data when the old release has them. ENGINE (default docker), PORT (default 8000).

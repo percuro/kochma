@@ -11,7 +11,7 @@ from tests.support import GroupSetupMixin
 # What differs between an export and the export of its import, by design
 VOLATILE = {"exported_at", "app_version"}
 # A complete export of 1.0 (written once from the household of HouseholdImportTest.setUp). Every
-# 1.x must import it: never change or rewrite this file after 1.0.0 is published.
+# 1.x must import it: never change or rewrite this file.
 EXPORT_1_0 = Path(__file__).parent / "fixtures" / "household-export-1.0.json"
 # The same for 1.1.0, the first release (with shops, staples, prices, pictures and cook notes)
 EXPORT_1_1 = Path(__file__).parent / "fixtures" / "household-export-1.1.json"

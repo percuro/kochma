@@ -2,6 +2,23 @@
 
 From 1.1.0, the first release, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.1.0 (2026-12-15)
+
+The first release. Everything below this section led up to it in release candidates on one instance with real data; this is what kochma is now, in short.
+
+- **Recipes** written the way you would write them down, one ingredient per line, taken apart into amount, unit and product; portions scale exactly. A recipe comes from a web address pasted into one field, from another recipe app (Paprika, Nextcloud Cookbook, Mealie, Tandoor), from a page in your browser, or, with your own key for the Anthropic API, from a photo or a text.
+- **Cooking mode** on the whole screen, one step at a time with the ingredients it names, timers from the text; at the end everyone rates for themselves and a note waits for next time.
+- **A meal plan** with your own meals of the day, leftovers, cooking ahead and freezing; a week suggested from your own recipes by fixed rules, or repeated; what a planned recipe still needs goes on the list with one tap.
+- **A shopping list** for the household, sorted by the aisles of each shop you go to, with things bought regularly, working without a connection.
+- **A pantry** that counts exactly, books out what cooking used, scans barcodes, and shows itself as a list or as tiles with a picture for each product.
+- **Who eats with you**, with dislikes and allergies by food group or product; **nutrition values** from the German food composition table (BLS 4.0); **prices**, what a recipe and a week cost, and a weekly budget.
+- **Out of the app:** a recipe shared by a link without an account, the plan as a calendar feed, printing; keys for Home Assistant and shortcuts.
+- **For operators:** one container and one SQLite file, login through your own OpenID Connect provider, optional e-mail and push reminders, a demo mode, signed images.
+
+What stays compatible until 2.0 is described in [Stability](docs/api.md#stability): the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume. Updates are tested from this release on.
+
+Since 1.1.0-rc.9: the end-to-end tests of barcodes and of other sites also run in CI.
+
 ## 1.1.0-rc.9 (2026-12-07)
 
 Polish before 1.1.0, and what other apps can rely on from then.
