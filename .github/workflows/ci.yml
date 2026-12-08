@@ -96,7 +96,8 @@ jobs:
             -e REGISTRATION=open -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
             -e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail \
             -e PUSH_DIR=/push -v /tmp/push:/push -e IMPORT_ALLOWED_HOSTS=localhost \
-            -e ANTHROPIC_API_KEY=test -e ANTHROPIC_BASE_URL=http://localhost:8766 app:ci
+            -e ANTHROPIC_API_KEY=test -e ANTHROPIC_BASE_URL=http://localhost:8766 \
+            -e BARCODE_LOOKUP_URL=http://localhost:8767 -e WEB_SOURCES=Testseite=http://localhost:8768/feed.xml app:ci
           for i in $(seq 1 60); do
             curl -fsS http://localhost:8000/api/health && break
             sleep 1
@@ -136,6 +137,9 @@ jobs:
           E2E_IMPORT: "1"
           # The tests of the import by photo and text start a stand-in for the Anthropic API themselves
           E2E_AI: "1"
+          # Open Food Facts and the sites of "From other sites" are stand-ins on 8767 and 8768
+          E2E_BARCODE: "1"
+          E2E_WEB: "1"
         run: npx playwright test
       - name: Server log
         if: failure()
@@ -148,27 +152,24 @@ jobs:
           retention-days: 7
 
   upgrade:
-    # An instance of an earlier release gets data, then this image starts on the same volume
+    # An instance of the previous release gets data, then this image starts on the same volume
     # (e2e/upgrade/run.sh). The old image is built from its tag, so no registry is needed.
+    # Earlier tags are tested on a maintainer's machine before a release (docs/development.md).
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        from: ["v0.1.0-rc.2", "previous"]
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Upgrade from ${{ matrix.from }}
+      - name: Upgrade from the previous release
         env:
           ENGINE: docker
           PORT: "8000"
         run: |
-          from="${{ matrix.from }}"
-          if [ "$from" = previous ]; then
-            from=$(git tag --list 'v[0-9]*' --no-contains HEAD --sort=-v:refname | head -1)
+          from=$(git tag --list 'v[0-9]*' --no-contains HEAD --sort=-v:refname | head -1)
+          if [ -z "$from" ]; then
+            echo "No earlier release, nothing to upgrade from"
+            exit 0
           fi
-          test -n "$from"
           e2e/upgrade/local.sh "$from"
 
   private-terms:
