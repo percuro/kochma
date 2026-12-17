@@ -29,3 +29,21 @@ export function clearHashParams(): void {
 export function callbackErrorText(code: string | undefined): string {
   return code ? describeError({ code, params: {}, message: code }) : '';
 }
+
+/** Opened from another app with ?via=provider (vorzimma): log in at the provider at once. */
+export function isViaProvider(search: string): boolean {
+  return new URLSearchParams(search).get('via') === 'provider';
+}
+
+/** The query without `via`, for replacing the address: "?a=1", or "" when nothing is left. */
+export function withoutVia(search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete('via');
+  const rest = params.toString();
+  return rest ? `?${rest}` : '';
+}
+
+/** Where a login at the provider comes back to: this page, when the server takes it (a plain path). */
+export function loginReturnPath(pathname: string): string {
+  return /^\/(?![/\\])[A-Za-z0-9._~/-]{0,63}$/.test(pathname) ? pathname : '/';
+}

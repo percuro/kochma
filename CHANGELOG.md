@@ -2,6 +2,11 @@
 
 From 1.1.0, the first release, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.2.0 (2026-12-16)
+
+- **Opened from another app, logged in:** with `?via=provider` in the address, kochma starts the login at the provider right away instead of showing its login page, and comes back to the page that was asked for. vorzimma, the household's overview, opens kochma this way. A failed login ends on the login page with its message, once. See [Login through your own provider](docs/oidc.md#opened-from-another-app-viaprovider).
+- A login at the provider now always comes back to the page it started from, not to the start page.
+
 ## 1.1.0 (2026-12-15)
 
 The first release. Everything below this section led up to it in release candidates on one instance with real data; this is what kochma is now, in short.

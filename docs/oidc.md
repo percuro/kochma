@@ -137,6 +137,17 @@ Register a web application (confidential client) with the redirect URI above and
 
 The home-screen app has its own cookie storage. The login at the provider opens inside the app and returns to it. This depends on iOS and the provider and has not been verified on a real device for every provider. If the app ends up in Safari instead, or you stay on the login page, use a kochma password in the home-screen app (keep `PASSWORD_LOGIN=on` and set one on the profile page).
 
+## Opened from another app (`?via=provider`)
+
+An app that links to kochma, such as vorzimma, the overview of the household by the same author, can add `?via=provider` to the address: `https://kochma.example.org/?via=provider`, or a page, `…/g/1/shopping?via=provider`. Without a session, kochma then skips its login page, starts the login at the provider right away and comes back to that page. Someone who is still logged in at the provider sees no login at all; someone logged in here already just sees the page.
+
+- It needs `OIDC_ISSUER`; without it, the login page shows as usual.
+- The parameter leaves the address before anything else happens. A login that fails comes back to the login page with its message (for example `oidc_no_account`) and does not start again: there is no loop.
+- Only a path of kochma is taken as the page to come back to (letters, digits and `/ . _ ~ -`, at most 64 characters); anything else comes back to the start page.
+- Links for people who log in with a password should not carry it: they would land at the provider.
+
+How often people see the provider's login depends on how long it keeps them logged in (in Pocket ID: *Session duration*).
+
 ## Troubleshooting
 
 The callback sends errors back into the app as a code in the address (`/login#error=…`, on the profile page for linking and confirming); the page shows them translated. The server log has the details (`OIDC login failed: …`).

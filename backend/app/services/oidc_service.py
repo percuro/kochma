@@ -57,8 +57,22 @@ STATE_COOKIE_NAME = "app_oidc"
 STATE_TTL = timedelta(minutes=10)
 # Where the web app may be sent back to after link/reauth
 RETURN_PATHS = ("/", "/profile", "/admin")
+# Where a login may return to: any page of this app, as a path (/g/1/today). Never another host
+# (//host, /\host), never a query; the column holds 64 characters.
+LOGIN_RETURN_PATH = re.compile(r"/(?![/\\])[A-Za-z0-9._~/-]{0,63}")
 # Starts and failed callbacks per IP address (each start writes a row)
 oidc_rate_limiter = LoginRateLimiter("oidc", account_limit=30, ip_limit=30)
+
+
+def login_return_path(value: str | None) -> str | None:
+    """The page a login started from, when it is a plain path of this app; otherwise None ("/")."""
+    return value if value is not None and LOGIN_RETURN_PATH.fullmatch(value) else None
+
+
+def stored_return_path(purpose: str, value: str | None) -> str | None:
+    if purpose == PURPOSE_LOGIN:
+        return login_return_path(value)
+    return value if value in RETURN_PATHS else None
 
 
 def require_settings() -> OidcSettings:
@@ -154,7 +168,7 @@ class OidcService:
                 invitation_id=found.id if isinstance(found, Invitation) else None,
                 invite_id=found.id if isinstance(found, Invite) else None,
                 payload=json.dumps(payload) if payload is not None else None,
-                return_to=return_to if return_to in RETURN_PATHS else None,
+                return_to=stored_return_path(purpose, return_to),
                 expires_at=now + STATE_TTL,
                 created_at=now,
             )
@@ -321,7 +335,7 @@ class OidcService:
 
     # --- Purposes -----------------------------------------------------------
 
-    def _login(self, _row, identity: Identity, request: Request, response: Response) -> str:
+    def _login(self, row, identity: Identity, request: Request, response: Response) -> str:
         link = self.find_identity(identity)
         if link is not None:
             user = link.user
@@ -330,7 +344,7 @@ class OidcService:
                 raise OidcFlowError("account_disabled")
             self._refresh(link, identity)
             self._sign_in(user, request, response)
-            return "/"
+            return row.return_to or "/"
         settings = require_settings()
         if not settings.auto_create:
             logger.info("OIDC login refused: no account for this subject")
@@ -343,7 +357,7 @@ class OidcService:
         self._attach(user, identity, new_account=True)
         self.db.commit()
         self._sign_in(user, request, response)
-        return "/"
+        return row.return_to or "/"
 
     def _register(self, row, identity: Identity, request: Request, response: Response) -> str:
         """Open registration through the provider: the account exists right away (the provider vouches)."""
