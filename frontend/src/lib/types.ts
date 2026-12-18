@@ -93,6 +93,8 @@ export interface Meta {
   oidc: { label: string | null } | null;
   /** A public demo that resets itself every hour (DEMO_MODE): its shared account; null = a normal instance */
   demo?: { username: string; password: string } | null;
+  /** The household's overview (VORZIMMA_URL); opened from there, the top bar links back */
+  vorzimma_url?: string | null;
 }
 
 export interface DeviceSession {

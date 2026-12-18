@@ -26,6 +26,7 @@ export const de = {
     name: 'Name',
   },
   nav: {
+    backHome: (name: string) => `Zurück zu ${name}`,
     areas: 'Bereiche',
     skip: 'Zum Inhalt',
     plan: 'Plan',

@@ -26,7 +26,8 @@ import { clearBookings } from '../lib/pantry-outbox';
 // Someone signed in never needs these; they are loaded when the session is gone or on the first run
 const LoginPage = lazy(() => loadChunk(() => import('../pages/LoginPage')).then((module) => ({ default: module.LoginPage })));
 const SetupPage = lazy(() => loadChunk(() => import('../pages/SetupPage')).then((module) => ({ default: module.SetupPage })));
-import { BasketIcon, BookIcon, CalendarIcon, ListIcon, PantryIcon, UserIcon } from './Icons';
+import { BasketIcon, BookIcon, CalendarIcon, ChevronLeftIcon, ListIcon, PantryIcon, UserIcon } from './Icons';
+import { openedFromHome } from '../lib/entry';
 import { BrandMark } from './BrandMark';
 
 export function AppLayout() {
@@ -144,6 +145,7 @@ function SignedIn({ me }: { me: Me }) {
     <SessionContext.Provider value={me}>
       <a className="skip-link" href="#content">{t.nav.skip}</a>
       {!immersive && <header className="topbar">
+        <HomeLink />
         <NavLink to="/" className="brand"><BrandMark />{APP_NAME}</NavLink>
         {inGroup && (
           <nav className="appnav" aria-label={t.nav.areas}>
@@ -263,5 +265,21 @@ function UpdateBanner() {
         {t.app.reload}
       </button>
     </div>
+  );
+}
+
+/**
+ * The way back to the household's overview: only in a tab opened from there (lib/entry.ts), and
+ * only to the address the operator configured (VORZIMMA_URL), never one from the request.
+ */
+function HomeLink() {
+  const t = useT();
+  const url = useMeta().data?.vorzimma_url;
+  if (!url || !openedFromHome()) return null;
+  return (
+    <a className="home-link" href={url} aria-label={t.nav.backHome('vorzimma')}>
+      <ChevronLeftIcon />
+      vorzimma
+    </a>
   );
 }

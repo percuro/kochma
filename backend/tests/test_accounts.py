@@ -41,6 +41,12 @@ class MetaAndRegistrationTests(unittest.TestCase):
         self.assertEqual(meta["links"]["imprint_url"], "https://example.org/imprint")
         self.assertEqual(meta["limits"]["members_per_group"], 3)
 
+    def test_meta_names_the_household_overview(self):
+        self.assertIsNone(self.env.client(None).get("/v1/meta").json()["vorzimma_url"])
+        with mock.patch.dict("os.environ", {"VORZIMMA_URL": "https://home.example.org"}):
+            meta = self.env.client(None).get("/v1/meta").json()
+        self.assertEqual(meta["vorzimma_url"], "https://home.example.org")
+
     def test_registration_closed_by_default(self):
         self.env.create_user("alex", role="admin")
         self.assertEqual(code(self.register(), 403), "registration_closed")
