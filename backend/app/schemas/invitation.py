@@ -121,6 +121,8 @@ class MetaRead(BaseModel):
     # Passwords can be used (PASSWORD_LOGIN), and the OIDC provider if one is set up
     password_login: bool = True
     oidc: OidcMeta | None = None
+    # The household's overview (VORZIMMA_URL); opened from there, a link leads back
+    vorzimma_url: str | None = None
     # Recipes can be read from a web address (URL_IMPORT)
     url_import: bool = True
     # Recipes can be read from photos and texts by a model (the operator brought a key)

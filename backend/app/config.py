@@ -198,6 +198,14 @@ def get_operator_links() -> dict[str, str | None]:
     }
 
 
+def get_vorzimma_url() -> str | None:
+    """The household's overview (vorzimma): opened from there, the app shows a link back to it."""
+    value = _optional_url("VORZIMMA_URL")
+    if value and not urlsplit(value).netloc:
+        raise ConfigError(f"VORZIMMA_URL needs a host, e.g. https://home.example.org (got {value!r})")
+    return value
+
+
 LIMIT_NAMES = ("MAX_GROUPS_PER_USER", "MAX_MEMBERS_PER_GROUP")
 
 
@@ -556,6 +564,7 @@ def validate() -> None:
     get_default_timezone()
     get_registration_mode()
     get_operator_links()
+    get_vorzimma_url()
     for name in LIMIT_NAMES:
         get_limit(name)
     get_inactive_delete_months()

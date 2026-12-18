@@ -2,6 +2,13 @@
 
 From 1.1.0, the first release, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.3.0 (2026-12-18)
+
+- **Fixed:** opened with `?via=provider` by someone already signed in, the start page stayed blank: taking the parameter off the address undid the start's redirect. The marks of another app now leave the address before the app starts.
+- **The way back to vorzimma:** with `VORZIMMA_URL` set, a tab that vorzimma opened (`from=home` in the address) shows *vorzimma* with an arrow before the word mark, a link to that address. It stays while the tab stays in kochma, also through a login at the provider. Opened on its own, kochma shows no such link, and the address of the link only ever comes from the setting. See [Opened from another app](docs/oidc.md#opened-from-another-app-viaprovider).
+- Design language v5.
+- No migration.
+
 ## 1.2.0 (2026-12-16)
 
 - **Opened from another app, logged in:** with `?via=provider` in the address, kochma starts the login at the provider right away instead of showing its login page, and comes back to the page that was asked for. vorzimma, the household's overview, opens kochma this way. A failed login ends on the login page with its message, once. See [Login through your own provider](docs/oidc.md#opened-from-another-app-viaprovider).

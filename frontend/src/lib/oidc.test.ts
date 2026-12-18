@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isViaProvider, loginReturnPath, parseHashParams, withoutVia } from './oidc';
+import { loginReturnPath, parseHashParams } from './oidc';
 
 describe('parseHashParams', () => {
   it('reads what the OIDC callback puts in the fragment', () => {
@@ -9,19 +9,7 @@ describe('parseHashParams', () => {
   });
 });
 
-describe('?via=provider', () => {
-  it('is read only with exactly that value', () => {
-    expect(isViaProvider('?via=provider')).toBe(true);
-    expect(isViaProvider('?a=1&via=provider')).toBe(true);
-    expect(isViaProvider('?via=other')).toBe(false);
-    expect(isViaProvider('')).toBe(false);
-  });
-
-  it('leaves the address without touching the rest of the query', () => {
-    expect(withoutVia('?via=provider')).toBe('');
-    expect(withoutVia('?a=1&via=provider&b=2')).toBe('?a=1&b=2');
-  });
-
+describe('loginReturnPath', () => {
   it('comes back to this page only when it is a plain path', () => {
     expect(loginReturnPath('/g/1/today')).toBe('/g/1/today');
     expect(loginReturnPath('/')).toBe('/');
