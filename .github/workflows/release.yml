@@ -83,7 +83,7 @@ jobs:
           push-to-registry: true
 
       # No major tag exists for this action: pinned to a release
-      - uses: sigstore/cosign-installer@v4.1.3
+      - uses: sigstore/cosign-installer@v4.1.4
 
       - name: Sign the image (keyless, with this workflow's identity)
         env:
