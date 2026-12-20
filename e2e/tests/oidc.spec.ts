@@ -93,13 +93,36 @@ test.describe('login through OIDC (Dex)', () => {
     await expect(joined.page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
     await joined.context.close();
 
-    // A new device without a session: straight to the provider, then back to the same page
+    // A new device without a session: straight to the provider, then back to the same page; the
+    // way back to vorzimma survives the trip to the provider
     const { context, page } = await anonymousPage(browser);
-    await page.goto(`/g/${joined.group.id}/shopping?via=provider`);
+    await page.goto(`/g/${joined.group.id}/shopping?via=provider&from=home`);
     await atDex(page);
     await dexLogin(page, 'anna@example.org');
     await expect(page).toHaveURL(new RegExp(`/g/${joined.group.id}/shopping$`));
     await expect(page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Zurück zu vorzimma' })).toHaveAttribute('href', 'https://home.example.org');
+    await context.close();
+  });
+
+  test('opened from vorzimma while signed in: the start leads on, and a link leads back', async ({ browser, request }) => {
+    const { context, page, group } = await joinWithDex(browser, request, 'anna@example.org');
+    // Up to the release before, taking the marks off undid the start's redirect: the page stayed blank
+    await page.goto('/?via=provider&from=home');
+    await expect(page).toHaveURL(new RegExp(`/g/${group.id}/plan$`));
+    await expect(page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+    const back = page.getByRole('link', { name: 'Zurück zu vorzimma' });
+    await expect(back).toHaveAttribute('href', 'https://home.example.org');
+    // It stays while the tab stays in the app
+    await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Rezepte' }).click();
+    await expect(page).toHaveURL(new RegExp(`/g/${group.id}/recipes$`));
+    await expect(back).toBeVisible();
+
+    // Opened on its own, in another tab: no way back
+    const alone = await context.newPage();
+    await alone.goto('/');
+    await expect(alone.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+    await expect(alone.getByRole('link', { name: 'Zurück zu vorzimma' })).toHaveCount(0);
     await context.close();
   });
 

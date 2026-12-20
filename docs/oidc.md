@@ -148,6 +148,8 @@ An app that links to kochma, such as vorzimma, the overview of the household by 
 
 How often people see the provider's login depends on how long it keeps them logged in (in Pocket ID: *Session duration*).
 
+vorzimma also adds `from=home` when it opens kochma in a browser tab (not from its installed app, whose phone window has its own *Done*). With `VORZIMMA_URL` set, that tab then shows *vorzimma* with an arrow before the word mark: a plain link to that address, kept for the tab (also through the login at the provider) and gone in a tab opened otherwise. The address never comes from the link that opened kochma, so nobody can make it point elsewhere. Since 1.3.0; before, someone already signed in saw a blank start page when the address carried `?via=provider`.
+
 ## Troubleshooting
 
 The callback sends errors back into the app as a code in the address (`/login#error=…`, on the profile page for linking and confirming); the page shows them translated. The server log has the details (`OIDC login failed: …`).

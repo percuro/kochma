@@ -23,6 +23,15 @@ class ConfigTest(unittest.TestCase):
         with self.env(), self.assertRaises(config.ConfigError):
             config.validate()
 
+    def test_vorzimma_url(self):
+        with self.env():
+            self.assertIsNone(config.get_vorzimma_url())
+        with self.env(VORZIMMA_URL="https://home.example.org"):
+            self.assertEqual(config.get_vorzimma_url(), "https://home.example.org")
+        for bad in ("home.example.org", "javascript:alert(1)", "https://"):
+            with self.env(PUBLIC_URL="https://x.org", VORZIMMA_URL=bad), self.assertRaises(config.ConfigError):
+                config.validate()
+
     def test_public_url_validation(self):
         for bad in ("kitchen.example.org", "ftp://x.org", "https://x.org/sub"):
             with self.env(PUBLIC_URL=bad), self.assertRaises(config.ConfigError):

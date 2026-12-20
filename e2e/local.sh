@@ -45,6 +45,7 @@ mkdir -m 777 "$work/mail" "$work/push"
 "$engine" run -d --name "$name" --network host -e PUBLIC_URL="$base" \
   -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=app -e OIDC_CLIENT_SECRET=app-e2e-secret -e OIDC_LABEL=Dex \
   -e REGISTRATION=open -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
+  -e VORZIMMA_URL=https://home.example.org \
   -e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v "$work/mail:/mail$label" \
   -e PUSH_DIR=/push -v "$work/push:/push$label" -e IMPORT_ALLOWED_HOSTS=localhost \
   -e ANTHROPIC_API_KEY=test -e ANTHROPIC_BASE_URL=http://localhost:8766 -e BARCODE_LOOKUP_URL=http://localhost:8767 \
