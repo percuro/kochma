@@ -400,6 +400,10 @@ class TodayMeal(BaseModel):
     amount: Amount | None = None
     unit: str | None = None
     done: bool
+    # When in the day the meal is, as far as the household's meals tell: breakfast in the morning,
+    # the first of several main meals at midday, the other main meals (or the only one) in the
+    # evening. None: a snack, a meal of another kind, or an entry outside the meals
+    daytime: Literal["morning", "midday", "evening"] | None = None
 
 
 class TodayShopping(BaseModel):
@@ -418,7 +422,8 @@ class TodayExpiring(BaseModel):
 
 
 class Today(BaseModel):
-    """The day at a glance, for other apps (Home Assistant): small and stable."""
+    """The day at a glance, for other apps (Home Assistant): small and stable. `day` is the asked
+    day: today, or tomorrow with ?date=."""
 
     day: date
     meals: list[TodayMeal]

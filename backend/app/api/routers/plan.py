@@ -40,10 +40,15 @@ router = APIRouter()
 
 
 @router.get("/today", response_model=Today)
-def read_today(ctx: GroupContext = Depends(require_member), today: date = Depends(get_group_today)):
+def read_today(
+    day: date | None = Query(default=None, alias="date", description="Today (default) or tomorrow"),
+    ctx: GroupContext = Depends(require_member),
+    today: date = Depends(get_group_today),
+):
     """Today's meals, the open shopping list and what runs out today or tomorrow, in one small answer
-    for other apps (a sensor in Home Assistant). Readable with a key for other apps (scope "read")."""
-    return plan_service.today_summary(ctx, today)
+    for other apps (a sensor in Home Assistant). With ?date= the same for tomorrow. Readable with a
+    key for other apps (scope "read")."""
+    return plan_service.today_summary(ctx, plan_service.check_day(day, today))
 
 
 @router.get(
