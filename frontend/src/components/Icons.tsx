@@ -1,5 +1,5 @@
 /*
- * Icons of fahrma, pomale, kochma and machma: one set, drawn on a 24 px grid with a 2 px stroke
+ * Icons of fahrma, pomale, kochma, machma, vorzimma and rennma: one set, drawn on a 24 px grid with a 2 px stroke
  * and round ends; the colour comes from the text. This file is identical in all projects; it
  * comes from the design language (frontend/scripts/design-pull.sh).
  * See docs/design-language.md.
@@ -123,4 +123,36 @@ export const InfoIcon = () => (
 );
 export const AlertIcon = () => (
   <svg {...base}><path d="M12 3.5L2.5 20h19z" /><path d="M12 10v5M12 17.5v.5" /></svg>
+);
+
+/* Boards and training (vorzimma, rennma) */
+export const SunIcon = () => (
+  <svg {...base}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+);
+export const GridIcon = () => (
+  <svg {...base}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+);
+export const PulseIcon = () => (
+  <svg {...base}><path d="M3 12h4l2.5-6 4 12 2.5-6h5" /></svg>
+);
+export const ShoeIcon = () => (
+  <svg {...base}><path d="M3 11l5-3.5 2.5 2.5 2-1.5 3 4.1 3.4.9c1.6.4 2.6 1.4 2.6 3a1.5 1.5 0 0 1-1.5 1.5H3z" /><path d="M3 15h18" /></svg>
+);
+export const BikeIcon = () => (
+  <svg {...base}><circle cx="6" cy="16" r="3.5" /><circle cx="18" cy="16" r="3.5" /><path d="M6 16l4-8h5l3 8M10 8l4 8M9 5h3" /></svg>
+);
+export const DumbbellIcon = () => (
+  <svg {...base}><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11" /></svg>
+);
+export const HeartIcon = () => (
+  <svg {...base}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+);
+export const MoonIcon = () => (
+  <svg {...base}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>
+);
+export const FlagIcon = () => (
+  <svg {...base}><path d="M5 21V4M5 4h11l-1.5 4L16 12H5" /></svg>
+);
+export const SyncIcon = () => (
+  <svg {...base}><path d="M20 11a8 8 0 0 0-14.5-4M4 13a8 8 0 0 0 14.5 4M5 3v4h4M19 21v-4h-4" /></svg>
 );

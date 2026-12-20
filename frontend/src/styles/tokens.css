@@ -2,6 +2,9 @@
  * Shared design tokens of fahrma and pomale (same author, one design language).
  * This file is identical in both projects; colours, radii and the display font
  * live in each project's theme.css. See docs/design-language.md.
+ * The one exception are the series colours of charts: they name data (running, cycling,
+ * strength), not an app, so they are the same in every theme. tools/check-contrast.mjs
+ * checks them against the surfaces of all themes.
  */
 :root {
   /* Spacing: 4 px steps */
@@ -29,6 +32,7 @@
   --gutter: var(--space-4);
   --content-width: 46rem;
   --content-wide: 64rem;
+  --content-broad: 76rem; /* a view made of panes (.mosaic) */
   --nav-height: 3.75rem; /* bottom navigation without the safe area */
 
   /* Motion: feedback only, always behind prefers-reduced-motion */
@@ -38,9 +42,25 @@
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   /*
+   * Charts: up to three series in a fixed order, never cycled; a fourth folds into "other".
+   * A single series takes --accent-fill. Text never wears a series colour: the mark beside it does.
+   */
+  --series-1: #257de0;
+  --series-2: #d4550f;
+  --series-3: #008a6e;
+
+  /*
    * Window classes (custom properties cannot be used in media queries):
    *   compact  < 37.5rem (600 px)   one column
    *   medium   37.5rem – 52.49rem   content may use two columns
    *   wide     ≥ 52.5rem (840 px)   navigation moves from the bottom into the top bar
    */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+  }
 }
