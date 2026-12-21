@@ -151,7 +151,10 @@ export function pushesTo(endpoint: string): PushMessage[] {
   return readdirSync(PUSH_DIR)
     .filter((name) => name.endsWith('.json'))
     .sort()
-    .map((name) => JSON.parse(readFileSync(join(PUSH_DIR, name), 'utf8')) as PushMessage)
+    .map((name) => readFileSync(join(PUSH_DIR, name), 'utf8'))
+    // The server may still be writing the newest one: the next look finds it whole
+    .filter((text) => text.trimEnd().endsWith('}'))
+    .map((text) => JSON.parse(text) as PushMessage)
     .filter((message) => message.endpoint === endpoint);
 }
 
