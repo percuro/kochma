@@ -52,3 +52,12 @@ describe('the panes of glass', () => {
     });
   }
 });
+
+describe('the floating bar', () => {
+  it('the bar at the top is no frame for what is fixed inside it', () => {
+    // A backdrop filter on .topbar itself would pin the floating navigation to the top of the screen
+    const rules = [...glass.matchAll(/^\s*\.topbar\s*\{([^}]*)\}/gm)].map((match) => match[1]);
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) expect(rule).not.toMatch(/filter|transform|contain/);
+  });
+});

@@ -124,9 +124,11 @@ test('the window title follows the page, the navigation follows the width', asyn
   const navigation = page.getByRole('navigation', { name: 'Bereiche' });
   const position = () => navigation.evaluate((element) => getComputedStyle(element).position);
   // Phone and tablet: at the bottom, within reach of the thumb; wide window: in the top bar
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await open(page, recipes);
   expect(await position()).toBe('fixed');
+  // Fixed to the window, not to the header it belongs to, whose place for the way back it would cover
+  expect((await navigation.boundingBox())!.y).toBeGreaterThan(844 / 2);
   await expect(navigation.getByRole('link')).toHaveText(['Plan', 'Rezepte', 'Einkauf', 'Vorrat', 'Mehr']);
   await expect(navigation.getByRole('link', { name: 'Rezepte' })).toHaveAttribute('aria-current', 'page');
   // What "More" leads to counts as that place, also the pages of the household
