@@ -944,6 +944,8 @@ export interface PlanNeed {
   needed: Amount | null;
   in_stock: Amount | null;
   stock_known: boolean;
+  /** What the pantry has towards it: enough, short, missing, unknown; null: it keeps no count */
+  stock_state?: string | null;
   on_list: Amount | null;
   listed: boolean;
   to_buy: Amount | null;

@@ -1,5 +1,5 @@
 import type { Messages } from '../i18n/de';
-import type { MealSlot, PlanEntry, PlanWeek, ProposalReason } from './types';
+import type { MealSlot, PlanEntry, PlanNeed, PlanShoppingPreview, PlanWeek, ProposalReason } from './types';
 
 const DAY_MS = 86_400_000;
 
@@ -119,4 +119,23 @@ export function cookLink(entry: PlanEntry): string {
   const recipe = entry.recipe!;
   const ahead = entry.prep ? `&left=${entry.prep.leftovers}&freeze=${entry.prep.to_freezer}` : '';
   return `../recipes/${recipe.id}/cook?servings=${entry.servings ?? recipe.servings}&plan=${entry.id}${ahead}`;
+}
+
+const STATE_ORDER = ['missing', 'short', 'enough'];
+
+/**
+ * What the pantry has towards the needs of a week (from the server's list for shopping): the lines it
+ * keeps count of, what is missing first, then what is not enough; how many are there, how many it
+ * cannot tell about, and whether something of a meal not shopped for yet is still to buy.
+ */
+export function needsOf(preview: PlanShoppingPreview): { known: PlanNeed[]; there: number; unknown: number; toBuy: boolean } {
+  const rank = (line: PlanNeed) => STATE_ORDER.indexOf(line.stock_state ?? '');
+  const known = preview.lines.filter((line) => rank(line) >= 0).sort((a, b) => rank(a) - rank(b));
+  const shopped = new Set(preview.entries.filter((entry) => entry.shopped).map((entry) => entry.id));
+  return {
+    known,
+    there: known.filter((line) => line.stock_state === 'enough').length,
+    unknown: preview.lines.length - known.length,
+    toBuy: preview.lines.some((line) => !line.covered && line.entry_ids.some((id) => !shopped.has(id))),
+  };
 }
