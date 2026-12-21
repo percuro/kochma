@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
-import { ChevronLeftIcon } from '../components/Icons';
+import { CheckIcon, ChevronLeftIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
@@ -118,7 +118,7 @@ export function PlanShoppingPage() {
         <>
           <section aria-labelledby="plan-cooking">
             <h2 id="plan-cooking" className="label">{p.cooking}</h2>
-            <ul className="list card">
+            <ul className="group">
               {data!.entries.map((entry) => (
                 <li key={entry.id}>
                   <label className="row pick">
@@ -137,7 +137,7 @@ export function PlanShoppingPage() {
           <section aria-labelledby="plan-lines">
             <h2 id="plan-lines" className="label">{p.lines}</h2>
             {data!.lines.length === 0 ? <p className="empty">{p.nothingToBuy}</p> : (
-              <ul className="list card">
+              <ul className="group">
                 {data!.lines.map((line) => {
                   const row = rowOf(line);
                   const show = (amount: string | null) => stockText(parseFraction(amount), line.unit, locale, t.pantry.pieces);
@@ -155,7 +155,7 @@ export function PlanShoppingPage() {
                           <span className="title">{line.product.name}</span>
                           <span className="meta">{meta}</span>
                         </span>
-                        {line.covered && <span className="cover ok">{p.covered}</span>}
+                        {line.covered && <span className="stock-state enough"><CheckIcon />{p.covered}</span>}
                       </label>
                       {row.take && line.to_buy !== null && (
                         <span className="add-row mt-0">

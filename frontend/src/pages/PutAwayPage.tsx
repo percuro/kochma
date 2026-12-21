@@ -84,7 +84,7 @@ export function PutAwayPage() {
       <PantryNotices />
       {state ?? (cart.length === 0 ? <p className="notice ok" role="status">{p.nothingToPutAway}</p> : (
         <form onSubmit={submit}>
-          <ul className="list card">
+          <ul className="group">
             {cart.map((item) => (
               <CartLine key={item.id} item={item} line={line(item)} places={places.data!} units={units.data!} onChange={(change) => set(item, change)} />
             ))}

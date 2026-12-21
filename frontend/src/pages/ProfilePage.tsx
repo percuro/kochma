@@ -14,9 +14,9 @@ import { ApiKeys, ChangePassword, DeleteAccount, Devices, EmailAddress, MyData, 
 import { useCallbackParams } from '../hooks/useCallbackParams';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { callbackErrorText } from '../lib/oidc';
+import { AppearanceChoice } from '../components/AppearanceChoice';
 import { LegalLinks } from '../components/LegalLinks';
 import { Logout } from '../components/Logout';
-import { setAppearance, storedAppearance, type Appearance } from '../lib/appearance';
 import { OwnSecurityLog } from './SecurityLog';
 
 const LANGUAGE_NAMES = { de: 'Deutsch', en: 'English' } as const;
@@ -42,11 +42,11 @@ export function ProfilePage() {
         <p className="error" role="alert">{callbackErrorText(callback.error)}</p>
       )}
       <ProfileForm me={me} demo={demo} />
-      <AppearanceChoice />
+      <AppearanceChoice title={t.profile.appearance} hint={t.profile.appearanceHint} options={t.profile.appearances} />
       {me.groups.length > 0 && (
         <section>
           <h2>{t.profile.households}</h2>
-          <ul className="list card">
+          <ul className="group">
             {me.groups.map((g) => (
               <li key={g.id} className="row">
                 <Link className="main title" to={`/g/${g.id}`}>{g.name}</Link>
@@ -80,27 +80,6 @@ export function ProfilePage() {
       <p className="subtle version">{APP_NAME} {__APP_VERSION__}</p>
       <LegalLinks />
     </>
-  );
-}
-
-/** Light or dark on this device; applies at once and is kept in this browser only. */
-function AppearanceChoice() {
-  const p = useT().profile;
-  const [value, setValue] = useState<Appearance>(storedAppearance);
-  const options: Appearance[] = ['auto', 'light', 'dark'];
-  return (
-    <section className="card" aria-labelledby="appearance-title">
-      <h2 className="mt-0" id="appearance-title">{p.appearance}</h2>
-      <div className="chips segmented" role="group" aria-labelledby="appearance-title">
-        {options.map((option) => (
-          <button key={option} type="button" className="chip" aria-pressed={value === option}
-            onClick={() => { setValue(option); setAppearance(option); }}>
-            {p.appearances[option]}
-          </button>
-        ))}
-      </div>
-      <p className="subtle small m-0">{p.appearanceHint}</p>
-    </section>
   );
 }
 

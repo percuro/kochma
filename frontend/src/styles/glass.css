@@ -1,0 +1,268 @@
+/*
+ * The look of all apps since v8: warm panes of glass with an edge of light, in a light and in a dark
+ * scheme. It dresses the components of components.css and adds what they did not have: tiles with an
+ * instrument, rows in a group, ticks, the sheet that can be pulled down, movement that answers a finger.
+ * Identical in every app; the colours are roles of theme.css (--lit-1, --lit-2, --mark-1, --mark-2,
+ * --glass-1, --glass-2, --sun). styles/glass.test.ts checks text and marks on every surface made here.
+ *
+ *   --lit      what is lit: the primary button, the chosen chip, a tick that is set (text: --on-lit)
+ *   --mark-*   lines and fills of instruments, and quiet words in the app's light
+ *   --pane     the surface of a card, a tile, a group of rows, a sheet
+ */
+@font-face {
+  font-family: "Instrument Sans"; font-weight: 400 700; font-display: swap;
+  src: url("../assets/fonts/instrument-sans-latin-wght-normal.woff2") format("woff2");
+}
+/* A share that can run: capsules, fields and rings fill up instead of jumping */
+@property --p { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+
+:root {
+  --font-ui: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --spring: cubic-bezier(0.24, 1.3, 0.4, 1);
+  --glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lit: linear-gradient(140deg, var(--lit-1), var(--lit-2));
+  --pane: linear-gradient(165deg, var(--glass-1), var(--glass-2)) padding-box, var(--edge) border-box;
+  /* Washes of the text colour: they darken a light pane and lighten a dark one */
+  --wash-1: color-mix(in srgb, var(--text) 5%, transparent);
+  --wash-2: color-mix(in srgb, var(--text) 9%, transparent);
+  --hair: color-mix(in srgb, var(--text) 9%, transparent);
+  --off: color-mix(in srgb, var(--text) 14%, transparent);
+  --glow: color-mix(in srgb, var(--sun) var(--glow-share), transparent);
+  /* The light scheme: an edge of shade below, one of light above, and a soft shadow */
+  --edge: linear-gradient(176deg, color-mix(in srgb, var(--text) 7%, var(--glass-1)), color-mix(in srgb, var(--text) 15%, var(--glass-2)));
+  --lift: 0 1px 2px color-mix(in srgb, var(--text) 5%, transparent), 0 14px 28px -20px color-mix(in srgb, var(--text) 42%, transparent);
+  --float: 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent), 0 18px 36px -12px color-mix(in srgb, var(--text) 38%, transparent);
+  --glow-share: 26%;
+  --veil: rgb(24 22 20 / 0.38);
+  --field: #ffffff;
+  --grain: 0.03;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --edge: linear-gradient(168deg, #ffffff3d, #ffffff12 34%, #ffffff0a 70%, #ffffff1c);
+    --lift: 0 0 #0000;
+    --float: 0 18px 40px -8px #000c;
+    --glow-share: 17%;
+    --veil: rgb(4 3 2 / 0.64);
+    --field: #0000004d;
+    --grain: 0.045;
+  }
+}
+
+/* On the root alone: a background on the body would cover what an app draws behind the page */
+html { background: radial-gradient(90rem 26rem at 50% -8rem, color-mix(in srgb, var(--sun) 13%, transparent), transparent) no-repeat var(--bg); overflow-x: clip; }
+body { overflow-x: clip; -webkit-font-smoothing: antialiased; background: none; }
+/* A fine grain over everything, so long gradients show no bands */
+body::after { content: ""; position: fixed; inset: 0; z-index: 60; opacity: var(--grain); pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+:root:has(dialog[open]) { overflow: hidden; }
+h1, h2, h3 { font-weight: 550; letter-spacing: -0.015em; }
+b, strong { font-weight: 600; }
+.page-head h1, main > h1 { font-size: 1.75rem; font-weight: 450; line-height: 1.15; letter-spacing: -0.03em; }
+
+/* ---------- The shared components as glass ---------- */
+.card, .stat, .weekstrip > li { border: 1px solid transparent; background: var(--pane); box-shadow: var(--lift); }
+.stat .value { font-weight: 450; letter-spacing: -0.035em; }
+.stats.compact .stat { background: var(--wash-1); box-shadow: none; }
+.row .title { font-weight: 500; }
+.list > li { border-color: var(--hair); }
+/* The one highlighted card of a view keeps its own colour, lit from a corner */
+.card.feature { border-color: transparent; background: radial-gradient(70% 90% at 100% 0, color-mix(in srgb, var(--sun) 20%, transparent), transparent) padding-box, linear-gradient(165deg, color-mix(in srgb, var(--feature-bg) 94%, #fff), var(--feature-bg)) border-box; --wash-1: color-mix(in srgb, var(--feature-text) 8%, transparent); --off: color-mix(in srgb, var(--feature-text) 20%, transparent); --mark-1: var(--feature-fill); --mark-2: var(--feature-fill); --field: color-mix(in srgb, var(--feature-text) 10%, transparent); }
+.button, .chip { border: 1px solid var(--border-strong); background: linear-gradient(color-mix(in srgb, var(--glass-1) 92%, transparent), color-mix(in srgb, var(--glass-2) 60%, transparent)); font-weight: 500; }
+.button.primary { border-color: transparent; background: var(--lit) border-box; color: var(--on-lit); font-weight: 600; box-shadow: inset 0 1px 0 #ffffff4d; }
+.button.quiet { border-color: transparent; background: none; box-shadow: none; }
+.button.danger { border-color: currentColor; background: var(--danger-bg); }
+.button.primary.danger { background: var(--danger); color: var(--on-danger); }
+.chip[aria-pressed="true"], .chip[aria-selected="true"] { border-color: transparent; background: var(--lit) border-box; color: var(--on-lit); font-weight: 600; }
+.card.feature .button { background: color-mix(in srgb, var(--feature-text) 10%, transparent); color: var(--feature-text); border-color: var(--feature-muted); }
+.card.feature .button.primary { border-color: transparent; background: var(--feature-fill); color: var(--on-feature-fill); }
+.card.feature .button.quiet { background: none; border-color: transparent; }
+.card.feature .button.danger { color: var(--feature-danger); border-color: currentColor; }
+.badge.accent { background: var(--lit); color: var(--on-lit); }
+input, textarea { background: var(--field); }
+select { background-color: var(--surface); }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+.dialog:not(.sheet) { border: 1px solid transparent; background: var(--pane); box-shadow: var(--float); }
+.dialog::backdrop, .sheet::backdrop { background: var(--veil); }
+.weekstrip > .now { box-shadow: inset 0 0 0 1.5px var(--mark-1); }
+.notice, .banner { border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.banner { border-width: 0 0 1px; }
+.toast > span { background: var(--text); color: var(--bg); font-weight: 500; border-radius: 1.625rem; max-width: min(30rem, calc(100vw - 2rem)); pointer-events: auto; }
+
+/* ---------- The frame: a bar of glass at the bottom, the header on the page ---------- */
+.topbar { background: color-mix(in srgb, var(--chrome) 80%, transparent); border-bottom-color: color-mix(in srgb, var(--chrome-border) 60%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+.topbar .brand { font-weight: 600; }
+.appnav svg, .topbar svg, .sign svg { stroke-width: 1.7; }
+.appnav {
+  left: 50%; right: auto; bottom: calc(0.625rem + env(safe-area-inset-bottom) * 0.6);
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center;
+  width: min(27rem, calc(100vw - 1.25rem)); padding: 5px; border: 1px solid transparent; border-radius: 1.875rem;
+  background: linear-gradient(color-mix(in srgb, var(--glass-1) 90%, transparent), color-mix(in srgb, var(--glass-2) 94%, transparent)) padding-box, var(--edge) border-box;
+  -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: var(--float);
+  transform: translateX(-50%);
+}
+.appnav a { min-height: 3.25rem; border-radius: 1.5rem; font-weight: 500; letter-spacing: -0.02em; }
+.appnav a.active { color: var(--text); font-weight: 600; background: var(--wash-2); }
+.appnav a.active .nav-icon { background: none; color: var(--mark-1); }
+.nav-icon { width: auto; }
+.plus-button, .round {
+  display: grid; place-items: center; justify-self: center; flex: none; width: 3.125rem; height: 3.125rem; padding: 0;
+  border: 0; border-radius: 50%; background: var(--lit); color: var(--on-lit); cursor: pointer;
+}
+.plus-button svg, .round svg { width: 1.5rem; height: 1.5rem; stroke-width: 1.9; }
+.plus-button { box-shadow: 0 4px 22px color-mix(in srgb, var(--lit-2) 40%, transparent), inset 0 1px 0 #ffffff66; }
+.content { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
+.toast { bottom: calc(5.625rem + env(safe-area-inset-bottom)); }
+dialog .toast { bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 52.5rem) {
+  .appnav { position: static; display: flex; width: auto; padding: 0; background: none; border: 0; box-shadow: none; transform: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .appnav a { min-height: var(--tap); }
+  .appnav a.active { color: var(--on-chrome); background: color-mix(in srgb, var(--on-chrome) 10%, transparent); }
+  .appnav a.active .nav-icon { color: var(--chrome-brand); }
+  .plus-button { order: 1; width: var(--tap); height: var(--tap); margin-left: var(--space-2); }
+  .content { padding-bottom: var(--space-7); }
+}
+
+/* ---------- Tiles, each with its own instrument ---------- */
+/* --g: where the light of the tile stands */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; margin-bottom: var(--space-3); }
+.tile { --g: 88% 112%; position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; min-width: 0; min-height: 10rem; padding: 0.875rem; border: 1px solid transparent; border-radius: 1.625rem; background: var(--pane); box-shadow: var(--lift); color: inherit; text-decoration: none; overflow: hidden; }
+.tile::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 62% at var(--g), var(--glow), transparent); pointer-events: none; }
+.tile > * { position: relative; margin: 0; min-width: 0; }
+.tile p { margin: 0; }
+.tile.full, .tile.alone { grid-column: 1 / -1; min-height: 0; }
+/* The whole tile is the button; what stands on it stays readable text */
+.tile > .cover { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.tile > .cover:focus-visible, a.tile:focus-visible { outline-offset: -4px; }
+/* What can be pressed on a tile lies above its cover */
+.tile > .cover ~ .press, .tile .press { position: relative; z-index: 1; }
+.tile-head { display: flex; align-items: center; gap: 0.5625rem; font-family: var(--font-ui); font-size: 0.9375rem; font-weight: 500; letter-spacing: -0.01em; line-height: 1.2; }
+.tile-head > svg { flex: none; width: 1.125rem; height: 1.125rem; color: var(--mark-1); }
+.tile-head > svg:last-child:not(:first-child) { margin-left: auto; width: 1rem; height: 1rem; color: var(--muted); }
+.sign { --b: #6b737d; display: grid; place-items: center; flex: none; width: 1.875rem; height: 1.875rem; border: 1px solid transparent; border-radius: 0.625rem; background: linear-gradient(150deg, var(--b), color-mix(in srgb, var(--b), #000 40%)) padding-box, linear-gradient(#ffffff66, #ffffff0f) border-box; color: #fff; }
+.sign svg { width: 1.0625rem; height: 1.0625rem; }
+.fig { font-size: 2.625rem; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.fig b { font-weight: 450; }
+.fig small { margin-left: 0.15em; font-size: 0.9375rem; letter-spacing: 0; color: var(--muted); }
+.txt { font-size: 1.5rem; line-height: 1.12; letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; }
+.sub { font-size: 0.875rem; line-height: 1.35; color: var(--muted); }
+.tile .sub { margin-top: 0.3125rem; }
+.sub.late { color: var(--mark-1); }
+.headline { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 0.75rem; }
+.headline .sub { margin: 0; }
+@media (min-width: 52.5rem) {
+  .tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------- Instruments ---------- */
+/* A field of seven days per row, filled by --p */
+.field-of-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px 4px; }
+.field-of-days i { height: 9px; border-radius: 3.5px; background: linear-gradient(90deg, var(--c, var(--mark-1)) var(--p), var(--off) 0); }
+.field-of-days i:nth-child(7n) { --c: var(--mark-2); }
+.field-of-days .off { opacity: 0.4; }
+/* Seven days of capsules, one per entry */
+.caps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; height: 3.1875rem; }
+.caps span { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; border-radius: 6px; }
+.caps i { width: 8px; height: 14px; border-radius: 5px; background: linear-gradient(0deg, var(--c, var(--mark-1)) var(--p), var(--off) 0); }
+.caps .now { --c: var(--mark-2); background: linear-gradient(0deg, var(--wash-2), transparent); }
+/* A day in quarters of an hour */
+.lane { margin-top: 0; }
+.lane svg { display: block; width: 100%; height: 40px; overflow: visible; }
+.lane line { stroke: var(--text); stroke-width: 1.5; stroke-linecap: round; opacity: 0.2; }
+.lane .theirs { opacity: 0.92; }
+.lane .mine { stroke: var(--mark-2); stroke-width: 2.25; opacity: 1; }
+.lane .time { opacity: 1; }
+.scale { display: flex; justify-content: space-between; margin-top: -0.625rem; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend-of-lanes { display: flex; flex-wrap: wrap; gap: 2px 1rem; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; }
+.tile .legend-of-lanes { margin-top: -0.5rem; }
+.legend-of-lanes li::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--text); }
+.legend-of-lanes .mine::before { background: var(--mark-2); }
+/* Seven columns with their numbers */
+.bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; padding: 1.125rem 0.875rem 0.75rem; }
+.bars > li { display: grid; justify-items: center; gap: 7px; font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bars i { width: 10px; height: calc(var(--v) * 5rem); min-height: 4px; border-radius: 9px; background: linear-gradient(var(--mark-1), color-mix(in srgb, var(--mark-1) 34%, transparent)); }
+.bars .now { color: var(--text); }
+.bars .now i { background: var(--mark-2); }
+/* Steam over a meal */
+.steam { position: absolute !important; right: 0; top: 10px; width: 78px; height: 85px; overflow: visible; }
+.steam path { fill: none; stroke: url(#steam); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 130; }
+.steam .a { stop-color: var(--mark-2); }
+.steam .b { stop-color: var(--mark-1); }
+/* The first few things of a list */
+.names { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+.names li { display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.names li::before { content: ""; flex: none; width: 9px; height: 9px; border: 1.25px solid var(--mark-1); border-radius: 50%; }
+
+/* ---------- Rows in a group, and the tick ---------- */
+.group { margin: 0 0 var(--space-3); padding: 0; list-style: none; border: 1px solid transparent; border-radius: 1.5rem; background: var(--pane); box-shadow: var(--lift); overflow: hidden; }
+.group > li + li { background: linear-gradient(var(--hair), var(--hair)) 3.625rem 0 / calc(100% - 3.625rem) 1px no-repeat; }
+.group.bars > li + li { background: none; }
+.group .row { position: relative; width: 100%; min-height: 3.875rem; gap: 0.875rem; padding: 0.625rem 1rem 0.625rem 0.875rem; border: 0; background-color: transparent; color: inherit; font: inherit; text-align: start; }
+.group button.row { cursor: pointer; }
+.group .row:focus-visible { outline-offset: -4px; border-radius: 1.375rem; }
+.group .main { display: grid; justify-items: start; }
+.group .title { overflow-wrap: anywhere; letter-spacing: -0.01em; background: linear-gradient(currentColor, currentColor) 0 55% / 0 1px no-repeat; }
+.group .row.done .title { color: var(--muted); background-size: 100% 1px; }
+.tick-row { display: flex; align-items: center; }
+.tick-row > .row { flex: 1; min-width: 0; }
+.tick { position: relative; display: grid; place-items: center; flex: none; width: 1.875rem; height: 1.875rem; border: 1.5px solid var(--border-strong); border-radius: 50%; color: var(--on-lit); }
+.tick svg { width: 1.0625rem; height: 1.0625rem; stroke-width: 2.6; stroke-dasharray: 24; stroke-dashoffset: 24; }
+.tick.on { border-color: transparent; background: var(--lit) border-box; box-shadow: 0 0 16px color-mix(in srgb, var(--lit-2) 36%, transparent); }
+.tick.on svg { stroke-dashoffset: 0; }
+.tick.part { border: 0; background: conic-gradient(var(--mark-1) var(--p), var(--off) 0); -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 83%); mask: radial-gradient(closest-side, transparent 80%, #000 83%); }
+.glint { position: fixed; z-index: 80; width: 4px; height: 4px; border-radius: 50%; background: var(--lit-1); box-shadow: 0 0 8px 1px var(--lit-2); pointer-events: none; }
+
+/* ---------- The sheet: details from below, pulled down again by its head ---------- */
+/* <dialog class="sheet"><div class="panel"><div class="grab">…</div><div class="sheet-body">… */
+.sheet:not(.dialog) { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: hidden; }
+.sheet > .panel { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; max-width: 34rem; max-height: calc(100% - env(safe-area-inset-top) - 1.75rem); margin: 0 auto; border: 1px solid transparent; border-bottom: 0; border-radius: 2.125rem 2.125rem 0 0; background: var(--pane); color: var(--text); overflow: hidden; }
+.sheet .group { border-color: var(--hair); background: color-mix(in srgb, var(--text) 3%, transparent); box-shadow: none; }
+.grab { flex: none; padding: 0.5625rem 1.25rem 1.125rem; background: radial-gradient(90% 130% at 82% -20%, color-mix(in srgb, var(--sun) 30%, transparent), transparent 70%); touch-action: none; cursor: grab; user-select: none; }
+.grab::before { content: ""; display: block; width: 38px; height: 4px; margin: 0 auto 0.5rem; border-radius: 9px; background: color-mix(in srgb, var(--text) 40%, transparent); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sheet-head h2 { margin: 0; font-family: var(--font-ui); font-size: 1rem; }
+.sheet h2:focus { outline: none; }
+.sheet .close { margin-right: -0.75rem; color: var(--text); transform: rotate(45deg); }
+.grab .big { margin: 2px 0 0; font-size: clamp(1.625rem, 7.4vw, 2.375rem); line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; overflow-wrap: anywhere; }
+.grab .text { margin: 0.5rem 0 0; color: var(--text); }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.375rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); }
+.sheet .button.wide { display: flex; min-height: 3.25rem; margin-top: 1rem; }
+@media (min-width: 52.5rem) {
+  .sheet > .panel { inset: 50% 0 auto; translate: 0 -50%; border-bottom: 1px solid transparent; border-radius: 2.125rem; max-height: calc(100% - 4rem); }
+}
+
+/* ---------- Movement: answers to a finger, never needed to understand anything ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .tile, .button, .chip, .appnav a, .plus-button, .round, .icon-button, a.stat { transition: transform 0.5s var(--spring), opacity 0.2s, background-color 0.2s; }
+  .tile:has(.cover:active), a.tile:active, .button:active:not(:disabled), .chip:active, .appnav a:active, .plus-button:active, .round:active, .icon-button:active:not(.close) { transform: scale(0.965); transition-duration: 0.09s; }
+  /* The light follows the finger (lib/touch.ts) */
+  .tile::after, .group .row::after { content: ""; position: absolute; inset: 0; background: radial-gradient(190px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--sun) 26%, transparent), transparent); opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+  .tile:has(.cover:active)::after, a.tile:active::after, .group button.row:active::after, .group a.row:active::after { opacity: 1; transition-duration: 0.05s; }
+  .field-of-days i, .caps i { transition: --p 0.7s var(--glide); }
+  .bars i { transition: height 0.6s var(--glide); }
+  .tile { animation: rise 0.7s calc(var(--n, 0) * 60ms) var(--glide) backwards; }
+  .steam path { animation: draw 2.4s var(--glide) backwards; }
+  .group .title { transition: background-size 0.4s var(--glide), color 0.3s; }
+  .tick { transition: background-color 0.25s, border-color 0.25s, box-shadow 0.5s, --p 0.6s var(--glide); }
+  .tick svg { transition: stroke-dashoffset 0.32s 0.08s var(--glide); }
+  .tick.on { animation: pulse 0.5s var(--spring); }
+  .sheet > .panel { transition: transform 0.45s var(--glide); animation: up 0.5s var(--glide); }
+  .sheet > .panel.held { transition: none; }
+  .sheet::backdrop { transition: opacity 0.26s; animation: fade 0.3s; }
+  .sheet.leaving::backdrop { opacity: 0; }
+  .toast > span { animation: toast-in 0.45s var(--spring); }
+  .appnav { view-transition-name: appnav; }
+  ::view-transition-old(root) { animation: 0.12s ease-in both fade-out; }
+  ::view-transition-new(root) { animation: 0.3s var(--glide) both page-in; }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(20px) scale(0.985); } }
+@keyframes draw { from { stroke-dashoffset: 130; } }
+@keyframes pulse { 40% { transform: scale(1.18); } }
+@keyframes up { from { transform: translateY(105vh); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(20px) scale(0.97); } }

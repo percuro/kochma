@@ -196,9 +196,6 @@ function ChooseSites({ sources, onClose }: { sources: WebSource[]; onClose: () =
           </li>
         ))}
       </ul>
-      <div className="button-row">
-        <button type="button" className="button primary" onClick={onClose}>{t.common.close}</button>
-      </div>
     </Sheet>
   );
 }

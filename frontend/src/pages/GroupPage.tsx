@@ -261,7 +261,7 @@ function AuditList() {
   const state = queryState([audit], !!audit.data);
   if (state) return state;
   return (
-    <ul className="list card">
+    <ul className="group">
       {audit.data!.map((a) => (
         <li key={a.id} className="row">
           <span className="main">

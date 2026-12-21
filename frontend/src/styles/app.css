@@ -9,16 +9,24 @@ main#content:focus { outline: none; }
 .mt-1 { margin-top: var(--space-4); }
 .version { margin-top: var(--space-6); font-size: var(--text-sm); }
 .button-row { margin-top: var(--space-4); }
-.dialog .button-row { margin-top: 0; }
-.dialog form + .button-row:not(.sheet-actions), .dialog form + .error + .button-row:not(.sheet-actions) { margin-top: var(--space-3); }
+.dialog .button-row, .sheet .button-row { margin-top: 0; }
+.sheet form + .button-row:not(.sheet-actions), .sheet form + .error + .button-row:not(.sheet-actions) { margin-top: var(--space-3); }
 .row .meta { overflow: hidden; text-overflow: ellipsis; }
 a.button { display: inline-flex; }
 a.title { color: inherit; text-decoration: none; }
 /* A state with its symbol: the check of "all there" */
 .badge svg { width: 0.875rem; height: 0.875rem; }
 
+/* ---------- The frame ---------- */
+/* Amounts everywhere: with figures of equal width "1 Zwiebel" and "21.12." do not run together */
+body { font-variant-numeric: tabular-nums; }
+/* The navigation of a phone is fixed to the window from inside the header. A blurred background would make
+   the header what it is fixed to, so the glass of the header is a layer of its own behind it */
+.topbar { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.topbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--chrome) 80%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+
 /* ---------- Signed out ---------- */
-.card.login { width: 100%; max-width: 24rem; display: grid; gap: var(--space-4); box-shadow: var(--shadow); }
+.card.login { width: 100%; max-width: 24rem; display: grid; gap: var(--space-4); padding: var(--space-5); box-shadow: var(--float); }
 /* "or" between the password form and the provider's button */
 .divider { margin: 0; text-align: center; }
 /* Operator links (imprint, privacy, terms) */
@@ -51,7 +59,30 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 
 /* ---------- A place without content yet ---------- */
 .card.soon { display: flex; align-items: flex-start; gap: var(--space-3); color: var(--muted); }
-.card.soon svg { width: 1.5rem; height: 1.5rem; color: var(--accent); }
+.card.soon svg { width: 1.5rem; height: 1.5rem; color: var(--mark-1); }
+
+/* ---------- Rows in a group (glass.css): the line between them starts at the words ---------- */
+.group > li + li { background: linear-gradient(var(--hair), var(--hair)) 1rem 0 / calc(100% - 1rem) 1px no-repeat; }
+.group .row { padding-inline: 1rem; }
+.ingredients.group .row { padding: 0.625rem 1rem 0.625rem 0; }
+.ingredients.group > li + li { background-position: 5.75rem 0; background-size: calc(100% - 5.75rem) 1px; }
+.group > li > .main-row { gap: 0.875rem; }
+.lines > li + li { background-position: 3.625rem 0; background-size: calc(100% - 3.625rem) 1px; }
+/* A week: a whole line between two days, a short one between two meals of a day */
+.plan-week > li + li { background-position: 0 0; background-size: 100% 1px; }
+.plan-week > li.same-day { background-position: 4.125rem 0; background-size: calc(100% - 4.125rem) 1px; }
+
+/* The narrowest phones: less air, so that a name keeps its line; what is missing goes below the meal */
+@media (max-width: 22.5rem) {
+  .group .row, .group > li > .main-row { gap: 0.5rem; }
+  .group .row { padding-inline: 0.75rem; }
+  .lines > .row { padding-right: 0; }
+  .group .row.wrap > .picture + .main { flex-basis: 4rem; }
+  .today .button-row .button { padding-inline: 0.75rem; }
+  .plan-week .row:has(> .entry) { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; row-gap: var(--space-1); }
+  .plan-week .row > .badge { grid-area: 2 / 2; justify-self: start; }
+  .plan-week .row > .entry + .badge + .icon-button { grid-area: 1 / 3; }
+}
 
 /* ---------- Page head: the heading and the one action of the view ---------- */
 .head-row { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
@@ -64,41 +95,57 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
   letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
 }
 .label:first-child { margin-top: 0; }
+/* The heading of a part of a view, in the face of the cookbook */
+.section { margin: var(--space-5) 0 var(--space-2); font-size: var(--text-lg); }
+.section + .sub { margin: calc(-1 * var(--space-1)) 0 var(--space-3); }
 /* Two columns from the medium window on: the main thing and what belongs beside it */
 .cols { display: grid; gap: 0 var(--space-5); align-items: start; }
-@media (min-width: 52.5rem) { .cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.cols > *, .cols > * > * { min-width: 0; }
+@media (min-width: 52.5rem) {
+  .cols { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .cols > div > section:first-child > .section:first-child { margin-top: var(--space-2); }
+  /* Two columns and photos side by side get the width of a wide page */
+  .content:has(.cols, .dishes) { max-width: var(--content-wide); }
+}
 
-/* ---------- Today: the one highlighted card of the plan ---------- */
-.card.feature .eyebrow { margin: 0; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.card.feature .dish { margin: var(--space-1) 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: var(--leading-tight); }
-.card.feature .meta { margin: 0; color: var(--muted); font-size: var(--text-sm); }
-.card.feature .button-row { margin-top: var(--space-4); }
-.card.feature .button:not(.primary) { background: none; color: inherit; border-color: currentColor; }
+/* ---------- Today: the one highlighted tile of the plan, with steam over the next meal ---------- */
+.today-row { display: grid; gap: var(--space-3); align-items: start; margin-bottom: var(--space-3); }
+.today-row > * { grid-column: auto; margin: 0; }
+@media (min-width: 52.5rem) { .today-row:has(> :nth-child(2)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-5); } }
+.tile.today { --g: 92% 0; gap: var(--space-4); padding: var(--space-4); }
+.today .tile-head { margin: 0; color: var(--muted); }
+.today .steam { right: 0.75rem; top: 0.75rem; width: 6rem; height: 6.5rem; }
+/* The meal itself opens what can be done with it; the steam keeps its room */
+.today .next { display: grid; justify-items: start; min-height: var(--tap); margin-top: var(--space-5); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.today .txt { font-family: var(--font-display); font-size: clamp(1.75rem, 8vw, 2.25rem); line-height: 1.1; letter-spacing: -0.02em; }
+.today .next .txt { max-width: calc(100% - 5rem); }
+.today p.txt { font-size: 1.5rem; }
+.today .sub.late { font-weight: 600; }
+.today-meals { list-style: none; margin: 0; padding: 0; }
+.today-meals li { border-top: 1px solid var(--off); }
+.today-meals button { display: flex; align-items: center; gap: 0 var(--space-2); width: 100%; min-height: var(--tap); padding: var(--space-1) 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.today-meals .title { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.today-meals .slot { flex: none; font-size: var(--text-sm); color: var(--muted); }
+.today-meals .done .title { color: var(--muted); }
+.today .button-row { margin: 0; }
+.today .button:not(.primary) { background: none; }
+.today-row > .card:not(.tile) .row { padding: 0 0 var(--space-2); }
+.today-row > .card:not(.tile) .button-row { margin-top: var(--space-2); }
+.today .button-row .icon-button { margin-left: auto; color: inherit; border: 1px solid var(--feature-muted); border-radius: 50%; }
 
 /* ---------- Week: one row per day ---------- */
-.week-nav { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
-.week-nav strong { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
-.day { flex: none; width: 2.75rem; text-align: center; font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; color: var(--muted); }
-.day b { display: block; font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
-.row.today .day b { color: var(--accent); }
+.week-nav { display: flex; align-items: center; margin: 0; }
+.week-nav strong { flex: 1; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 550; font-variant-numeric: tabular-nums; }
+.day { flex: none; width: 2.25rem; text-align: center; font-size: var(--text-xs); font-weight: 500; color: var(--muted); }
+.day b { display: block; font-family: var(--font-display); font-size: 1.375rem; font-weight: 450; line-height: 1.15; color: var(--text); font-variant-numeric: tabular-nums; }
+.row.today .day b { color: var(--mark-1); font-weight: 700; }
 .row .free { color: var(--muted); }
 /* An entry of the week opens what can be done with it */
 button.main.entry { display: flex; flex-direction: column; align-items: flex-start; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 button.main.entry.free .title { font-weight: 400; color: var(--muted); }
-/* The week and shopping for it in one line; on a narrow phone the button goes below */
-.week-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); margin-bottom: var(--space-3); }
-.week-head .week-nav { flex: 1 1 auto; gap: 0; margin: 0; }
-/* Today: every meal of the day, the next one large */
-.today-meals { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
-.today-meals li + li { border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
-.today-meals button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); width: 100%; min-height: var(--tap); padding: var(--space-1) 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.today-meals .slot { order: -1; flex: 0 0 100%; font-size: var(--text-xs); color: var(--muted); }
-.today-meals .slot:empty { display: none; }
-.today-meals .dish { margin: 0; }
-.today-meals .meta { flex: 0 0 100%; }
-.today-meals .title { font-weight: 600; }
-.today-meals .done .title { color: var(--muted); }
-.card.feature .button-row .icon-button { margin-left: auto; }
+/* The week and what is done with it as a whole; the buttons go below on a phone */
+.week-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
+.week-head .week-nav { flex: 1 1 100%; }
 /* A planned meal: its name small above what there is */
 .entry .slot { order: -1; font-size: var(--text-xs); color: var(--muted); }
 .entry .slot:empty { display: none; }
@@ -107,19 +154,20 @@ button.main.entry.free .title { font-weight: 400; color: var(--muted); }
 .past-toggle > svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--muted); }
 .past-toggle > [aria-expanded='true'] + svg { transform: rotate(90deg); }
 @media (prefers-reduced-motion: no-preference) { .past-toggle > svg { transition: transform 0.12s var(--ease); } }
-/* A sheet with a long list scrolls inside */
-.dialog.sheet { max-height: min(90dvh, 48rem); overflow-y: auto; }
-/* The foot of a sheet: what confirms it stays in view while its content scrolls. The sheet's own
-   padding at the bottom moves into the foot, so nothing shows through beneath it */
-.dialog:has(.sheet-actions) { padding-bottom: 0; }
-.dialog .sheet-actions {
+/* A sheet: its heading in the face of the cookbook */
+.sheet-head h2 { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.2; }
+.sheet-body > :first-child { margin-top: 0; }
+.sheet-body > .button-row:first-child { margin-bottom: var(--space-5); }
+/* The foot of a sheet: what confirms it stays in view while its content scrolls. The padding at the
+   bottom moves into the foot, so nothing shows through beneath it */
+.sheet-body:has(.sheet-actions) { padding-bottom: 0; }
+.sheet-body .sheet-actions {
   position: sticky; bottom: 0; z-index: 1;
-  margin: 0 calc(-1 * var(--space-5)); padding: var(--space-3) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
-  background: var(--surface); border-top: 1px solid var(--border);
+  margin: 0 -1.25rem; padding: var(--space-3) 1.25rem calc(var(--space-5) + env(safe-area-inset-bottom));
+  background: var(--glass-2); border-top: 1px solid var(--hair);
 }
-@media (min-width: 37.5rem) { .dialog .sheet-actions { padding-bottom: var(--space-5); border-radius: 0 0 var(--radius-l) var(--radius-l); } }
 /* Rows of chips in a sheet reach its edges and scroll sideways */
-.dialog .chips.scroll { margin: 0 calc(-1 * var(--space-5)); padding: 3px var(--space-5); }
+.sheet .chips.scroll { margin: 0 -1.25rem; padding: 3px 1.25rem; }
 .day-pick { display: grid; gap: var(--space-2); }
 .pick-list { max-height: 45dvh; overflow-y: auto; }
 
@@ -129,18 +177,30 @@ button.main.entry.free .title { font-weight: 400; color: var(--muted); }
 .search input { padding-left: 2.75rem; }
 .chips.scroll { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * var(--gutter)) var(--space-3); padding: 3px var(--gutter); scrollbar-width: none; }
 .chips.scroll .chip { flex: none; }
-/* The photo of a recipe; without one, the pot on a quiet tile */
-.thumb {
-  flex: none; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; overflow: hidden;
-  border-radius: var(--radius-m); background: var(--surface-2); color: var(--muted);
+/* Recipes as photos side by side, the words on a pane over them; without a photo each recipe has a
+   colour of its own (saffron, herb, aubergine, sky) from the theme's soft pairs, and its first letter */
+.dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr)); gap: 0.625rem; margin: 0; padding: 0; list-style: none; }
+.dish-card {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-height: 14rem; padding: 7.25rem 0.375rem 0.375rem;
+  border-radius: 1.625rem; box-shadow: var(--lift); color: inherit; text-decoration: none; overflow: hidden;
 }
-/* Without a photo each recipe has a colour of its own (saffron, herb, aubergine, sky), from the theme's soft pairs */
-.thumb.tint-0 { background: var(--warn-bg); color: var(--warn-text); }
-.thumb.tint-1 { background: var(--ok-bg); color: var(--ok-text); }
-.thumb.tint-2 { background: var(--accent-soft); color: var(--on-accent-soft); }
-.thumb.tint-3 { background: var(--info-bg); color: var(--info-text); }
-.thumb svg { width: 1.5rem; height: 1.5rem; }
-.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.dish-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dish-card.tint-0 { background: var(--warn-bg); color: var(--warn-text); }
+.dish-card.tint-1 { background: var(--ok-bg); color: var(--ok-text); }
+.dish-card.tint-2 { background: var(--accent-soft); color: var(--on-accent-soft); }
+.dish-card.tint-3 { background: var(--info-bg); color: var(--info-text); }
+.dish-card .initial { position: absolute; inset: 0 0 auto; height: 7.25rem; display: grid; place-items: center; font-family: var(--font-display); font-size: 4rem; line-height: 1; }
+.dish-card .main {
+  position: relative; display: grid; gap: 2px; padding: 0.625rem 0.75rem; border-radius: 1.25rem;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--glass-1) 92%, transparent), color-mix(in srgb, var(--glass-2) 92%, transparent)); color: var(--text);
+}
+.dish-card .title { font-family: var(--font-display); font-size: 1.0625rem; font-weight: 550; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.dish-card .meta { font-size: var(--text-sm); line-height: 1.35; color: var(--muted); }
+.dish-card .meta svg { width: 0.875rem; height: 0.875rem; vertical-align: -0.125em; }
+.dish-card .badge { position: absolute; top: 0.625rem; right: 0.625rem; }
+.dish-card:hover .title { text-decoration: underline; text-underline-offset: 0.15em; }
+.dish-card:focus-visible { outline-offset: -4px; }
+@media (prefers-reduced-motion: no-preference) { .dish-card { transition: transform 0.5s var(--spring); } .dish-card:active { transform: scale(0.975); transition-duration: 0.09s; } }
 .row .title.dish { font-family: var(--font-display); font-size: var(--text-md); }
 button.row { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 
@@ -148,18 +208,19 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .ingredients .row { align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; min-height: 0; }
 /* "2 Stangen": the unit goes below the number rather than out of the column */
 .ingredients .amount { width: 5rem; white-space: normal; }
+@media (max-width: 22.5rem) { .ingredients .amount { width: 4rem; } .ingredients.group > li + li { background-position-x: 4.5rem; background-size: calc(100% - 4.5rem) 1px; } }
 .amount { flex: none; width: 4.5rem; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cover { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
-.cover svg { width: 1rem; height: 1rem; align-self: center; }
-.cover.ok { color: var(--plus); }
-.cover.short { color: var(--warn-text); }
-.cover.missing { color: var(--danger-text); }
+.stock-state { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+.stock-state svg { width: 1rem; height: 1rem; align-self: center; }
+.stock-state.enough { color: var(--plus); }
+.stock-state.short { color: var(--warn-text); }
+.stock-state.missing { color: var(--danger-text); }
 .portions { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) 0; }
 .portions .stepper .button { min-height: var(--tap); }
 
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); counter-reset: step; }
 .steps li { display: grid; grid-template-columns: 1.75rem 1fr; gap: var(--space-3); counter-increment: step; }
-.steps li::before { content: counter(step); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1.3; color: var(--accent); }
+.steps li::before { content: counter(step); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; line-height: 1.3; color: var(--mark-1); }
 
 /* Cooking: one step at a time, readable from where the pot is */
 /* Cooking takes the whole screen (no bars of the app): a slim head with the way out, the step, and the
@@ -170,13 +231,14 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .cook-head h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cook .pager.stuck {
   position: sticky; bottom: 0; z-index: 2; margin-top: auto;
-  padding: var(--space-2) 0 calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--bg);
+  padding: var(--space-2) 0 calc(var(--space-3) + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 0.75rem);
 }
 .cook .finishing { scroll-margin-top: var(--space-4); padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); }
 .cook .progress { margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
-.cook .step { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); line-height: 1.35; }
+/* Large enough for the length of an arm, up to twice the text of the page on a tablet */
+.cook .step { margin: var(--space-1) 0 0; font-family: var(--font-display); font-size: clamp(1.625rem, 5vw + 0.5rem, 2.5rem); line-height: 1.3; letter-spacing: -0.01em; overflow-wrap: break-word; }
 .cook .pager { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-2); }
-.cook .pager .button { min-height: 3.5rem; }
+.cook .pager .button { min-height: 3.75rem; border-radius: 1.25rem; font-size: var(--text-md); }
 
 /* ---------- Shopping list ---------- */
 .add-row { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); }
@@ -185,15 +247,12 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .add-row .count-input { flex: 0 1 7rem; }
 .row.wrap > .main-row { flex: 1 1 12rem; }
 .row.wrap > .add-row { margin-left: auto; align-items: center; }
-.tick { cursor: pointer; }
-.tick input { width: 1.5rem; min-height: 1.5rem; height: 1.5rem; }
-/* Ticking off: a round mark, filled when done (the line is struck through as well) */
-.tick input[type="checkbox"] {
-  appearance: none; display: grid; place-content: center; width: 1.75rem; height: 1.75rem; min-height: 1.75rem; margin: 0;
-  border: 2px solid var(--border-strong); border-radius: 50%; background: var(--surface); cursor: pointer;
-}
-.tick input[type="checkbox"]:checked { border-color: var(--accent-fill); background: var(--accent-fill); box-shadow: inset 0 0 0 4px var(--surface); }
-.tick input[type="checkbox"]:disabled { opacity: 0.5; }
+/* A line that is ticked off: the whole row is the target of the mark (components/Tick.tsx) */
+.check-row { cursor: pointer; }
+.tick > input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.tick:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.tick:has(input:disabled) { opacity: 0.5; }
+.check-row.done .title { color: var(--muted); background-size: 100% 1px; }
 /* Which aisles a store has: an ordinary tick in front of the name (not struck through like a bought line) */
 .store-aisle { display: flex; flex: 1; align-items: center; gap: var(--space-3); min-width: 0; min-height: var(--tap); cursor: pointer; }
 /* 24 px: the smallest target WCAG 2.2 allows */
@@ -212,17 +271,23 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .cart-bar .button svg { width: 1rem; height: 1rem; }
 /* Changing a line: there, but quiet next to ticking it off */
 .icon-button.quiet-edit { color: var(--muted); border-color: transparent; background: none; }
-.tick:has(input:checked) .title { text-decoration: line-through; font-weight: 400; color: var(--muted); }
-.tick .amount { width: auto; font-weight: 400; color: var(--muted); }
+.check-row .amount { width: auto; font-weight: 400; color: var(--muted); }
 /* The shopping list in the shop: more lines on the screen, every one still a full touch target */
-.list.dense > .row { padding: var(--space-1) 0; }
+.lines > .row { min-height: 3.25rem; padding: 0 0.25rem 0 0.875rem; }
+.lines > .row > .check-row { min-height: 3.25rem; }
+.lines > .edit-row { padding: var(--space-2) 0.875rem; }
 
 /* ---------- Pantry: how much is there, against what should be there ---------- */
 .gauge-row { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
 .gauge-row small { flex: none; font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }
-.gauge { display: block; flex: 1; max-width: 8rem; height: 0.375rem; border-radius: var(--radius-pill); background: var(--surface-2); overflow: hidden; }
-.gauge i { display: block; width: var(--level, 0%); height: 100%; border-radius: inherit; background: var(--accent-fill); }
-.gauge.low i { background: var(--warn-text); }
+.gauge { display: block; flex: 1; width: 100%; max-width: 8rem; height: 0.4375rem; border-radius: var(--radius-pill); background: var(--off); overflow: hidden; }
+.gauge::before { content: ""; display: block; width: var(--p); height: 100%; border-radius: inherit; background: var(--mark-1); }
+.gauge.low::before { background: var(--mark-2); }
+@media (prefers-reduced-motion: no-preference) { .gauge { transition: --p 0.7s var(--glide); } }
+/* What the week needs: the level under the name, as wide as the line allows */
+.needs .main { gap: 5px; }
+.needs .gauge { max-width: 14rem; }
+.needs .stock-state { align-self: start; margin-top: 1px; }
 .stock { flex: none; text-align: right; }
 .stock b { display: block; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stock small { font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }
@@ -237,21 +302,21 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 /* The pantry as tiles: a product at a glance, three in a row on a phone */
 .view-switch { margin: 0; }
 .view-switch .chip { min-height: 2.25rem; padding: 0 var(--space-3); font-size: var(--text-sm); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
-.tile {
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+.jar {
   position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; height: 100%; min-width: 0;
-  padding: var(--space-3) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-m);
-  background: var(--surface); color: var(--text); text-align: center; text-decoration: none;
+  padding: var(--space-3) var(--space-2); border: 1px solid transparent; border-radius: var(--radius-l);
+  background: var(--pane); box-shadow: var(--lift); color: var(--text); text-align: center; text-decoration: none;
 }
-.tile-name { max-width: 100%; font-size: var(--text-sm); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.tile-amount { font-size: var(--text-sm); color: var(--muted); }
-.tile-note { font-size: var(--text-xs); color: var(--muted); }
-.tile-note.warn { color: var(--warn-text); font-weight: 600; }
-.tile .gauge { flex: none; width: 100%; max-width: none; margin-top: var(--space-1); }
+.jar-name { max-width: 100%; font-size: var(--text-sm); font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.jar-amount { font-size: var(--text-sm); color: var(--muted); }
+.jar-note { font-size: var(--text-xs); color: var(--muted); }
+.jar-note.warn { color: var(--warn-text); font-weight: 600; }
+.jar .gauge { flex: none; width: 100%; max-width: none; margin-top: var(--space-1); }
 /* What is urgent (runs out within two days, below its minimum) is marked in the corner as well as said */
-.tile.urgent::after { content: ""; position: absolute; top: var(--space-2); right: var(--space-2); width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--warn-text); }
-.tile.gone { background: none; border-style: dashed; }
-.tile.gone .picture { opacity: 0.45; }
+.jar.urgent::after { content: ""; position: absolute; top: var(--space-2); right: var(--space-2); width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--mark-2); }
+.jar.gone { background: none; border: 1px dashed var(--border-strong); box-shadow: none; }
+.jar.gone .picture { opacity: 0.45; }
 /* A product's picture: its photo, its emoji, or its first letter on a colour of its own */
 .picture { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; overflow: hidden; border-radius: var(--radius-m); font-size: 2rem; line-height: 1; }
 .picture.initial { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; }
@@ -262,9 +327,8 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .picture[data-glyph]::before { content: attr(data-glyph); }
 .picture img { width: 100%; height: 100%; object-fit: cover; }
 .picture.large { width: 4.5rem; height: 4.5rem; font-size: 3rem; }
-/* Beside a line of a list: small enough to leave the name its room */
 /* Cooking: what the step uses, under its text */
-.step-ingredients { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: var(--muted); }
+.step-ingredients { list-style: none; margin: var(--space-3) 0 0; font-size: var(--text-md); padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: var(--muted); }
 .step-ingredients b { color: var(--text); font-weight: 600; }
 .picture.small { width: 2rem; height: 2rem; font-size: 1.35rem; border-radius: var(--radius-s); }
 .picture.small.initial { font-size: var(--text-base); }
@@ -304,8 +368,8 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .spacer { flex: 1; }
 /* A row that keeps a group apart (save … | remove): its buttons keep the width of their words and
    wrap, instead of sharing the width of a sheet on a phone and squeezing their words */
-.dialog .button-row:has(.spacer) .button { flex: 0 0 auto; }
-.dialog .button-row .spacer + .button { margin-left: auto; }
+.sheet .button-row:has(.spacer) .button { flex: 0 0 auto; }
+.sheet .button-row .spacer + .button { margin-left: auto; }
 .grow { flex: 1; min-width: 0; }
 .pre-line { white-space: pre-line; }
 .head-row { flex-wrap: wrap; }
@@ -316,9 +380,19 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .row .meta { display: block; }
 
 /* Recipe */
-.photos { display: flex; gap: var(--space-2); margin: 0 0 var(--space-4); overflow-x: auto; scroll-snap-type: x mandatory; border-radius: var(--radius-l); }
-.photos img { flex: none; width: 100%; height: auto; max-height: 22rem; object-fit: cover; scroll-snap-align: start; border-radius: var(--radius-l); background: var(--surface-2); }
+.photos { display: flex; gap: var(--space-2); margin: 0 0 var(--space-4); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 1.625rem; }
+.photos img { flex: none; width: 100%; height: auto; aspect-ratio: 4 / 3.4; max-height: 27rem; object-fit: cover; scroll-snap-align: start; border-radius: 1.625rem; background: var(--wash-2); }
 .photos img:not(:only-child) { width: 88%; }
+.recipe-head .facts { margin-bottom: 0; }
+.recipe-head { margin-bottom: var(--space-4); }
+/* The name on a pane of glass that reaches over the foot of the photo */
+.photos + .recipe-head {
+  position: relative; margin: -4.75rem 0.625rem var(--space-4); padding: var(--space-3) var(--space-4) var(--space-4); border: 1px solid transparent; border-radius: 1.5rem;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--glass-1) 88%, transparent), color-mix(in srgb, var(--glass-2) 94%, transparent)) padding-box, var(--edge) border-box;
+  -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); box-shadow: var(--float);
+}
+.photos + .recipe-head .head-row { margin-bottom: var(--space-2); }
+.photos + .recipe-head .head-row:last-child { margin: 0; }
 .facts { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--muted); font-size: var(--text-sm); }
 .facts svg { margin-right: var(--space-1); }
 .facts .more-tags { min-height: 0; padding: 0 var(--space-1); font-weight: 600; }
@@ -327,10 +401,10 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .ingredients .row .meta { display: inline; }
 /* Who avoids it: on a line of its own below the name and the note */
 .ingredients .row .meta.taste { display: block; }
-.steps p { line-height: 1.5; }
+.steps p { line-height: 1.55; }
 /* Choosing ingredients for the list: a tick means "take it", so nothing is struck through */
 .pick { cursor: pointer; }
-.pick input, .tick input { flex: none; width: 1.5rem; min-height: 1.5rem; height: 1.5rem; }
+.pick input { flex: none; width: 1.5rem; min-height: 1.5rem; height: 1.5rem; }
 .pick .amount { width: auto; font-weight: 400; color: var(--muted); }
 
 /* Form */
@@ -339,19 +413,19 @@ textarea { resize: vertical; line-height: 1.5; }
 .preview table { font-size: var(--text-sm); }
 .photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: var(--space-3); }
 .photo-grid li { display: grid; gap: var(--space-2); }
-.photo-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-m); background: var(--surface-2); }
+.photo-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-m); background: var(--wash-2); }
 
 /* Cooking */
 .cook h1 { font-size: var(--text-lg); }
 .cook .progress:focus { outline: none; }
 .cook .chips .chip svg { width: 1rem; height: 1rem; }
 .timers { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); position: sticky; top: var(--space-2); z-index: 1; }
-.timer { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); background: var(--highlight); color: var(--on-highlight); }
+.timer { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-m); background: var(--lit); color: var(--on-lit); box-shadow: var(--float); }
 .timer svg { flex: none; width: 1.25rem; height: 1.25rem; }
 .timer .main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
 .timer strong { font-variant-numeric: tabular-nums; font-size: var(--text-lg); }
 .timer.done { background: var(--ok-bg); color: var(--ok-text); }
-.cook .tick .amount { width: 5rem; text-align: right; font-weight: 600; color: inherit; }
+.cook .check-row .amount { width: 5rem; text-align: right; font-weight: 600; color: inherit; }
 
 /* Shopping list */
 .row > .main-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); }
@@ -370,7 +444,7 @@ article > .card { margin-top: var(--space-5); }
 .row.wrap > .main { flex: 1 1 8rem; overflow-wrap: anywhere; hyphens: auto; }
 .row.wrap > .picture + .main { flex-basis: 6rem; }
 .aisle-select { flex: 1 1 7rem; min-width: 0; max-width: 16rem; }
-.cols { row-gap: var(--space-5); }
+.cols { row-gap: var(--space-3); }
 .button-row + .cols { margin-top: var(--space-5); }
 .cols > section > h2, .portions { min-height: var(--tap); margin: 0 0 var(--space-3); }
 .cols > section > h2 { display: flex; align-items: center; font-size: var(--text-lg); }
@@ -405,7 +479,7 @@ article > .card { margin-top: var(--space-5); }
 
 /* ---------- Plan: dragging an entry to another day (mouse only) ---------- */
 .plan-week .entry[draggable='true'] { cursor: grab; }
-.plan-week .row.drop-target { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--accent-soft); }
+.plan-week .row.drop-target { outline: 2px dashed var(--mark-1); outline-offset: -2px; background: var(--accent-soft); }
 .drop-hint { font-weight: 600; color: var(--on-accent-soft); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .plan-week .row { transition: background-color 0.1s var(--ease); } }
 
@@ -425,6 +499,7 @@ article > .card { margin-top: var(--space-5); }
 }
 .taste svg { width: 0.875rem; height: 0.875rem; flex: none; align-self: center; }
 .notice .taste.allergy { color: inherit; }
+.meta.taste svg { margin-right: 0.25rem; }
 
 /* Recipes, other sites: the title takes the line, the buttons wrap below it on a phone */
 .web-title { flex-basis: 14rem; }
@@ -437,12 +512,9 @@ article > .card { margin-top: var(--space-5); }
 .chip { border-radius: var(--radius-pill); }
 .chip svg { flex: none; width: 1.125rem; height: 1.125rem; }
 /* A choice of a few: one row of equal parts, the chosen one filled softly */
-.chips.segmented { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 0; margin-block: var(--space-2); }
-.chips.segmented .chip { justify-content: center; border-radius: 0; padding: 0 var(--space-2); min-width: 0; text-align: center; }
-.chips.segmented .chip + .chip { margin-left: -1px; }
-.chips.segmented .chip:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
-.chips.segmented .chip:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
-.chips.segmented .chip[aria-pressed='true'] { position: relative; background: var(--accent-soft); color: var(--on-accent-soft); border-color: var(--accent); font-weight: 600; }
+.chips.segmented { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 2px; margin-block: var(--space-2); padding: 3px; border-radius: 1.6rem; background: var(--wash-2); }
+.chips.segmented .chip { justify-content: center; padding: 0 var(--space-2); min-width: 0; border-color: transparent; background: none; text-align: center; }
+.chips.segmented .chip[aria-pressed='true'] { background: var(--lit) border-box; }
 .levels { width: 100%; }
 .levels .chip.dislike[aria-pressed='true'] { background: var(--warn-bg); color: var(--warn-text); border-color: currentColor; }
 .levels .chip.allergy[aria-pressed='true'] { background: var(--danger-bg); color: var(--danger-text); border-color: currentColor; }
@@ -457,18 +529,15 @@ article > .card { margin-top: var(--space-5); }
 /* On a narrow phone the hint is cut short, not broken into a second line that does not fit */
 .quick-add textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .quick-add .add-row > .button.quiet { padding-inline: var(--space-2); }
-/* A recipe without a photo: its first letter, as on the spine of a cookbook */
-.thumb .initial { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: 1; }
 /* The recipe that was just saved unseen: its notice carries the ways on */
 .imported .button-row { margin: var(--space-2) 0 0; }
 
 /* The recipe form: saving stays in reach, above the navigation of a phone */
 .form-actions {
-  position: sticky; bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); z-index: 2;
-  margin: 0 calc(-1 * var(--gutter)); padding: var(--space-3) var(--gutter);
-  background: var(--bg); border-top: 1px solid var(--border);
+  position: sticky; bottom: calc(5rem + env(safe-area-inset-bottom) * 0.6); z-index: 2;
+  padding: var(--space-2); border: 1px solid transparent; border-radius: 1.375rem; background: var(--pane); box-shadow: var(--float);
 }
-@media (min-width: 52.5rem) { .form-actions { bottom: 0; } }
+@media (min-width: 52.5rem) { .form-actions { bottom: var(--space-3); } }
 /* What a recipe may say besides its title, ingredients and steps: folded while empty */
 details.more-fields > .form { margin-top: var(--space-3); }
 .servings-field { max-width: 8rem; }
@@ -501,7 +570,7 @@ details.more-fields > summary .subtle { font-weight: 400; }
 .shared-head .brand svg { width: 1.5rem; height: 1.5rem; }
 .shared-page > .content { flex: 1; width: 100%; padding-bottom: var(--space-6); }
 .shared-foot .legal-links { justify-content: center; }
-.shared-foot { padding: var(--space-4) var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); text-align: center; }
+.shared-foot { padding: var(--space-4) var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom)); border-top: 1px solid var(--hair); text-align: center; }
 .print-week { display: none; }
 
 /* ---------- Nutrition: one calm line under the ingredients, a food label's table behind it ---------- */
@@ -512,7 +581,7 @@ details.more-fields > summary .subtle { font-weight: 400; }
 .add-row.price-row .money-input, .add-row.price-row .count-input { flex: 0 1 5.5rem; }
 .add-row.price-row select { flex: 1 1 6rem; }
 .list-cost, .week-cost { margin: var(--space-2) 0 0; }
-details.nutrition { margin-top: var(--space-3); border-top: 1px solid var(--border); }
+details.nutrition { margin-top: var(--space-3); border-top: 1px solid var(--hair); }
 details.nutrition > summary { font-weight: 400; font-size: var(--text-sm); align-items: baseline; padding: var(--space-2) 0; }
 details.nutrition > summary b { font-weight: 600; }
 details.nutrition > summary::before { content: "▸"; content: "▸" / ""; color: var(--muted); }
@@ -520,7 +589,7 @@ details.nutrition[open] > summary::before { transform: rotate(90deg); }
 .nutrition-table { width: 100%; max-width: 22rem; border-collapse: collapse; font-size: var(--text-sm); margin: 0 0 var(--space-3); }
 .nutrition-table th { text-align: left; font-weight: 400; padding: var(--space-1) 0; }
 .nutrition-table td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.nutrition-table tr + tr { border-top: 1px solid var(--border); }
+.nutrition-table tr + tr { border-top: 1px solid var(--hair); }
 .nutrition-table .of-which th { padding-left: var(--space-4); color: var(--muted); }
 /* Choosing the food of a product: each hit is one button as wide as the list */
 .food-hits { max-height: 16rem; overflow-y: auto; }
@@ -536,15 +605,15 @@ details.nutrition[open] > summary::before { transform: rotate(90deg); }
 @media print {
   @page { margin: 1.5cm; }
   :root {
-    --bg: #fff; --surface: #fff; --surface-2: #fff; --text: #000; --muted: #333; --border: #999; --border-strong: #666;
+    --mark-1: #000; --hair: #ccc; --bg: #fff; --surface: #fff; --surface-2: #fff; --text: #000; --muted: #333; --border: #999; --border-strong: #666;
     --accent: #000; --accent-soft: #fff; --on-accent-soft: #000; --highlight: #fff; --on-highlight: #000;
     --info-bg: #fff; --info-text: #000; --warn-bg: #fff; --warn-text: #000; --ok-bg: #fff; --ok-text: #000;
     --feature-bg: #fff; --feature-text: #000; --feature-muted: #333; --feature-border: #999; --shadow: none;
   }
   html { font-size: 11pt; color-scheme: light !important; }
   html, body { background: #fff; }
-  .topbar, .appnav, .skip-link, .banner, .toast, dialog, .button, .icon-button, .link-button, .button-row, .add-row, .chips,
-  .back, .cart-bar, .rating-box, .cover, .imported, .week-head, .form-actions, .print-link, .shared-head, .shared-foot, .no-print { display: none !important; }
+  .today-row, .topbar, .appnav, .skip-link, .banner, .toast, dialog, .button, .icon-button, .link-button, .button-row, .add-row, .chips,
+  .back, .cart-bar, .rating-box, .stock-state, .imported, .week-head, .form-actions, .print-link, .shared-head, .shared-foot, .no-print { display: none !important; }
   .content { max-width: none; margin: 0; padding: 0; }
   .card, .notice { background: none; box-shadow: none; border: 1px solid var(--border); }
   a { color: inherit; text-decoration: none; }
@@ -562,13 +631,18 @@ details.nutrition[open] > summary::before { transform: rotate(90deg); }
   .aisles { columns: 2; column-gap: 2.5rem; margin-top: var(--space-4); }
   .aisle { break-inside: avoid; margin: 0; padding-bottom: var(--space-4); }
   .aisle > .label { margin-top: 0; }
-  .tick input[type="checkbox"] { print-color-adjust: exact; background: #fff; border: 1.5px solid #000; }
+  .tick { width: 1rem; height: 1rem; border: 1.5px solid #000; background: none; box-shadow: none; }
+  .group { border: 0; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+  .group .row { min-height: 0; padding: 0.15cm 0; }
+  .lines > .row > .check-row { min-height: 0; }
+  .photos + .recipe-head { margin: 0 0 0.4cm; padding: 0; background: none; box-shadow: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body::after { display: none; }
 
   /* The week: a table, a line per day */
   .print-week { display: block; }
   .print-week h2 { margin: 0 0 var(--space-4); }
   .print-week table { width: 100%; border-collapse: collapse; }
-  .print-week th, .print-week td { padding: var(--space-3) var(--space-2); border-top: 1px solid var(--border); text-align: left; vertical-align: top; }
+  .print-week th, .print-week td { padding: var(--space-3) var(--space-2); border-top: 1px solid var(--hair); text-align: left; vertical-align: top; }
   .print-week tr:last-child > * { border-bottom: 1px solid var(--border); }
   .print-week th { width: 30%; font-weight: 700; white-space: nowrap; }
   .print-week p { margin: 0 0 var(--space-1); }

@@ -17,6 +17,9 @@ async function pagesOf(page: Page) {
     expect((await page.request.post(`/api/v1/groups/${group.id}/plan/entries`, { data: { day: today, ...data } })).status()).toBe(201);
   }
   await stockUp(page.request, group.id, '200 g Spinat', { best_before: today });
+  // The plan says what the week needs against the pantry: one line that is there, one that is not enough
+  await stockUp(page.request, group.id, '10 Eier');
+  await stockUp(page.request, group.id, '500 g Tomaten');
   // Someone who must not eat eggs: the recipe and the list say so
   const child = (await (await page.request.post(`/api/v1/groups/${group.id}/eaters`, { data: { name: 'Emma' } })).json()) as { id: number };
   await page.request.put(`/api/v1/groups/${group.id}/eaters/${child.id}/dislikes`, {
@@ -52,6 +55,7 @@ async function open(page: Page, path: string) {
   await page.goto(path);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.waitForLoadState('networkidle');
+  if (path.endsWith('/plan')) await expect(page.getByRole('region', { name: 'Vorrat für diese Woche' })).toBeVisible();
 }
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -122,7 +126,7 @@ test('a household opens with its week; an unknown one says so', async ({ page })
 
 test('light or dark on this device, whatever the system says', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   await page.goto('/profile');
   await expect(page.getByRole('heading', { name: 'Darstellung' })).toBeVisible();
   const dark = await background();

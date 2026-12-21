@@ -76,7 +76,7 @@ export function InventoryPage() {
               <button key={item.id} type="button" className="chip" aria-pressed={place === item.id} onClick={() => setPlace(item.id)}>{item.name}</button>
             ))}
           </div>
-          <ul className="list card">
+          <ul className="group">
             {products.map((product) => {
               const id = product.product.id;
               const name = product.product.name;

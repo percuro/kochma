@@ -385,9 +385,6 @@ export function EntrySheet({ week, entry, online, show, onClose }: { week: PlanW
         </form>
       ) : <p className="subtle">{p.offline}</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      <div className="button-row">
-        <button type="button" className="button" onClick={onClose}>{t.common.close}</button>
-      </div>
     </Sheet>
   );
 }

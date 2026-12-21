@@ -328,13 +328,12 @@ function RecipeForm({ recipe, draft, initial }: { recipe: Recipe | null; draft: 
         <div className="button-row form-actions">
           <button type="submit" className="button primary" disabled={save.isPending}>{save.isPending ? f.saving : t.common.save}</button>
           <Link className="button" to={recipe ? `/g/${gid}/recipes/${recipe.id}` : `/g/${gid}/recipes`}>{t.common.cancel}</Link>
-          {recipe && (
-            <>
-              <span className="spacer" />
-              <button type="button" className="button danger" onClick={askRemove} disabled={remove.isPending}>{f.delete}</button>
-            </>
-          )}
         </div>
+        {recipe && (
+          <div className="button-row">
+            <button type="button" className="button danger" onClick={askRemove} disabled={remove.isPending}>{f.delete}</button>
+          </div>
+        )}
       </form>
     </>
   );

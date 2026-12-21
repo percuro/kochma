@@ -50,7 +50,7 @@ export function StaplesPage() {
           <p className="m-0">{s.staplesEmpty}</p>
         </div>
       ) : (
-        <ul className="list card" aria-label={s.staplesTitle}>
+        <ul className="group" aria-label={s.staplesTitle}>
           {staples.data!.map((staple) =>
             editing === staple.id
               ? <EditStaple key={staple.id} staple={staple} onClose={() => setEditing(null)} />

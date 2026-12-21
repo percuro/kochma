@@ -1,6 +1,6 @@
 /*
- * Shared components of fahrma and pomale: same anatomy in both apps, the look
- * comes from each project's theme.css. This file is identical in both projects.
+ * Shared components: same anatomy in every app. The look comes from glass.css and from each
+ * project's theme.css. This file is identical in every app.
  * See docs/design-language.md.
  */
 
@@ -81,6 +81,7 @@
     max(var(--gutter), env(safe-area-inset-left));
 }
 .content.wide { max-width: var(--content-wide); }
+.content.broad { max-width: var(--content-broad); }
 
 @media (min-width: 52.5rem) {
   .appnav {
@@ -234,6 +235,9 @@ fieldset.plain legend { padding: 0; margin-bottom: var(--space-1); }
 .row .title { font-weight: 600; }
 .row .meta { color: var(--muted); font-size: var(--text-sm); }
 .row .panel { flex-basis: 100%; }
+/* A row that leads somewhere: the whole row is the link, a chevron at its end says so */
+a.row { color: inherit; text-decoration: none; }
+a.row > svg:last-child { flex: none; width: 1.125rem; height: 1.125rem; color: var(--muted); }
 
 /* State is always written out; the colour only supports the word */
 .badge {
@@ -281,6 +285,134 @@ tfoot th, tfoot td { font-weight: 600; border-bottom: 0; }
 .table-wrap { overflow-x: auto; }
 
 details > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+
+/* ---------- Mosaic: a view made of panes ---------- */
+/* One column on a phone in the order of the markup, two from 600 px, twelve tracks from 840 px.
+   A pane is a card; its size says how much it matters: at most one .wide.feature per view. */
+.mosaic { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--space-3); }
+.mosaic > * { min-width: 0; margin: 0; }
+.pane { display: grid; gap: var(--space-3); align-content: start; }
+.pane > * { margin: 0; min-width: 0; }
+.pane-head { display: flex; align-items: center; gap: var(--space-2); min-height: 1.75rem; color: inherit; text-decoration: none; }
+.pane-head h2 { flex: 1; min-width: 0; margin: 0; font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 600; line-height: 1.3; color: var(--muted); }
+.pane-head .count { color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pane-head > svg { width: 1.125rem; height: 1.125rem; color: var(--muted); }
+/* The head opens the place the pane is about: the whole line is the link, 44 px high without taking the room */
+a.pane-head { min-height: var(--tap); margin-block: calc((1.75rem - var(--tap)) / 2); }
+a.pane-head:hover h2 { text-decoration: underline; text-underline-offset: 0.15em; }
+/* Rows in a pane are closer together; only a row that is a link keeps the full touch height */
+.pane .row { min-height: 0; padding: var(--space-2) 0; }
+.pane a.row { min-height: var(--tap); }
+.row .tail { margin-left: auto; padding-left: var(--space-2); color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* A number with its words beside it */
+.reading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.reading > span { color: var(--muted); font-size: var(--text-sm); }
+/* Something beside its explanation: a dial and what it says */
+.beside { display: flex; align-items: center; gap: var(--space-4); }
+.beside > div { min-width: 0; }
+.beside p { margin: 0; }
+@media (min-width: 37.5rem) {
+  .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pane.wide, .pane.full { grid-column: 1 / -1; }
+}
+@media (min-width: 52.5rem) {
+  .mosaic { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .pane { grid-column: span 4; }
+  .pane.wide { grid-column: span 8; }
+  .pane.full { grid-column: 1 / -1; }
+  .pane.tall { grid-row: span var(--rows, 2); }
+}
+
+/* ---------- Small charts ---------- */
+/* Thin marks, 2 px of surface between touching marks, round data ends. A single series takes the
+   primary colour, several take --series-1 to -4 in that order with a legend. Every chart has its
+   numbers in words beside it or in a .sr-only caption; hovering is an extra (title or data-tip). */
+.dial { --dial: 4.5rem; position: relative; flex: none; display: grid; place-content: center; justify-items: center; width: var(--dial); height: var(--dial); text-align: center; line-height: 1.1; }
+.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.dial circle { fill: none; stroke-width: 3.2; stroke: color-mix(in srgb, currentColor 16%, transparent); }
+.dial circle.value { stroke: var(--accent-fill); stroke-linecap: round; }
+.dial b { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.dial small { font-size: var(--text-xs); color: var(--muted); }
+.dial.large { --dial: 6.5rem; }
+.dial.large b { font-size: var(--text-figure); letter-spacing: -0.02em; }
+
+.level { height: 0.5rem; border-radius: var(--radius-pill); background: color-mix(in srgb, currentColor 16%, transparent); overflow: hidden; }
+.level > i { display: block; width: var(--value, 0%); height: 100%; border-radius: inherit; background: var(--accent-fill); }
+.segments { display: flex; gap: 2px; height: 0.5rem; }
+.segments > i { flex: 1; border-radius: var(--radius-pill); background: color-mix(in srgb, currentColor 16%, transparent); }
+.segments > i.on { background: var(--accent-fill); }
+
+/* Columns from one baseline. --unit is the height of one unit of the data, --v the value of a part. */
+.columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); align-items: end; margin: 0; padding: 0; list-style: none; }
+.columns > li { display: grid; gap: var(--space-1); justify-items: center; }
+.columns .value { min-height: 1.125rem; font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.columns .stack { display: flex; flex-direction: column-reverse; gap: 2px; width: min(1.5rem, 100%); height: var(--plot, 6rem); border-bottom: 1px solid var(--border); }
+.columns .stack > i { display: block; flex: none; height: calc(var(--v) * var(--unit, 1px)); background: var(--c, var(--accent-fill)); }
+.columns .stack > i:last-child { border-radius: 4px 4px 0 0; }
+.columns .stack > i.planned { background: none; border: 1.5px dashed var(--border-strong); border-bottom: 0; }
+/* What the eye should not rest on: the weeks before this one */
+.columns .stack > i.quiet { background: color-mix(in srgb, currentColor 34%, transparent); }
+/* What belongs to none of the series: hatched, so it is told apart without colour. A grey fill would
+   not do: with red-green colour blindness it looks like --series-3. */
+.columns .stack > i.other, .legend i.other { background: repeating-linear-gradient(135deg, var(--border-strong) 0 1.5px, transparent 1.5px 4px); }
+.columns .axis { font-size: var(--text-xs); color: var(--muted); }
+.columns .now .axis, .columns .now .value { color: var(--text); font-weight: 700; }
+
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--muted); }
+.legend > li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.legend i { width: 0.625rem; height: 0.625rem; border-radius: 2px; background: var(--c); }
+.legend i.planned { background: none; border: 1.5px dashed var(--border-strong); }
+/* The mark of a series beside a word, where there is no legend: a session of that sport */
+.series-mark { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-s); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+.series-mark svg { width: 1.125rem; height: 1.125rem; }
+.series-mark.other { --c: var(--muted); }
+
+.spark { display: block; width: 100%; height: 1.25rem; overflow: visible; }
+.spark polyline { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* The last value: a line of no length with round ends, so the dot stays round at any width */
+.spark .last { fill: none; stroke: var(--accent-fill); stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.spark.large { height: 3rem; }
+/* Three small readings in a row inside a pane */
+.stats.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.stats.compact .stat { padding: var(--space-2) var(--space-3); border: 0; background: var(--surface-2); border-radius: var(--radius-m); }
+.stats.compact .label { font-size: var(--text-xs); }
+.stats.compact .value { font-family: var(--font-ui); font-size: var(--text-md); }
+
+/* ---------- The day in parts, the week as a strip ---------- */
+/* Morning, afternoon, evening: no times are forced on what has none. The part that is running is .now. */
+.dayparts { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.dayparts > li { display: grid; gap: var(--space-1); }
+.dayparts h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 700; color: var(--muted); }
+.dayparts > .now { margin-inline: calc(-1 * var(--space-2)); padding: var(--space-2); border-radius: var(--radius-m); background: var(--surface-2); }
+.dayparts > .now h3 { color: var(--text); }
+.dayparts .row { min-height: 0; padding: var(--space-1) 0; align-items: flex-start; }
+.dayparts .list > li { border-bottom: 0; }
+
+/* Seven days side by side; on a phone the strip scrolls, .stacked puts the days below each other instead */
+.weekstrip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(6.5rem, 1fr); gap: var(--space-2); margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: thin; }
+.weekstrip > li { display: grid; gap: var(--space-2); align-content: start; min-height: 6rem; padding: var(--space-2); border-radius: var(--radius-m); background: var(--surface-2); }
+.weekstrip h3 { display: flex; justify-content: space-between; gap: var(--space-2); margin: 0; font-family: var(--font-ui); font-size: var(--text-sm); font-weight: 700; }
+.weekstrip h3 span { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.weekstrip > .now { box-shadow: inset 0 0 0 2px var(--accent-fill); }
+.weekstrip .entry { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font-size: var(--text-sm); line-height: 1.3; }
+.weekstrip .entry > :first-child:not(:only-child) { flex: none; }
+/* Only long words are hyphenated; short ones move to the next line whole */
+.weekstrip .entry > span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+.weekstrip .entry.done { color: var(--muted); }
+.weekstrip.stacked { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; }
+.weekstrip.stacked > li { position: relative; min-height: 3.25rem; padding-left: 4.5rem; }
+.weekstrip.stacked > li > h3 { position: absolute; left: var(--space-3); top: var(--space-2); flex-direction: column; gap: 0; }
+@media (min-width: 52.5rem) {
+  .weekstrip, .weekstrip.stacked { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
+  .weekstrip.stacked > li { min-height: 9rem; padding-left: var(--space-2); }
+  .weekstrip.stacked > li > h3 { position: static; flex-direction: row; }
+}
+
+/* ---------- A grade in one tap ---------- */
+/* Five steps, each a full touch target; ten would not fit a phone at 44 px. The ends are named below. */
+.grade { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
+.grade .chip { justify-content: center; padding: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.grade-ends { display: flex; justify-content: space-between; font-size: var(--text-sm); color: var(--muted); }
 
 /* ---------- On top of the page ---------- */
 .dialog {

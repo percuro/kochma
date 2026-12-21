@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BasketIcon, ChevronRightIcon, PencilIcon, PlusIcon } from '../components/Icons';
 import { PrintButton } from '../components/PrintButton';
 import { queryState } from '../components/queryState';
+import { Tick } from '../components/Tick';
 import { useFormat } from '../hooks/useFormat';
 import { groupKey, useGroupId, useGroupQuery } from '../hooks/useGroupData';
 import { useMoney } from '../hooks/useMoney';
@@ -120,7 +121,7 @@ export function ShoppingPage() {
             {groups.map((group) => (
               <section key={group.key} aria-label={group.title ?? s.title} className="aisle">
                 {group.title && <h2 className="label">{group.title}</h2>}
-                <ul className="list dense">
+                <ul className="group lines">
                   {group.items.map((item) =>
                     editing === item.id ? (
                       <EditRow key={item.id} item={item} aisles={aisles.data ?? []} act={act} onClose={() => setEditing(null)} />
@@ -146,7 +147,7 @@ export function ShoppingPage() {
                 <h2 className="label">{s.doneCount(done.length)}</h2>
                 <button type="button" className="button small" onClick={() => act({ kind: 'clear' })}>{s.clear}</button>
               </div>
-              <ul className="list dense">
+              <ul className="group lines">
                 {done.map((item) => <ItemRow key={item.id} item={item} act={act} />)}
               </ul>
             </section>
@@ -181,9 +182,8 @@ function ItemRow({ item, act, onEdit }: { item: ShoppingItem; act: (action: Shop
   const details = [item.note, item.recipe && s.forRecipe(item.recipe.title), local && s.notSent].filter(Boolean).join(' · ');
   return (
     <li className="row">
-      <label className="tick main-row">
-        <input type="checkbox" checked={item.checked} disabled={local}
-          onChange={(e) => act({ kind: 'check', itemId: item.id, checked: e.target.checked })} />
+      <label className={item.checked ? 'main-row check-row done' : 'main-row check-row'}>
+        <Tick checked={item.checked} disabled={local} onChange={(checked) => act({ kind: 'check', itemId: item.id, checked })} />
         <ProductPicture name={item.product.name} picture={item.picture} size="small" />
         <span className="main">
           <span className="title">{productName(item.product, parseFraction(item.amount), item.unit)}</span>

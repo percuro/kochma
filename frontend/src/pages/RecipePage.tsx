@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
-import { AlertIcon, BasketIcon, CalendarIcon, CheckIcon, ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
+import { StockState } from '../components/Gauge';
+import { BasketIcon, CalendarIcon, ChevronLeftIcon, ClockIcon, MinusIcon, PencilIcon, PlusIcon, PotIcon } from '../components/Icons';
 import { Nutrition } from '../components/Nutrition';
 import { PlanRecipeSheet } from '../components/PlanRecipeSheet';
 import { PrintButton } from '../components/PrintButton';
@@ -22,7 +23,7 @@ import { intlLocale } from '../lib/format';
 import { amountText, ingredientName, photoUrl, sections, totalMinutes } from '../lib/recipes';
 import { coverage, daysUntil } from '../lib/pantry';
 import type { ImportedState } from '../lib/quick-add';
-import type { CookNote, Ingredient, Recipe } from '../lib/types';
+import type { CookNote, Recipe } from '../lib/types';
 
 export function RecipePage() {
   const t = useT();
@@ -86,6 +87,19 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
           ))}
         </div>
       )}
+      <header className="recipe-head">
+        <div className="head-row">
+          <h1>{recipe.title}</h1>
+          <Link className="icon-button" to="edit" aria-label={r.edit}><PencilIcon /></Link>
+        </div>
+        {(facts.length > 0 || recipe.rating !== null) && (
+          <p className="facts">
+            {minutes !== null && <ClockIcon />}{facts.join(' · ')}
+            {moreTags > 0 && <>{' · '}<button type="button" className="link-button more-tags" aria-label={r.moreTags(moreTags)} onClick={() => setAllTags(true)}>+{moreTags}</button></>}
+            {recipe.rating !== null && <>{facts.length > 0 && ' · '}<RatingBadge rating={recipe.rating} locale={locale} /></>}
+          </p>
+        )}
+      </header>
       {recipe.photos.some((photo) => photo.credit || photo.license) && (
         <p className="subtle small m-0">
           {recipe.photos.filter((photo) => photo.credit || photo.license).map((photo, index) => (
@@ -93,18 +107,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
           ))}
         </p>
       )}
-      <div className="head-row">
-        <h1>{recipe.title}</h1>
-        <Link className="icon-button" to="edit" aria-label={r.edit}><PencilIcon /></Link>
-      </div>
       {imported && <Imported recipe={recipe} imported={imported} />}
-      {(facts.length > 0 || recipe.rating !== null) && (
-        <p className="facts">
-          {minutes !== null && <ClockIcon />}{facts.join(' · ')}
-          {moreTags > 0 && <>{' · '}<button type="button" className="link-button more-tags" aria-label={r.moreTags(moreTags)} onClick={() => setAllTags(true)}>+{moreTags}</button></>}
-          {recipe.rating !== null && <>{facts.length > 0 && ' · '}<RatingBadge rating={recipe.rating} locale={locale} /></>}
-        </p>
-      )}
       {recipe.description && <p className="lead">{recipe.description}</p>}
       {recipe.prep_ahead && <p className="notice">{r.prepAhead(recipe.prep_ahead)}</p>}
       <TasteNotice tastes={recipe.tastes} />
@@ -134,7 +137,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
             sections(recipe.ingredients).map((section, index) => (
               <div key={index}>
                 {section.title && <h3 className="label">{section.title}</h3>}
-                <ul className="list ingredients">
+                <ul className="group ingredients">
                   {section.items.map((item) => (
                     <li key={item.id} className="row">
                       <span className="amount">{amountText(item, locale, servings, recipe.servings)}</span>
@@ -143,7 +146,7 @@ function RecipeView({ recipe }: { recipe: Recipe }) {
                         {item.note && <span className="meta">, {item.note}</span>}
                         {avoided(item.product.name) && <span className="meta taste">{r.avoidedBy(avoided(item.product.name)!)}</span>}
                       </span>
-                      <Cover item={item} servings={servings} base={recipe.servings} />
+                      <StockState state={coverage(item, servings, recipe.servings) ?? ''} />
                     </li>
                   ))}
                 </ul>
@@ -342,17 +345,5 @@ function ShoppingPicker({ recipe, servings, locale, onDone }: { recipe: Recipe; 
         <button type="button" className="button" onClick={onDone}>{t.common.cancel}</button>
       </div>
     </form>
-  );
-}
-
-/** Whether the pantry has what the ingredient needs for these portions: always a word with the symbol. */
-function Cover({ item, servings, base }: { item: Ingredient; servings: number; base: number }) {
-  const words = useT().recipes.cover;
-  const state = coverage(item, servings, base);
-  if (!state) return null;
-  return (
-    <span className={`cover ${state === 'enough' ? 'ok' : state}`}>
-      {state === 'enough' ? <CheckIcon /> : <AlertIcon />}{words[state]}
-    </span>
   );
 }
