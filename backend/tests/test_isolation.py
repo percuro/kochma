@@ -122,6 +122,7 @@ OBJECT_ROUTES = {
 # Routes of a household without an object's ID: an outsider gets 404 for these as well
 GROUP_ROUTES = [
     ("GET", "/today", None),
+    ("GET", "/days", None),
     ("GET", "/plan.ics", None),
     ("GET", "/units", None),
     ("POST", "/units", {"name": "x", "kind": "count"}),

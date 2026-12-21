@@ -9,6 +9,7 @@ from app.api.dependencies.demo import NOT_IN_DEMO
 from app.api.dependencies.group import require_member
 from app.schemas.kitchen import fields_of
 from app.schemas.plan import (
+    Days,
     DoneWrite,
     EntryDone,
     EntryRead,
@@ -49,6 +50,19 @@ def read_today(
     for other apps (a sensor in Home Assistant). With ?date= the same for tomorrow. Readable with a
     key for other apps (scope "read")."""
     return plan_service.today_summary(ctx, plan_service.check_day(day, today))
+
+
+@router.get("/days", response_model=Days)
+def read_days(
+    start: date | None = Query(default=None, alias="from", description="Monday of this week by default"),
+    end: date | None = Query(default=None, alias="to", description="Included; six days after `from` by default"),
+    ctx: GroupContext = Depends(require_member),
+    today: date = Depends(get_group_today),
+):
+    """The planned meals of several days (at most 62), past ones too, for other apps. Readable with a
+    key for other apps (scope "read")."""
+    start, end = plan_service.check_range(start, end, today)
+    return plan_service.days_summary(ctx, start, end, today)
 
 
 @router.get(

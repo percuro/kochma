@@ -63,6 +63,48 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
             self.assertEqual((refused.status_code, code(refused)), (422, "date_out_of_range"))
             self.assertEqual(refused.json()["detail"]["params"], {"today": "2026-11-24"})
 
+    def test_the_meals_of_several_days(self):
+        slots = self.alex.get(f"{self.base}/meal-slots").json()
+        for day, slot, title in (
+            ("2026-11-20", slots[-1], "Vergangen"),
+            ("2026-11-24", slots[-1], "Abends"),
+            ("2026-11-24", slots[0], "Früh"),
+            ("2026-11-29", slots[-1], "Sonntag"),
+            ("2026-11-30", slots[-1], "Danach"),
+        ):
+            self.alex.post(
+                f"{self.base}/plan/entries", json={"day": day, "slot_id": slot["id"], "kind": "note", "note": title}
+            )
+        token = self.make()
+
+        def days(query: str = "") -> dict:
+            response = self.call(token, "GET", f"{self.base}/days{query}")
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+
+        # The week of the test day unless told otherwise; within a day as the household orders its meals
+        week = days()
+        self.assertEqual((week["today"], week["start"], week["end"]), ("2026-11-24", "2026-11-23", "2026-11-29"))
+        self.assertEqual(
+            [(m["day"], m["title"], m["daytime"]) for m in week["meals"]],
+            [
+                ("2026-11-24", "Früh", "morning"),
+                ("2026-11-24", "Abends", "evening"),
+                ("2026-11-29", "Sonntag", "evening"),
+            ],
+        )
+        # A meal says the same as in the day's answer
+        today = self.call(token, "GET", f"{self.base}/today").json()["meals"][0]
+        self.assertEqual(week["meals"][0], {"day": "2026-11-24", **today})
+        self.assertEqual([m["title"] for m in days("?from=2026-11-16&to=2026-11-22")["meals"]], ["Vergangen"])
+        self.assertEqual(len(days("?from=2026-10-01&to=2026-12-01")["meals"]), 5)
+        for query, expected in (
+            ("?from=2026-10-01&to=2026-12-02", "range_too_long"),
+            ("?from=2026-11-24&to=2026-11-23", "invalid_range"),
+        ):
+            refused = self.call(token, "GET", f"{self.base}/days{query}")
+            self.assertEqual((refused.status_code, code(refused)), (422, expected))
+
     def test_the_key_is_shown_once_and_only_its_hash_is_kept(self):
         token = self.make()
         self.assertTrue(token["token"].startswith("ak_"))

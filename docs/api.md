@@ -8,7 +8,7 @@ In the profile, under **Keys for other apps**: give it a name ("Home Assistant")
 
 | May | Allows |
 |---|---|
-| read | `GET /api/v1/groups/{id}/today`, `/shopping`; also `/plan` and `/pantry`, see [Stability](#stability) |
+| read | `GET /api/v1/groups/{id}/today`, `/days`, `/shopping`; also `/plan` and `/pantry`, see [Stability](#stability) |
 | write the shopping list | `POST /api/v1/groups/{id}/shopping`, `PATCH /api/v1/groups/{id}/shopping/{item}` |
 | meal plan as a calendar | `GET /api/v1/groups/{id}/plan.ics` and nothing else, see [The plan in a calendar](#the-plan-in-a-calendar) |
 
@@ -45,6 +45,8 @@ The household's number is in the address of the app (`/g/1/plan`).
 `kind` is `recipe`, `leftovers`, `product` (something from the pantry as it is, with `amount` and `unit`; `unit` null means pieces, `amount` null means "some") or `note` (a free entry such as "eating out"). Amounts are exact numbers as text, `"1/3"` where a decimal would round.
 
 `daytime` (from 1.4.0) says when in the day a meal is, as far as the household's meals tell: `morning` for a breakfast, `midday` for the first of several main meals, `evening` for the other main meals or the only one; `null` for a snack, a meal of another kind or an entry outside the meals. A start page sorts the day with it; kochma itself knows no times.
+
+`GET …/days?from=2026-12-07&to=2026-12-13` (from 1.5.0) answers with the meals of a week or a month: `{"today": …, "start": …, "end": …, "meals": […]}`, each meal as above with its `day`, in the order of the days. `from` and `to` are both included, at most 62 days at once, past days too; without them it is this week, Monday to Sunday, and with `from` alone the seven days from it. `today` is the household's today. A key with **read** created before 1.5.0 can read it as well.
 
 Adding to the list takes a line as a person would type it (`"500 g Mehl"`, `"Butter"`); the same product already on the list is added up. Ticking off: `PATCH …/shopping/{id}` with `{"checked": true, "version": 1}`; with a `version` that is not the line's any more (someone changed it meanwhile) the answer is 409.
 
@@ -122,6 +124,8 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 404 | `group_not_found` | The person is not (any more) in this household |
 | 409 | `changed_elsewhere` | The line was changed meanwhile; read it again |
 | 422 | `date_out_of_range` | `date` is neither today nor tomorrow (`params.today`) |
+| 422 | `invalid_range` | `to` is before `from` |
+| 422 | `range_too_long` | More than 62 days at once |
 | 429 | `too_many_attempts` | Too many wrong keys from this address; wait 15 minutes |
 
 ## Stability
@@ -129,6 +133,7 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 From 1.1.0, the first release, the parts other apps rely on are stable until 2.0:
 
 - `GET /api/v1/groups/{id}/today`
+- `GET /api/v1/groups/{id}/days`
 - the shopping list with a key: `GET`, `POST /api/v1/groups/{id}/shopping`, `PATCH /api/v1/groups/{id}/shopping/{item}`
 - the meal plan as a calendar: `GET /api/v1/groups/{id}/plan.ics` (an all-day event per planned meal, as described [above](#the-plan-in-a-calendar))
 - `GET /api/health`

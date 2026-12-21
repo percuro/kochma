@@ -34,6 +34,7 @@ LAST_USED_INTERVAL = timedelta(minutes=5)
 
 TOKEN_ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/v1/groups/{group_id}/today"): SCOPE_READ,
+    ("GET", "/v1/groups/{group_id}/days"): SCOPE_READ,
     ("GET", "/v1/groups/{group_id}/plan"): SCOPE_READ,
     ("GET", "/v1/groups/{group_id}/shopping"): SCOPE_READ,
     ("GET", "/v1/groups/{group_id}/pantry"): SCOPE_READ,
