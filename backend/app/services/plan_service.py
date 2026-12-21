@@ -53,6 +53,8 @@ from app.services.stock_service import Holding
 WEEK = 7
 # How far ahead "goes well with" looks for planned meals that use what runs out soon
 AHEAD_DAYS = 7
+# /days answers for at most two months at once
+MAX_RANGE_DAYS = 62
 
 
 def monday(day: date) -> date:
@@ -1309,6 +1311,19 @@ def check_day(day: date | None, today: date) -> date:
     return day
 
 
+def check_range(start: date | None, end: date | None, today: date) -> tuple[date, date]:
+    """The asked days (both included): this week, Monday to Sunday, unless told otherwise."""
+    start = start or monday(today)
+    end = end or start + timedelta(days=6)
+    if end < start:
+        raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_range", "The range ends before it starts")
+    if (end - start).days >= MAX_RANGE_DAYS:
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "range_too_long", "Range too long", max_days=MAX_RANGE_DAYS
+        )
+    return start, end
+
+
 def daytimes(slots: list[MealSlot]) -> dict[int, str]:
     """When in the day each meal is, for the meals that tell: breakfast in the morning; of several
     main meals the first at midday and the others in the evening, a single one in the evening."""
@@ -1319,26 +1334,41 @@ def daytimes(slots: list[MealSlot]) -> dict[int, str]:
     return found
 
 
+def _meal(entry: PlanEntry, slots: dict[int, str], daytime: dict[int, str]) -> dict:
+    """A meal for other apps."""
+    return {
+        "slot": slots.get(entry.slot_id),
+        "daytime": daytime.get(entry.slot_id),
+        "kind": entry.kind,
+        "title": _title(entry),
+        "recipe_id": entry.recipe_id,
+        "servings": entry.servings,
+        "amount": entry.amount,
+        "unit": entry.unit.name if entry.unit is not None else None,
+        "done": entry.done_at is not None,
+    }
+
+
+def days_summary(ctx: GroupContext, start: date, end: date, today: date) -> dict:
+    """The meals of the asked days, in the order of the days, for other apps."""
+    household_slots = list_slots(ctx)
+    slots = {slot.id: slot.name for slot in household_slots}
+    daytime = daytimes(household_slots)
+    return {
+        "today": today,
+        "start": start,
+        "end": end,
+        "meals": [{"day": entry.day, **_meal(entry, slots, daytime)} for entry in _entries_between(ctx, start, end)],
+    }
+
+
 def today_summary(ctx: GroupContext, today: date) -> dict:
     """The meals of the asked day (today or tomorrow), the open shopping list, and what runs out on
     that day or the next (or did already)."""
     household_slots = list_slots(ctx)
     slots = {slot.id: slot.name for slot in household_slots}
     daytime = daytimes(household_slots)
-    meals = [
-        {
-            "slot": slots.get(entry.slot_id),
-            "daytime": daytime.get(entry.slot_id),
-            "kind": entry.kind,
-            "title": _title(entry),
-            "recipe_id": entry.recipe_id,
-            "servings": entry.servings,
-            "amount": entry.amount,
-            "unit": entry.unit.name if entry.unit is not None else None,
-            "done": entry.done_at is not None,
-        }
-        for entry in _entries_between(ctx, today, today)
-    ]
+    meals = [_meal(entry, slots, daytime) for entry in _entries_between(ctx, today, today)]
     items = ctx.db.scalars(
         shopping_service._query(ctx).where(ShoppingItem.checked.is_(False)).order_by(ShoppingItem.id)
     ).all()

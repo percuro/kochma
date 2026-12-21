@@ -429,3 +429,19 @@ class Today(BaseModel):
     meals: list[TodayMeal]
     shopping: list[TodayShopping]
     expiring: list[TodayExpiring]
+
+
+class DayMeal(TodayMeal):
+    day: date
+
+
+class Days(BaseModel):
+    """The meals of several days, for other apps (a week or a month of a household's start page)."""
+
+    # The household's today
+    today: date
+    # The asked days, both included
+    start: date
+    end: date
+    # In the order of the days, within a day as the household orders its meals
+    meals: list[DayMeal]
