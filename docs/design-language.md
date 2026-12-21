@@ -9,7 +9,7 @@ The apps follow the ergonomic rules of iOS and Android (target sizes, navigation
 1. **Entered in seconds.** The most frequent action is the largest area within reach of the thumb. One primary button per view.
 2. **Calm and honest.** Colour stands for meaning (a state, the primary action). A state is always a word or a symbol; colour only supports it.
 3. **Numbers are exact.** Digits of equal width, right-aligned in lists, and one large figure per view (`.figure`, `.stat.hero`).
-4. **Content before frame.** Flat surfaces with hairlines. A shadow is reserved for what lies on top of the page: dialog, toast.
+4. **Content before frame.** Quiet panes with hairlines; forms and long lists carry no ornament. What floats (navigation, sheet, toast) has the deeper shadow.
 5. **At home everywhere.** One layout for the tab, the home-screen app and a desktop window, driven by the window's width and the safe areas.
 6. **One system, two characters.** The same anatomy, a different colour world, shape and signature.
 
@@ -18,7 +18,7 @@ The apps follow the ergonomic rules of iOS and Android (target sizes, navigation
 | Topic | Rule |
 |---|---|
 | Spacing | 4 px steps, `--space-1` to `--space-7` (4 to 48 px) |
-| Type | The system font, no web font. Sizes 12 / 14 / 16 / 18 / 24 px and a 32 px figure; nothing below 12 px. On iPhone and iPad the base size follows the system text size |
+| Type | Instrument Sans (SIL Open Font License), served by the app itself, never fetched from elsewhere; headings in the face of each app. Sizes 12 / 14 / 16 / 18 / 24 px and a 32 px figure; nothing below 12 px. On iPhone and iPad the base size follows the system text size |
 | Touch targets | At least 44 × 44 px (`--tap`), 8 px apart |
 | Window classes | Compact below 600 px, medium up to 839 px, wide from 840 px. The navigation sits at the bottom up to 839 px and in the top bar from 840 px; content may use columns from 600 px |
 | Content width | 46 rem, wide pages 64 rem |
@@ -45,16 +45,27 @@ Every colour in the interface is a role. Both apps define the same roles in thei
 
 App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `.primary`, `.quiet`, `.danger`, `.small`, `.icon`), `.icon-button`, `.link-button`, field (`.field`, `.hint`, `.error`), `.chips` / `.chip`, `.stepper`, `.card` (and `.card.feature`), `.list` / `.row`, `.badge`, `.stats` / `.stat`, `.notice`, `.dialog` (a sheet from the bottom on a phone), `.toast`, `.banner`, tables.
 
+### Glass, light and dark (v8)
+
+`styles/glass.css` lays the look over these components. Its roles (`--pane`, `--lift`, `--float`, `--hair`, `--off`, `--lit` / `--on-lit`, `--mark-1` / `--mark-2` and others) are made from the colours of the theme, so each app keeps its own world; `styles/glass.test.ts` computes their contrast in both schemes.
+
+- **Panes** instead of bordered surfaces, a floating navigation on a phone, and `.group`: rows on one pane, the line between them starting at the words.
+- **Tiles** (`.tile`): the number or the sentence first, one instrument beside it and never instead of it, at most four in a view. Forms and long lists have none.
+- **Sheets** (`hooks/useSheet.ts`) are pulled down by their head; Escape, the cross and a tap beside them close them as well.
+- **Movement answers a finger** (`lib/touch.ts`): what is tapped gives way a little, a tick gives off a few sparks. Everything a gesture does, a button does too, and with *Reduce motion* none of it moves.
+- **Light, dark or as the device** (`components/AppearanceChoice.tsx`, `lib/appearance.ts`): chosen in the profile, for this device.
+
 ## The character of kochma: aubergine
 
 | | |
 |---|---|
-| Colour world | Aubergine on a warm cream; saffron only on the one highlighted card of a view |
+| Colour world | Aubergine on a warm white, in the dark scheme glass of dark aubergine; saffron only on the one highlighted card of a view |
 | Frame | A light top bar, the name in aubergine |
 | Primary button | Aubergine with white; in the dark scheme a light mauve with dark text |
-| Headings | The system's serif face, as in a cookbook; no web font |
-| Shape | Medium corners: radii 8 / 12 / 18 px |
-| Signature | The stock gauge, and an ingredient with its state in a word and a symbol: there, not enough, missing |
+| Headings | The system's serif face, as in a cookbook, also on the photos of recipes and in cooking mode |
+| Shape | Medium corners: radii 8 / 12 / 18 px, larger on photos |
+| Signature | The stock gauge, and an ingredient with its state in a word and a symbol: there, not enough, missing (`components/Gauge.tsx`) |
+| Instrument | Steam over the next meal of today, on the highlighted tile of the plan |
 | App icon | Aubergine, a pot drawn as a line, lid knob and steam in saffron |
 
 Aubergine keeps its distance from the colours that carry meaning in all three apps (red for errors and deleting, yellow for warnings, green for "in order") and from the siblings: fahrma is ink blue and amber with a dark top bar, pomale moss green on paper.
@@ -66,9 +77,16 @@ frontend/src/index.css               the five layers, in order
 frontend/src/styles/tokens.css       spacing, type, sizes, motion     shared
 frontend/src/styles/base.css         element defaults                 shared
 frontend/src/styles/components.css   components                       shared
+frontend/src/styles/glass.css        glass, tiles, groups, sheets     shared
 frontend/src/styles/utilities.css    helper classes, topmost layer    shared
 frontend/src/styles/tokens.test.ts   contrast test of the theme       shared
+frontend/src/styles/glass.test.ts    contrast test of the glass       shared
 frontend/src/components/Icons.tsx    the icon set                     shared
+frontend/src/components/AppearanceChoice.tsx  light, dark, as the device  shared
+frontend/src/lib/appearance.ts       keeps and applies that choice    shared
+frontend/src/lib/touch.ts            the answer to a finger           shared
+frontend/src/hooks/useSheet.ts       a sheet that can be pulled down  shared
+frontend/src/assets/fonts/           Instrument Sans and its licence  shared
 frontend/scripts/design-pull.sh      takes the shared files in        shared
 frontend/design-language.lock        the version they come from
 frontend/src/styles/theme.css        colour roles, radii of kochma
@@ -78,7 +96,7 @@ frontend/src/app/icon.svg            app icon; `node scripts/icons.mjs` writes p
 
 The files marked *shared* are identical in fahrma, pomale, kochma and mochma; `theme.css` is the theme of kochma there. They come from the maintainer's design language, a private repository: `frontend/scripts/design-pull.sh` takes a tagged version of it, `frontend/design-language.lock` names that version, and `frontend/scripts/design-pull.sh --check` shows whether the copies still match it. The copies are checked in, so building never needs that repository. If a change to them is needed, make it here and say so in the pull request; the maintainer carries it into the design language and on to the other projects.
 
-Checks: `npm test` (contrast of the theme), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of the main pages in both colour schemes, no sideways scrolling at 320 px, the window title and the position of the navigation.
+Checks: `npm test` (contrast of the theme and the glass), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of the main pages in both colour schemes, no sideways scrolling at 320 px, the window title and the position of the navigation.
 
 ## Sources
 
