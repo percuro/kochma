@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addToList, anonymousPage, APP_NAME, createHousehold, createRecipe, stockUp } from './helpers';
+import { addToList, anonymousPage, APP_NAME, axeOfWholePage, createHousehold, createRecipe, stockUp } from './helpers';
 
 /** The pages of a household with something in it, and the profile. */
 async function pagesOf(page: Page) {
@@ -66,6 +66,9 @@ for (const scheme of ['light', 'dark'] as const) {
     const found: string[] = [];
     const scan = async (target: Page, path: string) => {
       await open(target, path);
+      // The bar that saves the form lies over whatever field is scrolled under it: judged with the form in full.
+      // That a field with the focus stays clear of the bar is the next test
+      if (path.endsWith('/edit')) return void found.push(...(await axeOfWholePage(target, path)));
       const result = await new AxeBuilder({ page: target }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       found.push(...result.violations.map((v) => `${path}: ${v.id} (${v.nodes.length}) ${v.nodes[0].target.join(' ')}`));
     };
@@ -78,6 +81,31 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(found).toEqual([]);
   });
 }
+
+test('a field that takes the focus is not hidden by what floats over the page', async ({ page }) => {
+  const paths = await pagesOf(page);
+  for (const size of [{ width: 390, height: 700 }, { width: 1000, height: 700 }]) {
+    await page.setViewportSize(size);
+    await open(page, paths.find((path) => path.endsWith('/edit'))!);
+    const fields = page.locator('main :is(input, textarea, select):visible');
+    const hidden: string[] = [];
+    for (let index = 0; index < await fields.count(); index++) {
+      const field = fields.nth(index);
+      // Down to it from the top, as the keyboard does
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const seen = await field.evaluate((element: HTMLElement) => {
+        element.focus();
+        const box = element.getBoundingClientRect();
+        // The end of a field that fits the window; the start of a longer one
+        const y = box.height < 300 ? box.bottom - 6 : box.top + 6;
+        const top = document.elementFromPoint(box.left + box.width / 2, y);
+        return !!top && (top === element || element.contains(top) || !!top.closest('label')?.contains(element));
+      });
+      if (!seen) hidden.push(`${size.width}: ${await field.evaluate((element) => element.outerHTML.slice(0, 80))}`);
+    }
+    expect(hidden).toEqual([]);
+  }
+});
 
 test('every page fits a window 320 px wide without scrolling sideways', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
