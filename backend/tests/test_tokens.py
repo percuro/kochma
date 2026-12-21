@@ -42,6 +42,27 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
         raw = token if isinstance(token, str) else token["token"]
         return self.other_app.request(method, path, headers={"Authorization": f"Bearer {raw}"}, **kwargs)
 
+    def test_the_day_can_be_asked_for_tomorrow_and_no_other(self):
+        slot = self.alex.get(f"{self.base}/meal-slots").json()[-1]
+        for day, title in (("2026-11-24", "Heute"), ("2026-11-25", "Morgen"), ("2026-11-26", "Übermorgen")):
+            self.alex.post(
+                f"{self.base}/plan/entries", json={"day": day, "slot_id": slot["id"], "kind": "note", "note": title}
+            )
+        self.alex.post(f"{self.base}/pantry/purchase", json={"text": "250 g Butter", "best_before": "2026-11-26"})
+        token = self.make()
+        today = self.call(token, "GET", f"{self.base}/today?date=2026-11-24").json()
+        self.assertEqual(
+            (today["day"], [m["title"] for m in today["meals"]], today["expiring"]), ("2026-11-24", ["Heute"], [])
+        )
+        tomorrow = self.call(token, "GET", f"{self.base}/today?date=2026-11-25").json()
+        self.assertEqual((tomorrow["day"], [m["title"] for m in tomorrow["meals"]]), ("2026-11-25", ["Morgen"]))
+        # What runs out on the asked day or the day after
+        self.assertEqual([e["name"] for e in tomorrow["expiring"]], ["Butter"])
+        for other in ("2026-11-23", "2026-11-26"):
+            refused = self.call(token, "GET", f"{self.base}/today?date={other}")
+            self.assertEqual((refused.status_code, code(refused)), (422, "date_out_of_range"))
+            self.assertEqual(refused.json()["detail"]["params"], {"today": "2026-11-24"})
+
     def test_the_key_is_shown_once_and_only_its_hash_is_kept(self):
         token = self.make()
         self.assertTrue(token["token"].startswith("ak_"))
@@ -89,6 +110,8 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
         )
         self.assertEqual([item["text"] for item in day["shopping"]], ["1 l Milch"])
         self.assertEqual([(e["name"], e["amount"], e["unit"]) for e in day["expiring"]], [("Butter", "250", "g")])
+        # A snack has no time of day; the last of the main meals is in the evening
+        self.assertEqual([m["daytime"] for m in day["meals"]], [None, "evening"])
 
         item = day["shopping"][0]
         ticked = self.call(

@@ -28,14 +28,14 @@ curl -H "Authorization: Bearer ak_…" -H "Content-Type: application/json" \
 
 The household's number is in the address of the app (`/g/1/plan`).
 
-`GET …/today` is made for other apps: today's meals, the open shopping list and what runs out today or tomorrow (or has already), in the household's time zone.
+`GET …/today` is made for other apps: today's meals, the open shopping list and what runs out today or tomorrow (or has already), in the household's time zone. With `?date=` (from 1.4.0) it answers for tomorrow instead: tomorrow's meals, the same shopping list, and what runs out by the day after; any day other than today and tomorrow is refused.
 
 ```json
 {
   "day": "2026-12-01",
   "meals": [
-    { "slot": "Vormittagssnack", "kind": "product", "title": "Apfel", "recipe_id": null, "servings": null, "amount": "1", "unit": null, "done": true },
-    { "slot": "Abendessen", "kind": "recipe", "title": "Gulasch", "recipe_id": 12, "servings": 4, "amount": null, "unit": null, "done": false }
+    { "slot": "Vormittagssnack", "daytime": null, "kind": "product", "title": "Apfel", "recipe_id": null, "servings": null, "amount": "1", "unit": null, "done": true },
+    { "slot": "Abendessen", "daytime": "evening", "kind": "recipe", "title": "Gulasch", "recipe_id": 12, "servings": 4, "amount": null, "unit": null, "done": false }
   ],
   "shopping": [{ "id": 31, "text": "2 l Milch", "version": 1 }],
   "expiring": [{ "name": "Butter", "best_before": "2026-12-02", "amount": "250", "unit": "g", "leftovers": false }]
@@ -43,6 +43,8 @@ The household's number is in the address of the app (`/g/1/plan`).
 ```
 
 `kind` is `recipe`, `leftovers`, `product` (something from the pantry as it is, with `amount` and `unit`; `unit` null means pieces, `amount` null means "some") or `note` (a free entry such as "eating out"). Amounts are exact numbers as text, `"1/3"` where a decimal would round.
+
+`daytime` (from 1.4.0) says when in the day a meal is, as far as the household's meals tell: `morning` for a breakfast, `midday` for the first of several main meals, `evening` for the other main meals or the only one; `null` for a snack, a meal of another kind or an entry outside the meals. A start page sorts the day with it; kochma itself knows no times.
 
 Adding to the list takes a line as a person would type it (`"500 g Mehl"`, `"Butter"`); the same product already on the list is added up. Ticking off: `PATCH …/shopping/{id}` with `{"checked": true, "version": 1}`; with a `version` that is not the line's any more (someone changed it meanwhile) the answer is 409.
 
@@ -119,6 +121,7 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 403 | `token_other_group` | The key is for another household |
 | 404 | `group_not_found` | The person is not (any more) in this household |
 | 409 | `changed_elsewhere` | The line was changed meanwhile; read it again |
+| 422 | `date_out_of_range` | `date` is neither today nor tomorrow (`params.today`) |
 | 429 | `too_many_attempts` | Too many wrong keys from this address; wait 15 minutes |
 
 ## Stability

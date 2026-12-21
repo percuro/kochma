@@ -2,6 +2,13 @@
 
 From 1.1.0, the first release, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.4.0 (2026-12-20)
+
+- **The day for other apps, also for tomorrow:** `GET /api/v1/groups/{id}/today?date=` answers for tomorrow: its meals, the shopping list, and what runs out by the day after. Any other day is refused (`date_out_of_range`). vorzimma, the household's overview, shows tomorrow in the evening with it.
+- **When in the day a meal is:** every meal in that answer says `daytime`: morning, midday or evening, as far as the household's meals tell (a breakfast, the first of several main meals, the others); a snack has none. vorzimma sorts the day with it.
+- Only added: keys and answers of earlier versions stay valid. See [docs/api.md](docs/api.md).
+- No migration.
+
 ## 1.3.0 (2026-12-18)
 
 - **Fixed:** opened with `?via=provider` by someone already signed in, the start page stayed blank: taking the parameter off the address undid the start's redirect. The marks of another app now leave the address before the app starts.

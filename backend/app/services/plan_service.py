@@ -21,7 +21,16 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import selectinload
 
 from app.errors import AppError
-from app.models.plan import KIND_LEFTOVERS, KIND_NOTE, KIND_PRODUCT, KIND_RECIPE, MEAL_MAIN, MealSlot, PlanEntry
+from app.models.plan import (
+    KIND_LEFTOVERS,
+    KIND_NOTE,
+    KIND_PRODUCT,
+    KIND_RECIPE,
+    MEAL_BREAKFAST,
+    MEAL_MAIN,
+    MealSlot,
+    PlanEntry,
+)
 from app.models.product import Product, Unit
 from app.models.recipe import CookLog, Recipe
 from app.models.shopping import ShoppingItem
@@ -1286,12 +1295,40 @@ def _line(name: str, amount: Fraction | None, unit: Unit | None) -> str:
     return " ".join(part for part in (_plain(amount), unit_name, name) if part)
 
 
+def check_day(day: date | None, today: date) -> date:
+    """The day asked of /today: today (the default) or tomorrow in the household's time zone."""
+    if day is None:
+        return today
+    if day not in (today, today + timedelta(days=1)):
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "date_out_of_range",
+            "Only today or tomorrow",
+            today=today.isoformat(),
+        )
+    return day
+
+
+def daytimes(slots: list[MealSlot]) -> dict[int, str]:
+    """When in the day each meal is, for the meals that tell: breakfast in the morning; of several
+    main meals the first at midday and the others in the evening, a single one in the evening."""
+    mains = [slot.id for slot in slots if slot.kind == MEAL_MAIN]
+    found = {slot.id: "morning" for slot in slots if slot.kind == MEAL_BREAKFAST}
+    for index, slot_id in enumerate(mains):
+        found[slot_id] = "midday" if index == 0 and len(mains) > 1 else "evening"
+    return found
+
+
 def today_summary(ctx: GroupContext, today: date) -> dict:
-    """Today's meals, the open shopping list, and what runs out today or tomorrow (or did already)."""
-    slots = {slot.id: slot.name for slot in list_slots(ctx)}
+    """The meals of the asked day (today or tomorrow), the open shopping list, and what runs out on
+    that day or the next (or did already)."""
+    household_slots = list_slots(ctx)
+    slots = {slot.id: slot.name for slot in household_slots}
+    daytime = daytimes(household_slots)
     meals = [
         {
             "slot": slots.get(entry.slot_id),
+            "daytime": daytime.get(entry.slot_id),
             "kind": entry.kind,
             "title": _title(entry),
             "recipe_id": entry.recipe_id,
