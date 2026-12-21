@@ -93,11 +93,13 @@ test('a field that takes the focus is not hidden by what floats over the page', 
       const field = fields.nth(index);
       // Down to it from the top, as the keyboard does
       await page.evaluate(() => window.scrollTo(0, 0));
-      const seen = await field.evaluate((element: HTMLElement) => {
+      const seen = await field.evaluate(async (element: HTMLElement) => {
         element.focus();
+        // WebKit scrolls to it with the next frames
+        for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
         const box = element.getBoundingClientRect();
-        // The end of a field that fits the window; the start of a longer one
-        const y = box.height < 300 ? box.bottom - 6 : box.top + 6;
+        // All of a field down to its lower edge; of a text its first line, where the cursor stands
+        const y = element.matches('textarea') ? box.top + 12 : box.bottom - 6;
         const top = document.elementFromPoint(box.left + box.width / 2, y);
         return !!top && (top === element || element.contains(top) || !!top.closest('label')?.contains(element));
       });

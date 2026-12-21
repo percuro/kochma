@@ -185,6 +185,11 @@ export async function axeViolations(page: Page, label: string): Promise<string[]
 export async function axeOfWholePage(page: Page, label: string): Promise<string[]> {
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: size.width, height: 3000 });
+  // Up to its start: WebKit keeps the place it was scrolled to for a moment
+  await page.evaluate(async () => {
+    window.scrollTo(0, 0);
+    for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+  });
   try {
     return await axeViolations(page, label);
   } finally {
