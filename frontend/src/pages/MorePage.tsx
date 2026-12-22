@@ -25,7 +25,7 @@ export function MorePage() {
     <>
       <h1>{m.title}</h1>
       <h2>{group.data?.name ?? m.household}</h2>
-      <ul className="list card more-list" aria-label={group.data?.name ?? m.household}>
+      <ul className="group more-list" aria-label={group.data?.name ?? m.household}>
         <Entry to="../household/eaters" title={t.group.eatersLink} meta={m.eaters} />
         <Entry to="../plan/meals" title={m.mealsTitle} meta={m.meals} />
         <Entry to="../household/kitchen" title={t.group.kitchenLink} meta={m.kitchen} />
@@ -37,7 +37,7 @@ export function MorePage() {
         <Entry to="../household" title={m.householdTitle} meta={m.householdMeta} />
       </ul>
       <h2>{m.account}</h2>
-      <ul className="list card more-list" aria-label={m.account}>
+      <ul className="group more-list" aria-label={m.account}>
         {others.map((item) => <Entry key={item.id} to={`/g/${item.id}`} title={m.switchTo(item.name)} />)}
         <Entry to="/profile" title={m.profileTitle} meta={m.profile(me.display_name)} />
         {me.role === 'admin' && <Entry to="/admin" title={t.nav.admin} />}

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addToList, anonymousPage, APP_NAME, createHousehold, createRecipe, stockUp } from './helpers';
+import { addToList, anonymousPage, APP_NAME, axeOfWholePage, createHousehold, createRecipe, stockUp } from './helpers';
 
 /** The pages of a household with something in it, and the profile. */
 async function pagesOf(page: Page) {
@@ -17,6 +17,9 @@ async function pagesOf(page: Page) {
     expect((await page.request.post(`/api/v1/groups/${group.id}/plan/entries`, { data: { day: today, ...data } })).status()).toBe(201);
   }
   await stockUp(page.request, group.id, '200 g Spinat', { best_before: today });
+  // The plan says what the week needs against the pantry: one line that is there, one that is not enough
+  await stockUp(page.request, group.id, '10 Eier');
+  await stockUp(page.request, group.id, '500 g Tomaten');
   // Someone who must not eat eggs: the recipe and the list say so
   const child = (await (await page.request.post(`/api/v1/groups/${group.id}/eaters`, { data: { name: 'Emma' } })).json()) as { id: number };
   await page.request.put(`/api/v1/groups/${group.id}/eaters/${child.id}/dislikes`, {
@@ -52,6 +55,7 @@ async function open(page: Page, path: string) {
   await page.goto(path);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.waitForLoadState('networkidle');
+  if (path.endsWith('/plan')) await expect(page.getByRole('region', { name: 'Vorrat für diese Woche' })).toBeVisible();
 }
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -62,6 +66,9 @@ for (const scheme of ['light', 'dark'] as const) {
     const found: string[] = [];
     const scan = async (target: Page, path: string) => {
       await open(target, path);
+      // The bar that saves the form lies over whatever field is scrolled under it: judged with the form in full.
+      // That a field with the focus stays clear of the bar is the next test
+      if (path.endsWith('/edit')) return void found.push(...(await axeOfWholePage(target, path)));
       const result = await new AxeBuilder({ page: target }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       found.push(...result.violations.map((v) => `${path}: ${v.id} (${v.nodes.length}) ${v.nodes[0].target.join(' ')}`));
     };
@@ -74,6 +81,33 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(found).toEqual([]);
   });
 }
+
+test('a field that takes the focus is not hidden by what floats over the page', async ({ page }) => {
+  const paths = await pagesOf(page);
+  for (const size of [{ width: 390, height: 700 }, { width: 1000, height: 700 }]) {
+    await page.setViewportSize(size);
+    await open(page, paths.find((path) => path.endsWith('/edit'))!);
+    const fields = page.locator('main :is(input, textarea, select):visible');
+    const hidden: string[] = [];
+    for (let index = 0; index < await fields.count(); index++) {
+      const field = fields.nth(index);
+      // Down to it from the top, as the keyboard does
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const seen = await field.evaluate(async (element: HTMLElement) => {
+        element.focus();
+        // WebKit scrolls to it with the next frames
+        for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+        const box = element.getBoundingClientRect();
+        // All of a field down to its lower edge; of a text its first line, where the cursor stands
+        const y = element.matches('textarea') ? box.top + 12 : box.bottom - 6;
+        const top = document.elementFromPoint(box.left + box.width / 2, y);
+        return !!top && (top === element || element.contains(top) || !!top.closest('label')?.contains(element));
+      });
+      if (!seen) hidden.push(`${size.width}: ${await field.evaluate((element) => element.outerHTML.slice(0, 80))}`);
+    }
+    expect(hidden).toEqual([]);
+  }
+});
 
 test('every page fits a window 320 px wide without scrolling sideways', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
@@ -92,9 +126,11 @@ test('the window title follows the page, the navigation follows the width', asyn
   const navigation = page.getByRole('navigation', { name: 'Bereiche' });
   const position = () => navigation.evaluate((element) => getComputedStyle(element).position);
   // Phone and tablet: at the bottom, within reach of the thumb; wide window: in the top bar
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await open(page, recipes);
   expect(await position()).toBe('fixed');
+  // Fixed to the window, not to the header it belongs to, whose place for the way back it would cover
+  expect((await navigation.boundingBox())!.y).toBeGreaterThan(844 / 2);
   await expect(navigation.getByRole('link')).toHaveText(['Plan', 'Rezepte', 'Einkauf', 'Vorrat', 'Mehr']);
   await expect(navigation.getByRole('link', { name: 'Rezepte' })).toHaveAttribute('aria-current', 'page');
   // What "More" leads to counts as that place, also the pages of the household
@@ -122,7 +158,7 @@ test('a household opens with its week; an unknown one says so', async ({ page })
 
 test('light or dark on this device, whatever the system says', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   await page.goto('/profile');
   await expect(page.getByRole('heading', { name: 'Darstellung' })).toBeVisible();
   const dark = await background();

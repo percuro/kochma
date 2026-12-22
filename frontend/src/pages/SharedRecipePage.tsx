@@ -75,6 +75,12 @@ function SharedView({ recipe, token }: { recipe: SharedRecipe; token: string }) 
           ))}
         </div>
       )}
+      <header className="recipe-head">
+        <div className="head-row">
+          <h1>{recipe.title}</h1>
+        </div>
+        {facts.length > 0 && <p className="facts">{minutes !== null && <ClockIcon />}{facts.join(' · ')}</p>}
+      </header>
       {credited.length > 0 && (
         <p className="subtle small m-0">
           {credited.map((item, index) => (
@@ -82,10 +88,6 @@ function SharedView({ recipe, token }: { recipe: SharedRecipe; token: string }) 
           ))}
         </p>
       )}
-      <div className="head-row">
-        <h1>{recipe.title}</h1>
-      </div>
-      {facts.length > 0 && <p className="facts">{minutes !== null && <ClockIcon />}{facts.join(' · ')}</p>}
       {recipe.description && <p className="lead">{recipe.description}</p>}
 
       <div className="cols">
@@ -105,7 +107,7 @@ function SharedView({ recipe, token }: { recipe: SharedRecipe; token: string }) 
             sections(recipe.ingredients).map((section, index) => (
               <div key={index}>
                 {section.title && <h3 className="label">{section.title}</h3>}
-                <ul className="list ingredients">
+                <ul className="group ingredients">
                   {section.items.map((item) => (
                     <li key={item.id} className="row">
                       <span className="amount">{amountText(item, locale, servings, recipe.servings)}</span>

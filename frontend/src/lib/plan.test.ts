@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, byDay, daysBetween, lacking, mondayOf, nextFreeSlot, nextToday, proposalStart, reasonTexts, slotName, startingMeals, weekDays, weekdayShort, weekRange,
+  addDays, byDay, daysBetween, lacking, mondayOf, needsOf, nextFreeSlot, nextToday, proposalStart, reasonTexts, slotName, startingMeals, weekDays, weekdayShort, weekRange,
 } from './plan';
-import type { PlanEntry } from './types';
+import type { PlanEntry, PlanNeed, PlanShoppingPreview } from './types';
 
 const entry = (fields: Partial<PlanEntry>): PlanEntry => ({
   id: 1, day: '2026-11-24', slot_id: null, position: 0, kind: 'recipe', title: 'Dal', recipe: null, product_id: null,
@@ -112,5 +112,23 @@ describe('suggesting a week', () => {
     // What a portion costs is said in the household's currency; without it, the reason is left out
     expect(reasonTexts([{ code: 'cheap', cents: 30 }, { code: 'never' }], de.plan, 'de-AT', (cents) => `günstig (${cents} c)`)).toEqual(['günstig (30 c)', 'noch nie gekocht']);
     expect(reasonTexts([{ code: 'cheap', cents: 30 }], de.plan, 'de-AT')).toEqual([]);
+  });
+});
+
+describe('what a week needs against the pantry', () => {
+  const line = (name: string, stock_state: string | null, fields: Partial<PlanNeed> = {}) =>
+    ({ product: { name }, stock_state, covered: stock_state === 'enough', entry_ids: [1], ...fields }) as unknown as PlanNeed;
+  const preview = (lines: PlanNeed[], shopped = false) =>
+    ({ lines, entries: [{ id: 1, shopped }] }) as unknown as PlanShoppingPreview;
+
+  it('puts what is missing first, then what is not enough, and counts the rest', () => {
+    const needs = needsOf(preview([line('Eier', 'enough'), line('Salz', null), line('Mehl', 'short'), line('Reis', 'unknown'), line('Milch', 'missing')]));
+    expect(needs.known.map((need) => need.product.name)).toEqual(['Milch', 'Mehl', 'Eier']);
+    expect([needs.there, needs.unknown, needs.toBuy]).toEqual([1, 2, true]);
+  });
+
+  it('has nothing to put on the list when all is there or shopped for', () => {
+    expect(needsOf(preview([line('Eier', 'enough')])).toBuy).toBe(false);
+    expect(needsOf(preview([line('Milch', 'missing')], true)).toBuy).toBe(false);
   });
 });

@@ -10,11 +10,14 @@ export interface Feedback {
   toast: (message: string) => void;
   /** Accessible replacement for window.confirm. */
   confirm: (message: string, options?: ConfirmOptions) => Promise<boolean>;
+  /** An open sheet, where messages show on top of it; null: on the page. */
+  setHost: (host: HTMLElement | null) => void;
 }
 
 export const FeedbackContext = createContext<Feedback>({
   toast: () => undefined,
   confirm: async () => false,
+  setHost: () => undefined,
 });
 
 export const useFeedback = () => useContext(FeedbackContext);

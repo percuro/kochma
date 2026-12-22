@@ -13,13 +13,13 @@ test('the pantry as tiles: each product with a picture, an emoji or a photo of o
   // The list to begin with; the tiles are a choice of this device
   const view = page.getByRole('group', { name: 'Ansicht' });
   await expect(view.getByRole('button', { name: 'Liste' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.tiles')).toHaveCount(0);
+  await expect(page.locator('.shelf')).toHaveCount(0);
   await view.getByRole('button', { name: 'Kacheln' }).click();
 
   // Butter is a food the app knows: its emoji, what is there, and that it runs out
   const butter = page.getByRole('link', { name: /^Butter 250 g/ });
   await expect(butter.locator('.picture')).toHaveAttribute('data-glyph', '🧈');
-  await expect(butter.locator('.tile-note.warn')).toBeVisible();
+  await expect(butter.locator('.jar-note.warn')).toBeVisible();
   // "Butterkekse" is no butter (parts of words never count): its first letter
   const tile = page.getByRole('link', { name: /^Butterkekse/ });
   await expect(tile.locator('.picture')).toHaveAttribute('data-glyph', 'B');

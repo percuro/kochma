@@ -119,10 +119,10 @@ export function RecipesPage() {
             {tags.map((tag) => chip(`tag:${tag}`, tag))}
           </div>
           {shown.length === 0 ? <p className="empty">{r.noMatch}</p> : (
-            <ul className="list" aria-label={r.title}>
+            <ul className="dishes" aria-label={r.title}>
               {shown.map((recipe) => {
                 const cover = covers.get(recipe.id);
-                return <RecipeRow key={recipe.id} recipe={recipe} gid={gid} lacking={cover ? cover.missing + cover.short : 0} />;
+                return <RecipeCard key={recipe.id} recipe={recipe} gid={gid} lacking={cover ? cover.missing + cover.short : 0} />;
               })}
             </ul>
           )}
@@ -137,16 +137,16 @@ function initialOf(title: string): string {
   return [...title.trim()][0]?.toLocaleUpperCase() ?? '';
 }
 
-function RecipeRow({ recipe, gid, lacking }: { recipe: RecipeSummary; gid: number; lacking: number }) {
+function RecipeCard({ recipe, gid, lacking }: { recipe: RecipeSummary; gid: number; lacking: number }) {
   const r = useT().recipes;
   const locale = intlLocale(useFormat().lang);
   const minutes = totalMinutes(recipe);
   return (
     <li>
-      <Link className="row" to={String(recipe.id)}>
-        <span className={`thumb tint-${tintOf(recipe.title)}`}>
-          {recipe.photo ? <img src={photoUrl(gid, recipe.photo, 'small')} alt="" loading="lazy" /> : <span className="initial" aria-hidden="true">{initialOf(recipe.title)}</span>}
-        </span>
+      <Link className={`dish-card tint-${tintOf(recipe.title)}`} to={String(recipe.id)}>
+        {recipe.photo
+          ? <img src={photoUrl(gid, recipe.photo, 'small')} alt="" loading="lazy" />
+          : <span className="initial" aria-hidden="true">{initialOf(recipe.title)}</span>}
         <span className="main">
           <span className="title dish">{recipe.title}</span>
           <span className="meta">

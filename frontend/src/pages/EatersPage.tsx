@@ -29,7 +29,7 @@ export function EatersPage() {
       <p className="subtle">{e.intro}</p>
       {state ?? (
         <>
-          <ul className="list card">
+          <ul className="group">
             {eaters.data!.map((eater) => (
               <EaterRow key={eater.id} eater={eater} onEdit={() => setEditing(eater)} />
             ))}
@@ -216,7 +216,7 @@ function DislikesSheet({ eater, groups, onClose }: { eater: Eater; groups: FoodG
       <form className="form" onSubmit={(event) => void submit(event)}>
         {!eater.member && (
           <label>{e.name}
-            <input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} required />
+            <input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} required data-first />
           </label>
         )}
         <div className="button-row mt-0">

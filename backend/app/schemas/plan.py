@@ -354,6 +354,9 @@ class NeedRead(BaseModel):
     in_stock: Amount | None
     # The pantry keeps count of the product
     stock_known: bool
+    # What the pantry has towards it in a word: enough, short, missing, or unknown (a unit it cannot
+    # convert); None when it keeps no count
+    stock_state: str | None = None
     # What the shopping list has towards it already
     on_list: Amount | None
     listed: bool

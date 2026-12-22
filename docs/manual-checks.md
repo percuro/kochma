@@ -27,7 +27,8 @@ Settings → Accessibility → VoiceOver on (or triple-click the side button wit
 - **Import:** the export of another recipe app (Paprika, Mealie …) and the export of a household.
 - **Tastes:** a child without an account who avoids mushrooms; recipes with mushrooms are marked, planning one someone is allergic to asks first.
 - **The plan:** plan breakfast and a snack, an apple from the pantry and mark it eaten; on a computer drag an entry to another day.
-- **Appearance and units:** switch light, dark and automatic in the profile; merge two units for the same thing (such as "Stk" and "Stück") under products and units.
+- **Sheets:** pull a sheet of the plan down by its head, and close another with its cross; the page behind does not scroll along.
+- **Appearance and units:** switch light, dark and automatic in the profile, and look at a recipe's photo and at cooking mode in both; merge two units for the same thing (such as "Stk" and "Stück") under products and units.
 - **Meal prep:** cook on Sunday for Monday and Tuesday, two portions into the freezer.
 - **A week in one go:** suggest a week, swap two days for something else, take it over and shop for it; after cooking, leave a note and find it before cooking again.
 - **Shops and regular purchases:** two shops, switch between them in the shop, also in flight mode; milk every week is on the list on its day.

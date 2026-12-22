@@ -202,7 +202,7 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
       </form>
       {ways && (
         <Sheet title={q.otherWaysTitle} onClose={() => setWays(false)}>
-          <ul className="list card more-list">
+          <ul className="group more-list">
             {ai && (
               <li>
                 <button type="button" className="row" disabled={run.isPending} onClick={() => { setWays(false); picker.current?.click(); }}>
@@ -235,7 +235,7 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
       {choice && (
         <Sheet title={q.severalTitle} onClose={() => setChoice(null)}>
           <p className="subtle small">{q.severalHint}</p>
-          <ul className="list card">
+          <ul className="group">
             {choice.map((draft, index) => (
               <li key={index}>
                 <button type="button" className="row" disabled={run.isPending} onClick={() => mutate({ kind: 'drafts', drafts: [draft] })}>

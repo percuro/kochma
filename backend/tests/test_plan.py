@@ -192,6 +192,36 @@ class PlanTests(GroupSetupMixin, unittest.TestCase):
         self.plan(TODAY, recipe_id=bread["id"])
         self.assertTrue(self.line(self.preview(), "Salz")["covered"])
 
+    def test_the_lines_say_what_the_pantry_has_towards_them(self):
+        self.bought("150 g Mehl")
+        self.bought("1 l Milch")
+        self.bought("1 Packung Butter")
+        sugar = self.bought("100 g Zucker")["product_id"]
+        self.alex.post(f"{self.base}/pantry/consume", json={"product_id": sugar})
+        salt = self.bought("1 kg Salz")["product_id"]
+        self.alex.post(f"{self.base}/pantry/consume", json={"product_id": salt})
+        self.alex.patch(f"{self.base}/products/{salt}", json={"presence_only": True})
+        self.bought("Salz")
+        cake = self.recipe(
+            "Kuchen", ["200 g Mehl", "500 ml Milch", "50 g Butter", "80 g Zucker", "1 Prise Salz", "3 Eier"]
+        )
+        entry = self.plan(TODAY, recipe_id=cake["id"])
+        self.assertEqual(
+            {line["product"]["name"]: line["stock_state"] for line in self.preview()["lines"]},
+            {
+                "Mehl": "short",
+                "Milch": "enough",
+                "Butter": "unknown",
+                "Zucker": "missing",
+                "Salz": "enough",
+                "Eier": None,
+            },
+        )
+        # On the list it is still not in the pantry
+        self.alex.post(f"{self.base}/shopping", json={"text": "80 g Zucker"})
+        line = self.line(self.preview(entry_ids=[entry["id"]]), "Zucker")
+        self.assertEqual((line["covered"], line["stock_state"]), (True, "missing"))
+
     def test_portions_scale_what_is_needed(self):
         cake = self.recipe("Kuchen", ["100 g Mehl"], servings=2)
         self.plan(TODAY, recipe_id=cake["id"], servings=6)

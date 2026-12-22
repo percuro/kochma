@@ -31,7 +31,7 @@ for (const name of assets) {
     failed = true;
   }
 }
-const precached = /\.(js|css|html|svg|png|webmanifest)$/;
+const precached = /\.(js|css|html|svg|png|webmanifest|woff2)$/;
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],

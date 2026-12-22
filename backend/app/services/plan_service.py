@@ -1144,6 +1144,20 @@ def _listed(ctx: GroupContext, product_ids: Iterable[int]) -> dict[int, list[Sho
     return found
 
 
+def _need_state(need: Need, holding: Holding | None, in_stock: Fraction | None) -> str | None:
+    """What the pantry has towards a need, in the words of an ingredient (stock_service.ingredient_state);
+    ``in_stock`` is what the needs before this one left of it. None when the pantry keeps no count."""
+    if holding is None:
+        return None
+    if need.product.presence_only or need.amount is None or not holding.present:
+        return "enough" if holding.present else "missing"
+    if in_stock is None:
+        return "unknown"
+    if in_stock >= need.amount:
+        return "enough"
+    return "short" if in_stock > 0 else "missing"
+
+
 def shopping_preview(ctx: GroupContext, start: date, end: date, entry_ids: list[int] | None) -> dict:
     """What the plan from ``start`` to ``end`` needs, minus what is there and what is on the list already.
 
@@ -1240,6 +1254,7 @@ def shopping_preview(ctx: GroupContext, start: date, end: date, entry_ids: list[
                     "needed": need.amount,
                     "in_stock": in_stock,
                     "stock_known": kept,
+                    "stock_state": _need_state(need, holding if kept else None, in_stock),
                     "on_list": listed_amount or None,
                     "listed": bool(listed_amount) or listed_some,
                     "to_buy": None if to_buy is None else max(to_buy, Fraction(0)),

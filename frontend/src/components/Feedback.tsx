@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { FeedbackContext, type ConfirmOptions } from './feedback-context';
 import { useT } from '../i18n';
 
@@ -10,6 +11,7 @@ interface PendingConfirm extends ConfirmOptions {
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const t = useT();
   const [message, setMessage] = useState('');
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const [pending, setPending] = useState<PendingConfirm | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -37,11 +39,17 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <FeedbackContext.Provider value={{ toast, confirm }}>
+    <FeedbackContext.Provider value={{ toast, confirm, setHost }}>
       {children}
+      {/* The region of the page stays, so that a message is announced also when it comes with the end of a
+          sheet; while a sheet is open, everything outside it is out of reach and it has a region of its own */}
       <div className="toast" role="status" aria-live="polite">
-        {message && <span>{message}</span>}
+        {message && !host && <span>{message}</span>}
       </div>
+      {host && createPortal(
+        <div className="toast" role="status" aria-live="polite">{message && <span>{message}</span>}</div>,
+        host,
+      )}
       <dialog ref={dialog} className="dialog" onCancel={(e) => { e.preventDefault(); close(false); }}>
         {pending && (
           <form method="dialog" className="form" onSubmit={(e) => { e.preventDefault(); close(true); }}>

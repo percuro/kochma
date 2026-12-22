@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { DateField } from '../components/DateField';
 import { useFeedback } from '../components/feedback-context';
+import { Gauge } from '../components/Gauge';
 import { MinusIcon, PantryIcon, PlusIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { PantryNotices } from '../components/PantryNotices';
@@ -125,11 +126,11 @@ export function PantryPage() {
             <section key={group.key} aria-label={group.title}>
               <h2 className="label">{group.title}</h2>
               {view === 'tiles' ? (
-                <ul className="tiles">
+                <ul className="shelf">
                   {group.items.map((product) => <PantryTile key={product.product.id} product={product} places={places} locale={locale} />)}
                 </ul>
               ) : (
-                <ul className="list card">
+                <ul className="group">
                   {group.items.map((product) => <PantryRow key={product.product.id} product={product} places={places} book={book} locale={locale} />)}
                 </ul>
               )}
@@ -139,11 +140,11 @@ export function PantryPage() {
             <section aria-label={p.usedUp}>
               <h2 className="label">{p.usedUp}</h2>
               {view === 'tiles' ? (
-                <ul className="tiles">
+                <ul className="shelf">
                   {gone.map((product) => <PantryTile key={product.product.id} product={product} places={places} locale={locale} />)}
                 </ul>
               ) : (
-                <ul className="list card">
+                <ul className="group">
                   {gone.map((product) => <PantryRow key={product.product.id} product={product} places={places} book={book} locale={locale} />)}
                 </ul>
               )}
@@ -174,13 +175,13 @@ function PantryTile({ product, places, locale }: { product: PantryProduct; place
   const gauge = there && !product.presence_only && (!!parseFraction(product.min_amount) || filled < 1);
   return (
     <li>
-      <Link className={`tile${there ? '' : ' gone'}${urgent ? ' urgent' : ''}`} to={String(product.product.id)}>
+      <Link className={`jar${there ? '' : ' gone'}${urgent ? ' urgent' : ''}`} to={String(product.product.id)}>
         <ProductPicture name={product.product.name} picture={product.picture} />
-        <span className="tile-name">{product.product.name}</span>
-        <span className="tile-amount">{amount}</span>
-        {soon && <span className={days <= 2 ? 'tile-note warn' : 'tile-note'}>{p.runsOut(days)}</span>}
-        {product.low && <span className="tile-note warn">{p.low}</span>}
-        {gauge && <span className={product.low ? 'gauge low' : 'gauge'} style={{ '--level': `${Math.round(filled * 100)}%` } as React.CSSProperties}><i /></span>}
+        <span className="jar-name">{product.product.name}</span>
+        <span className="jar-amount">{amount}</span>
+        {soon && <span className={days <= 2 ? 'jar-note warn' : 'jar-note'}>{p.runsOut(days)}</span>}
+        {product.low && <span className="jar-note warn">{p.low}</span>}
+        {gauge && <Gauge level={filled} low={product.low} />}
       </Link>
     </li>
   );
@@ -262,7 +263,7 @@ function PantryRow({ product, places, book, locale }: { product: PantryProduct; 
         {(meta || runsOut) && <span className="meta">{runsOut}{runsOut && meta && ' '}{meta}</span>}
         {gauge && (
           <span className="gauge-row">
-            <span className={product.low ? 'gauge low' : 'gauge'} style={{ '--level': `${Math.round(filled * 100)}%` } as React.CSSProperties}><i /></span>
+            <Gauge level={filled} low={product.low} />
             {minimum && <small>{p.minimum(stockText(minimum, product.unit, locale, p.pieces))}</small>}
           </span>
         )}

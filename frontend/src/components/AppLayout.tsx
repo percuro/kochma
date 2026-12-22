@@ -189,7 +189,7 @@ function NavItem({ to, icon, also, children }: { to: string; icon: ReactNode; al
       <span className="nav-label">{children}</span>
     </>
   );
-  return here ? <Link to={to} className="active" aria-current="page">{content}</Link> : <NavLink to={to}>{content}</NavLink>;
+  return here ? <Link to={to} className="active" aria-current="page" viewTransition>{content}</Link> : <NavLink to={to} viewTransition>{content}</NavLink>;
 }
 
 /**

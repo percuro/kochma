@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useFeedback } from '../components/feedback-context';
 import { ChevronLeftIcon, ChevronRightIcon, ClockIcon, MinusIcon, PlusIcon } from '../components/Icons';
+import { StockState } from '../components/Gauge';
+import { Tick } from '../components/Tick';
 import { StarRating } from '../components/StarRating';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
@@ -264,8 +266,8 @@ function Cooking({ recipe }: { recipe: Recipe }) {
               <ul className="list ingredients">
                 {section.items.map((item) => (
                   <li key={item.id}>
-                    <label className="row tick">
-                      <input type="checkbox" checked={used.has(item.id)} onChange={() => toggle(item.id)} />
+                    <label className={used.has(item.id) ? 'row check-row done' : 'row check-row'}>
+                      <Tick checked={used.has(item.id)} onChange={() => toggle(item.id)} />
                       <span className="amount">{amountText(item, locale, servings, recipe.servings)}</span>
                       <span className="main">
                         <span className="title">{ingredientName(item, servings, recipe.servings)}</span>
@@ -401,7 +403,7 @@ function FromPantry({ recipe, servings, locale, onFinish, children }: { recipe: 
               <label className="pick main-row">
                 <input type="checkbox" checked={row.take} onChange={(e) => set(item.id, { take: e.target.checked })} />
                 <span className="main"><span className="title">{item.stock?.presence_only ? c.usedUp(item.product.name) : item.product.name}</span></span>
-                {state && !item.stock?.presence_only && <span className={`cover ${state === 'enough' ? 'ok' : state}`}>{t.recipes.cover[state]}</span>}
+                {state && !item.stock?.presence_only && <StockState state={state} />}
               </label>
               {!item.stock?.presence_only && row.take && (
                 <span className="add-row mt-0">

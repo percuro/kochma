@@ -2,6 +2,17 @@
 
 From 1.1.0, the first release, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.6.0 (2026-12-21)
+
+- **A new look, light and dark:** design language v8. Panes of glass on the warm white of the cookbook or on dark aubergine, a navigation that floats, rows in groups, sheets that a finger pulls down again. The serif headings, the aubergine and saffron for the one card that matters stay. Light, dark or as the device: in the profile, as before.
+- **The plan opens with the next meal:** steam over what is cooked next, with the way into cooking, and the other meals of today below it. It stays on top when another week is shown.
+- **Pantry for this week:** what the meals still to come need against the pantry, each line with a level and the words *there*, *not enough* or *missing*, the missing ones first. A button leads to shopping for the plan, which puts them on the list.
+- **Recipes as photos:** the list shows them large, side by side, a recipe without one with its first letter; on the page of a recipe the name stands on a pane over the photo.
+- **Shopping:** rows in groups by aisle; the whole row ticks a line off.
+- **Cooking mode** in larger type, readable from an arm's length and further on a tablet.
+- **API:** a line of `POST …/plan/shopping/preview` also says `stock_state` (enough, short, missing, unknown, or nothing for a product the pantry keeps no count of). Only added.
+- No migration.
+
 ## 1.5.0 (2026-12-21)
 
 - **The meals of several days for other apps:** `GET /api/v1/groups/{id}/days?from=&to=` answers with the planned meals of up to 62 days, past ones too. vorzimma, the household's overview, shows the week and the month with it. A key that may read can read it as well, also one created before; it sees nothing that every member of the household does not see in the app. Only added: earlier answers stay as they were. See [docs/api.md](docs/api.md).

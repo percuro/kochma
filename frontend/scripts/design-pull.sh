@@ -52,6 +52,7 @@ put() { # file in the design language, file in this app
   else
     # A new file moved into place: this script replaces itself while it runs
     cmp -s "$src/$1" "$frontend/$2" || {
+      mkdir -p "$(dirname "$frontend/$2")"
       cp "$src/$1" "$frontend/$2.new" && mv "$frontend/$2.new" "$frontend/$2"
       echo "updated: frontend/$2"
     }
@@ -62,7 +63,16 @@ put shared/base.css src/styles/base.css
 put shared/components.css src/styles/components.css
 put shared/utilities.css src/styles/utilities.css
 put shared/tokens.test.ts src/styles/tokens.test.ts
+put shared/glass.css src/styles/glass.css
+put shared/glass.test.ts src/styles/glass.test.ts
 put shared/Icons.tsx src/components/Icons.tsx
+put shared/AppearanceChoice.tsx src/components/AppearanceChoice.tsx
+put shared/appearance.ts src/lib/appearance.ts
+put shared/appearance.test.ts src/lib/appearance.test.ts
+put shared/touch.ts src/lib/touch.ts
+put shared/useSheet.ts src/hooks/useSheet.ts
+put shared/fonts/instrument-sans-latin-wght-normal.woff2 src/assets/fonts/instrument-sans-latin-wght-normal.woff2
+put shared/fonts/OFL.txt src/assets/fonts/OFL.txt
 put tools/design-pull.sh scripts/design-pull.sh
 put "themes/$app.css" src/styles/theme.css
 

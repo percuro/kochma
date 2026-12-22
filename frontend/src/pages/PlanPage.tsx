@@ -27,6 +27,8 @@ import type { Expiring, MealSlot, PlanEntry, PlanWeek, TomorrowNote, WeekCost } 
 const ProposeSheet = lazy(() => import('../components/ProposeSheet').then((module) => ({ default: module.ProposeSheet })));
 // Loaded when something is planned or an entry opened: the week itself is read without them
 const AddSheet = lazy(() => loadChunk(() => import('../components/PlanSheets')).then((module) => ({ default: module.AddSheet })));
+// What the week needs against the pantry: below the week, and asked for on its own
+const WeekPantry = lazy(() => loadChunk(() => import('../components/WeekPantry')).then((module) => ({ default: module.WeekPantry })));
 const EntrySheet = lazy(() => loadChunk(() => import('../components/PlanSheets')).then((module) => ({ default: module.EntrySheet })));
 
 /** A day within the coming week by its weekday ("Mo"), later ones as a short date ("25. Dez."). */
@@ -56,8 +58,13 @@ export function PlanPage() {
   const wanted = params.get('week');
   const week = usePlanWeek(wanted && /^\d{4}-\d{2}-\d{2}$/.test(wanted) ? wanted : undefined);
   const data = week.data;
-  const [adding, setAdding] = useState<Adding | null>(null);
-  const [acting, setActing] = useState<PlanEntry | null>(null);
+  // Today stays on top whichever week is shown, so the arrows of the week keep their place
+  const current = usePlanWeek().data;
+  // What a sheet is about, and the week it belongs to: today's is this week
+  const [adding, setAdding] = useState<(Adding & { today?: boolean }) | null>(null);
+  const [acting, setActing] = useState<{ entry: PlanEntry; today?: boolean } | null>(null);
+  const addingWeek = adding?.today ? current : data;
+  const actingWeek = acting?.today ? current : data;
   const [proposing, setProposing] = useState(false);
 
   const goTo = (start: string | null) => setParams(start ? { week: start } : {}, { replace: true });
@@ -66,18 +73,29 @@ export function PlanPage() {
     if (!data || mondayOf(day) === data.start) return;
     goTo(mondayOf(day) === mondayOf(data.today) ? null : mondayOf(day));
   };
+  const today = current?.today;
   const state = queryState([week], !!data);
 
   return (
     <>
       <h1 className="sr-only">{p.title}</h1>
+      {!online && data && <p className="notice info" role="status">{p.offline}</p>}
+      {current && today && (
+        <div className="today-row no-print">
+          <TodayTile today={today} all={byDay(current.entries).get(today) ?? []} entry={nextToday(current.entries, today)} slots={current.slots}
+            locale={locale} online={online}
+            onAdd={() => setAdding({ day: today, slotId: nextFreeSlot(current.entries, current.slots, today), today: true })}
+            onEntry={(entry) => setActing({ entry, today: true })} />
+          {current.tomorrow?.length > 0 && <TomorrowCard notes={current.tomorrow} tomorrow={addDays(today, 1)} />}
+        </div>
+      )}
       {state ?? (
         <PlanWeekView data={data!} locale={locale} online={online} goTo={goTo}
-          onAdd={(day, slotId) => setAdding({ day, slotId })} onEntry={setActing} onPropose={() => setProposing(true)} />
+          onAdd={(day, slotId) => setAdding({ day, slotId })} onEntry={(entry) => setActing({ entry })} onPropose={() => setProposing(true)} />
       )}
       {proposing && data && <Suspense fallback={null}><ProposeSheet week={data} onClose={() => setProposing(false)} /></Suspense>}
-      {adding && data && <Suspense fallback={null}><AddSheet week={data} start={adding} show={show} onClose={() => setAdding(null)} /></Suspense>}
-      {acting && data && <Suspense fallback={null}><EntrySheet week={data} entry={acting} online={online} show={show} onClose={() => setActing(null)} /></Suspense>}
+      {adding && addingWeek && <Suspense fallback={null}><AddSheet week={addingWeek} start={adding} show={show} onClose={() => setAdding(null)} /></Suspense>}
+      {acting && actingWeek && <Suspense fallback={null}><EntrySheet week={actingWeek} entry={acting.entry} online={online} show={show} onClose={() => setActing(null)} /></Suspense>}
     </>
   );
 }
@@ -158,7 +176,6 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }:
   const days = weekDays(data.start);
   const entries = byDay(data.entries);
   const thisWeek = mondayOf(data.today) === data.start;
-  const today = thisWeek ? nextToday(data.entries, data.today) : null;
   const shopFrom = thisWeek ? data.today : data.start;
   const drag = useDragToDay(data, online, locale);
   // Days of this week that are over: one line, unfolded on request (or while dragging, to drop onto them)
@@ -179,25 +196,20 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }:
 
   return (
     <>
-      <div className="week-head">
-        <nav className="week-nav" aria-label={p.title}>
-          <button type="button" className="icon-button" onClick={() => goTo(addDays(data.start, -7))} aria-label={p.previousWeek}><ChevronLeftIcon /></button>
-          <strong aria-live="polite">{weekRange(data.start, locale)}</strong>
-          <button type="button" className="icon-button" onClick={() => goTo(addDays(data.start, 7))} aria-label={p.nextWeek}><ChevronRightIcon /></button>
-        </nav>
-        {!thisWeek && <button type="button" className="button small" onClick={() => goTo(null)}>{p.thisWeek}</button>}
-        {/* A week that is over has nothing left to suggest */}
-        {proposalStart(data) && <button type="button" className="button small" disabled={!online} onClick={onPropose}><WeekIcon />{p.propose}</button>}
-        <Link className="button small" to={`shopping?start=${shopFrom}&end=${addDays(data.start, 6)}`}><BasketIcon />{p.shop}</Link>
-      </div>
-      {data.cost?.cents != null && <WeekCostLine cost={data.cost} />}
-      {!online && <p className="notice info" role="status">{p.offline}</p>}
       <div className="cols">
         <div>
-          {thisWeek && <TodayCard today={data.today} entry={today} all={entries.get(data.today) ?? []} slots={data.slots} locale={locale} online={online}
-            onAdd={() => onAdd(data.today, nextFreeSlot(data.entries, data.slots, data.today))} onEntry={onEntry} />}
-          {thisWeek && data.tomorrow?.length > 0 && <TomorrowCard notes={data.tomorrow} tomorrow={addDays(data.today, 1)} />}
-          <ul className="list card plan-week" aria-label={weekRange(data.start, locale)}>
+          <div className="week-head">
+            <nav className="week-nav" aria-label={p.title}>
+              <strong aria-live="polite">{weekRange(data.start, locale)}</strong>
+              <button type="button" className="icon-button" onClick={() => goTo(addDays(data.start, -7))} aria-label={p.previousWeek}><ChevronLeftIcon /></button>
+              <button type="button" className="icon-button" onClick={() => goTo(addDays(data.start, 7))} aria-label={p.nextWeek}><ChevronRightIcon /></button>
+            </nav>
+            {!thisWeek && <button type="button" className="button small" onClick={() => goTo(null)}>{p.thisWeek}</button>}
+            {/* A week that is over has nothing left to suggest */}
+            {proposalStart(data) && <button type="button" className="button small" disabled={!online} onClick={onPropose}><WeekIcon />{p.propose}</button>}
+            <Link className="button small" to={`shopping?start=${shopFrom}&end=${addDays(data.start, 6)}`}><BasketIcon />{p.shop}</Link>
+          </div>
+          <ul className="group plan-week" aria-label={weekRange(data.start, locale)}>
             {past.length > 0 && (
               <li className="row past-toggle">
                 <button type="button" className="main entry free" aria-expanded={!folded} onClick={() => setShowPast((now) => !now)}>
@@ -226,7 +238,7 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }:
                 );
               }
               return own.map((entry, index) => (
-                <li key={entry.id} className={rowClass} {...drag.zone(day)}>
+                <li key={entry.id} className={index === 0 ? rowClass : `${rowClass} same-day`} {...drag.zone(day)}>
                   {index === 0 ? label : <span className="day" aria-hidden="true" />}
                   <EntryRow entry={entry} slots={data.slots} locale={locale} onOpen={() => onEntry(entry)} drag={drag.source(entry)} />
                   {index === own.length - 1 && dropHere(day)}
@@ -235,8 +247,12 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }:
               ));
             })}
           </ul>
+          {data.cost?.cents != null && <WeekCostLine cost={data.cost} />}
         </div>
-        <SoonColumn data={data} locale={locale} />
+        <div>
+          <Suspense fallback={null}><WeekPantry week={data} from={shopFrom} thisWeek={thisWeek} locale={locale} /></Suspense>
+          <SoonColumn data={data} locale={locale} />
+        </div>
       </div>
       <p className="print-link"><PrintButton /></p>
     </>
@@ -322,7 +338,7 @@ function EntryRow({ entry, slots, locale, onOpen, drag = {} }: {
   );
 }
 
-function TodayCard({ today, entry, all, slots, locale, online, onAdd, onEntry }: {
+function TodayTile({ today, entry, all, slots, locale, online, onAdd, onEntry }: {
   today: string;
   /** The next meal of the day still to come: what cooking and the big title are about */
   entry: PlanEntry | null;
@@ -336,57 +352,70 @@ function TodayCard({ today, entry, all, slots, locale, online, onAdd, onEntry }:
 }) {
   const t = useT();
   const p = t.plan;
-  const eyebrow = p.todayIs(weekdayLong(today, locale));
-  if (!all.length) {
-    return (
-      <section className="card feature" aria-label={eyebrow}>
-        <p className="eyebrow">{eyebrow}</p>
-        <p className="meta">{p.nothingToday}</p>
-        <div className="button-row">
-          <button type="button" className="button primary" disabled={!online} onClick={onAdd}><PlusIcon />{p.addTitle}</button>
-        </div>
-      </section>
-    );
-  }
+  const name = p.todayIs(weekdayLong(today, locale));
   const minutes = entry?.recipe ? totalMinutes(entry.recipe) : null;
   const missing = entry ? lacking(entry) : null;
   const product = entry?.kind === 'product';
   const meta = entry ? [
+    slotName(entry, slots),
     product ? amountText(entry, locale, t.pantry.pieces) || null : null,
     !product && entry.servings ? t.recipes.servingsCount(entry.servings) : null,
     minutes !== null ? t.recipes.minutes(minutes) : null,
-    missing ? (product ? t.recipes.cover[entry.stock_state ?? 'missing'] : p.lackingLong(missing)) : null,
     entry.prep && prepDays(entry, locale) ? p.prepFor(prepDays(entry, locale)) : null,
   ].filter(Boolean).join(' · ') : '';
+  const others = all.filter((item) => item !== entry);
   return (
-    <section className="card feature" aria-label={eyebrow}>
-      <p className="eyebrow">{eyebrow}</p>
-      <ul className="today-meals">
-        {all.map((item) => (
-          <li key={item.id} className={item === entry ? 'next' : item.done ? 'done' : undefined}>
-            <button type="button" onClick={() => onEntry(item)}>
-              <span className={item === entry ? 'dish' : 'title'}>{item.title}</span>
-              <span className="slot">{slotName(item, slots)}</span>
-              {item.done && <span className="badge ok"><CheckIcon />{p.eaten}</span>}
-              {item === entry && meta && <span className="meta">{meta}</span>}
-            </button>
-          </li>
-        ))}
-      </ul>
+    <section className="card feature tile full today" aria-label={name}>
+      <h2 className="tile-head"><PotIcon />{name}</h2>
+      {entry && <Steam />}
+      {entry ? (
+        <button type="button" className="next" onClick={() => onEntry(entry)}>
+          <span className="txt">{entry.title}</span>
+          {meta && <span className="sub">{meta}</span>}
+          {missing !== null && <span className="sub late">{product ? t.recipes.cover[entry.stock_state ?? 'missing'] : p.lackingLong(missing)}</span>}
+        </button>
+      ) : (
+        <p className="txt">{all.length === 0 ? p.nothingToday : all.some((item) => item.done) ? p.allEaten : p.nothingToCook}</p>
+      )}
+      {others.length > 0 && (
+        <ul className="today-meals">
+          {others.map((item) => (
+            <li key={item.id}>
+              <button type="button" className={item.done ? 'done' : undefined} onClick={() => onEntry(item)}>
+                <span className="title">{item.title}</span>
+                <span className="slot">{slotName(item, slots)}</span>
+                {item.done && <span className="badge ok"><CheckIcon />{p.eaten}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="button-row">
         {entry?.kind === 'recipe' && entry.recipe ? (
           <>
-            <Link className="button primary" to={cookLink(entry)}>
-              <PotIcon />{p.cook}
-            </Link>
+            <Link className="button primary" to={cookLink(entry)}><PotIcon />{p.cook}</Link>
             <Link className="button" to={`../recipes/${entry.recipe.id}`}>{p.recipe}</Link>
           </>
         ) : entry ? (
           <button type="button" className="button primary" onClick={() => onEntry(entry)}>{p.markEaten}</button>
         ) : null}
-        <button type="button" className="icon-button" disabled={!online} onClick={onAdd} aria-label={p.planDay(`${weekdayLong(today, locale)}, ${dayOfMonth(today)}.`)} title={p.addTitle}><PlusIcon /></button>
+        {all.length === 0
+          ? <button type="button" className="button primary" disabled={!online} onClick={onAdd}><PlusIcon />{p.addTitle}</button>
+          : <button type="button" className="icon-button" disabled={!online} onClick={onAdd} aria-label={p.planDay(`${weekdayLong(today, locale)}, ${dayOfMonth(today)}.`)} title={p.addTitle}><PlusIcon /></button>}
       </div>
     </section>
+  );
+}
+
+/** Steam over the meal that comes next: the instrument of the tile, nothing to read. */
+function Steam() {
+  return (
+    <svg className="steam" viewBox="0 0 92 100" aria-hidden="true">
+      <linearGradient id="steam" x1="0" y1="1" x2="0" y2="0"><stop className="a" /><stop offset=".55" className="b" /><stop offset="1" className="b" stopOpacity="0" /></linearGradient>
+      {Array.from({ length: 7 }, (_, i) => (
+        <path key={i} style={{ animationDelay: `${i * 90}ms`, opacity: 1 - Math.abs(i - 3) * 0.24 }} d={`M${28 + i * 6} 98C${4 + i * 9} 74 ${70 - i * 3} 58 ${34 + i * 6} 34S${50 + i * 4} 12 ${44 + i * 5} 0`} />
+      ))}
+    </svg>
   );
 }
 
@@ -396,7 +425,7 @@ function TomorrowCard({ notes, tomorrow }: { notes: TomorrowNote[]; tomorrow: st
   const missing = notes.some((note) => note.missing.length > 0);
   return (
     <section className="card" aria-labelledby="for-tomorrow">
-      <h2 id="for-tomorrow" className="label mt-0">{p.forTomorrow}</h2>
+      <h2 id="for-tomorrow" className="section mt-0">{p.forTomorrow}</h2>
       <ul className="list">
         {notes.map((note) => (
           <li key={note.entry_id} className="row">
@@ -434,9 +463,9 @@ function SoonColumn({ data, locale }: { data: PlanWeek; locale: string }) {
   };
   return (
     <section aria-labelledby="use-soon">
-      <h2 id="use-soon" className="label">{p.useSoon}</h2>
+      <h2 id="use-soon" className="section">{p.useSoon}</h2>
       {data.expiring.length === 0 ? <p className="subtle small">{p.nothingSoon}</p> : (
-        <ul className="list card">
+        <ul className="group">
           {data.expiring.map((item: Expiring) => {
             const days = daysBetween(data.today, item.best_before);
             const amount = stockText(parseFraction(item.amount), item.unit, locale, item.leftovers ? pantry.portions : pantry.pieces);

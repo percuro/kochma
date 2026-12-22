@@ -24,6 +24,12 @@ const PAIRS: [string, string, number][] = [
   ['border-strong', 'surface', 3], ['border-strong', 'bg', 3],
   ['accent-fill', 'surface', 3], ['accent-fill', 'bg', 3],
   ['focus', 'surface', 3], ['focus', 'bg', 3], ['focus', 'surface-2', 3],
+  // The look (glass.css): what is lit, marks and words on both ends of a pane
+  ['on-lit', 'lit-1', 4.5], ['on-lit', 'lit-2', 4.5],
+  ['text', 'glass-1', 4.5], ['text', 'glass-2', 4.5], ['muted', 'glass-1', 4.5], ['muted', 'glass-2', 4.5],
+  ['accent', 'glass-1', 4.5], ['accent', 'glass-2', 4.5], ['danger-text', 'glass-1', 4.5], ['danger-text', 'glass-2', 4.5],
+  ['mark-1', 'glass-1', 4.5], ['mark-1', 'glass-2', 4.5], ['mark-2', 'glass-1', 3], ['mark-2', 'glass-2', 3],
+  ['border-strong', 'glass-1', 3], ['border-strong', 'glass-2', 3], ['focus', 'glass-1', 3], ['focus', 'glass-2', 3],
 ];
 
 /** Roles every theme defines; fahrma and pomale use the same names. */
@@ -33,6 +39,7 @@ const ROLES = [
   'chrome', 'on-chrome', 'chrome-muted', 'chrome-brand', 'chrome-border', 'chrome-focus',
   'feature-bg', 'feature-text', 'feature-muted', 'feature-border', 'feature-accent', 'feature-fill',
   'on-feature-fill', 'feature-danger', 'feature-focus',
+  'lit-1', 'lit-2', 'on-lit', 'mark-1', 'mark-2', 'glass-1', 'glass-2', 'sun',
   'plus', 'minus', 'danger', 'on-danger', 'danger-text', 'danger-bg',
   'warn-bg', 'warn-text', 'info-bg', 'info-text', 'ok-bg', 'ok-text',
   'focus', 'shadow',
