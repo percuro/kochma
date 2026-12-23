@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addToList, axeOfWholePage, axeViolations, createHousehold, createRecipe, stockOf } from './helpers';
+import { addToList, axeOfWholePage, axeViolations, createHousehold, createRecipe, openSetting, sheet as openSheet, stockOf } from './helpers';
 
 const PANCAKES = {
   title: 'Palatschinken',
@@ -87,9 +87,11 @@ test('what was paid when putting the shopping away says what a recipe, the week 
 
   // A budget for the week, set with the household: the week says when it is over it
   await page.goto(`/g/${group.id}/household`);
-  await page.getByLabel('Wochenbudget').fill('3,50');
-  await page.locator('form', { has: page.getByLabel('Wochenbudget') }).getByRole('button', { name: 'Speichern' }).click();
+  const budget = await openSetting(page, /^Wochenbudget/);
+  await budget.getByRole('textbox', { name: /^Wochenbudget/ }).fill('3,50');
+  await budget.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('Gespeichert')).toBeVisible();
+  await expect(openSheet(page)).toHaveCount(0);
   await page.goto(`/g/${group.id}/plan`);
   await expect(week).toContainText(/von €\s3,50/);
   await expect(week).toContainText('über dem Budget');

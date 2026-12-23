@@ -6,6 +6,7 @@ import {
   createHousehold,
   joinByInvite,
   nextMail,
+  openSetting,
   uniqueEmail,
 } from './helpers';
 
@@ -17,8 +18,7 @@ test('confirm an e-mail address, then get a new password by mail', async ({ brow
   const { context, page, username } = await joinByInvite(browser, request, group.id, 'Kim');
   const email = uniqueEmail();
   await page.goto('/profile');
-  const card = page.locator('details', { has: page.getByRole('heading', { name: 'E-Mail-Adresse' }) });
-  await card.getByText('E-Mail-Adresse').first().click();
+  const card = await openSetting(page, /^E-Mail-Adresse/);
   await card.getByLabel('Neue Adresse').fill(email);
   await card.getByLabel('Dein Passwort zur Bestätigung').fill(OTHER_PASSWORD);
   await card.getByRole('button', { name: 'Bestätigungslink schicken' }).click();
@@ -30,7 +30,7 @@ test('confirm an e-mail address, then get a new password by mail', async ({ brow
   await page.getByRole('button', { name: 'Ja, Adresse bestätigen' }).click();
   await expect(page.getByText(`${email} ist jetzt bestätigt`)).toBeVisible();
   await page.goto('/profile');
-  await card.getByText('E-Mail-Adresse').first().click();
+  await openSetting(page, `E-Mail-Adresse ${email}`);
   await expect(card.getByText(`Bestätigt: ${email}`)).toBeVisible();
   await context.close();
 
@@ -54,13 +54,13 @@ test('invite into a household by e-mail', async ({ browser, page, request }) => 
   const { group } = await createHousehold(request);
   const email = uniqueEmail();
   await page.goto(`/g/${group.id}/household`);
-  const invite = page.locator('section', { has: page.getByRole('heading', { name: 'Jemanden einladen' }) });
+  const invite = await openSetting(page, /^Jemanden einladen/);
   await invite.getByLabel('Auch per E-Mail schicken an (optional)').fill(email);
   await invite.getByRole('button', { name: 'Einladungslink erstellen' }).click();
-  await expect(invite.getByText(`An ${email} geschickt.`)).toBeVisible();
+  await expect(invite.getByText(`An ${email} geschickt,`)).toBeVisible();
   const mail = await nextMail(email);
   expect(mail.subject).toContain(group.name);
-  expect(mail.link).toBe(await invite.getByLabel('Einladungslink').inputValue());
+  expect(mail.link).toBe(await invite.getByLabel('Einladungslink', { exact: true }).inputValue());
 
   const other = await anonymousPage(browser);
   await other.page.goto(mail.link!);
