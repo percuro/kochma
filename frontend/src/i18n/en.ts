@@ -492,7 +492,7 @@ export const en: Messages = {
     web: 'Other sites',
     webTitle: 'Recipes from other sites',
     webCount: (n: number) => (n === 1 ? 'One site' : `${n} sites`),
-    webFailed: 'Last reading failed',
+    webFailed: 'Failing',
     sites: 'Recipe sources',
   },
   security: {

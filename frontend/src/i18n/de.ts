@@ -498,7 +498,7 @@ export const de = {
     web: 'Andere Seiten',
     webTitle: 'Rezepte von anderen Seiten',
     webCount: (n: number) => (n === 1 ? 'Eine Seite' : `${n} Seiten`),
-    webFailed: 'Letzter Abruf fehlgeschlagen',
+    webFailed: 'Gestört',
     sites: 'Rezeptquellen',
   },
   security: {

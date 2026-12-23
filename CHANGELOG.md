@@ -7,6 +7,7 @@ From 1.1.0, the first release, the parts that other apps, scripts and operators 
 - **Settings that say what is set:** profile, household, administration and *More* are groups of rows, each with its present state: the language, how many devices are logged in, the weekly budget, when the other sites were last read. A row opens a sheet with that one thing; a choice of a few is saved at once. Everything that could be set before still can.
 - **One row per person:** in the household and in the administration, what can be done for someone is in their sheet, no longer as a row of buttons beside every name. Removing and deleting are the last thing in it and say what follows.
 - **Addresses for settings:** every sheet has its own (`/profile?open=notifications`), so a reload keeps it and another page can lead there. After confirming with a login provider the same sheet is open again.
+- **Fixed:** when the session ended while a dialog was open, the login lay behind it and could not be used. It lies in front now.
 - Design language v9.
 - The API is unchanged. No migration.
 

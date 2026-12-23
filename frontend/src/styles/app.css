@@ -65,7 +65,7 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 .ingredients.group .row { padding: 0.625rem 1rem 0.625rem 0; }
 .ingredients.group > li + li { background-position: 5.75rem 0; background-size: calc(100% - 5.75rem) 1px; }
 .group > li > .main-row { gap: 0.875rem; }
-.lines > li + li { background-position: 3.625rem 0; background-size: calc(100% - 3.625rem) 1px; }
+.lines > li + li, .group > li + li:has(.row-icon) { background-position: 3.625rem 0; background-size: calc(100% - 3.625rem) 1px; }
 /* A week: a whole line between two days, a short one between two meals of a day */
 .plan-week > li + li { background-position: 0 0; background-size: 100% 1px; }
 .plan-week > li.same-day { background-position: 4.125rem 0; background-size: calc(100% - 4.125rem) 1px; }

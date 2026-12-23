@@ -80,15 +80,39 @@ export function AppLayout() {
     return (
       <>
         <SignedIn me={lastMe} />
-        <div className="overlay">
+        <LoginOverlay>
           {via
             ? <PassThrough notice={t.app.sessionExpired} />
             : <Suspense fallback={<Loading />}><LoginPage notice={t.app.sessionExpired} /></Suspense>}
-        </div>
+        </LoginOverlay>
       </>
     );
   }
   return <SignedOut via={via} />;
+}
+
+/**
+ * On top of everything, an open sheet included (hence a modal dialog, and none that Escape closes):
+ * what was typed there is still there after the login.
+ */
+function LoginOverlay({ children }: { children: ReactNode }) {
+  const t = useT();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="overlay"
+      aria-label={t.app.sessionExpired}
+      onCancel={(event) => event.preventDefault()}
+      // Chrome closes it on the second Escape no matter what
+      onClose={(event) => event.currentTarget.showModal()}
+    >
+      {children}
+    </dialog>
+  );
 }
 
 /** Login, or the first-run setup while the instance has no account yet. */
