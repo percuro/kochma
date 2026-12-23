@@ -55,6 +55,16 @@ App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `
 - **Movement answers a finger** (`lib/touch.ts`): what is tapped gives way a little, a tick gives off a few sparks. Everything a gesture does, a button does too, and with *Reduce motion* none of it moves.
 - **Light, dark or as the device** (`components/AppearanceChoice.tsx`, `lib/appearance.ts`): chosen in the profile, for this device.
 
+### Settings (since version 9)
+
+Profile, household, administration and the place *More* are groups of rows (`components/SettingRow.tsx`): an icon, the name, below it in words what is set, an arrow. Nothing is edited on the overview; a row opens a sheet.
+
+- The arrow means "leads on". What happens at once, such as logging out, is a row without one.
+- A choice of a few saves at once (`components/Options.tsx`); there is a *Save* button only where fields belong together.
+- One person is one row. Removing and deleting are never in a list: they are the last row in the sheet of the thing, and the question names the thing and what follows.
+- A link or a key that is shown once stands in a `components/CopyField.tsx`.
+- Every sheet has an address (`?open=devices`, `hooks/useOpenSheet.ts`), so that another page can lead there and a reload keeps it.
+
 ## The character of kochma: aubergine
 
 | | |

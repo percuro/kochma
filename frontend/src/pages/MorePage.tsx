@@ -1,62 +1,58 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronRightIcon } from '../components/Icons';
-import { Logout } from '../components/Logout';
-import { useGroup, useGroupId } from '../hooks/useGroupData';
+import {
+  BasketIcon, BookIcon, CalendarIcon, ChecklistIcon, HomeIcon, LogoutIcon, PantryIcon, RepeatIcon, ScaleIcon, SlidersIcon, UserIcon, UsersIcon,
+} from '../components/Icons';
+import { SettingGroup, SettingRow } from '../components/SettingRow';
+import { useGroupId } from '../hooks/useGroupData';
+import { useLogout } from '../hooks/useLogout';
 import { useDemo } from '../hooks/useMeta';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
 
 /**
  * Everything of a household that is not one of its four places, one tap each: who eats with it,
- * what it has set up, its members and data, and the person's own account. Until 0.9 these were
- * behind the profile and in the corners of the other pages.
+ * what it has set up, its members and data, and the person's own account.
  */
 export function MorePage() {
   const t = useT();
   const m = t.more;
   const gid = useGroupId();
-  const group = useGroup();
   const me = useSession();
+  const logout = useLogout();
+  const household = me.groups.find((item) => item.id === gid);
   const others = me.groups.filter((item) => item.id !== gid);
   // A demo takes no photos, and another app's export would be shared with every visitor
   const demo = useDemo();
+  const place = (path: string) => `/g/${gid}/${path}`;
   return (
     <>
       <h1>{m.title}</h1>
-      <h2>{group.data?.name ?? m.household}</h2>
-      <ul className="group more-list" aria-label={group.data?.name ?? m.household}>
-        <Entry to="../household/eaters" title={t.group.eatersLink} meta={m.eaters} />
-        <Entry to="../plan/meals" title={m.mealsTitle} meta={m.meals} />
-        <Entry to="../household/kitchen" title={t.group.kitchenLink} meta={m.kitchen} />
-        <Entry to="../shopping/aisles" title={m.aislesTitle} meta={m.aisles} />
-        <Entry to="../shopping/staples" title={m.staplesTitle} meta={m.staples} />
-        <Entry to="../pantry/places" title={m.placesTitle} meta={m.places} />
-        <Entry to="../pantry/inventory" title={m.inventoryTitle} meta={m.inventory} />
-        {!demo && <Entry to="../recipes/import" title={m.importTitle} meta={m.import} />}
-        <Entry to="../household" title={m.householdTitle} meta={m.householdMeta} />
-      </ul>
-      <h2>{m.account}</h2>
-      <ul className="group more-list" aria-label={m.account}>
-        {others.map((item) => <Entry key={item.id} to={`/g/${item.id}`} title={m.switchTo(item.name)} />)}
-        <Entry to="/profile" title={m.profileTitle} meta={m.profile(me.display_name)} />
-        {me.role === 'admin' && <Entry to="/admin" title={t.nav.admin} />}
-      </ul>
-      <Logout />
+      <div className="settings">
+        <div>
+          <SettingGroup title={m.eating}>
+            <SettingRow icon={<UsersIcon />} title={t.group.eatersLink} value={m.eaters} to={place('household/eaters')} />
+            <SettingRow icon={<CalendarIcon />} title={m.mealsTitle} value={m.meals} to={place('plan/meals')} />
+            <SettingRow icon={<ScaleIcon />} title={t.group.kitchenLink} value={m.kitchen} to={place('household/kitchen')} />
+            {!demo && <SettingRow icon={<BookIcon />} title={m.importTitle} value={m.import} to={place('recipes/import')} />}
+          </SettingGroup>
+          <SettingGroup title={m.supplies}>
+            <SettingRow icon={<BasketIcon />} title={m.aislesTitle} value={m.aisles} to={place('shopping/aisles')} />
+            <SettingRow icon={<RepeatIcon />} title={m.staplesTitle} value={m.staples} to={place('shopping/staples')} />
+            <SettingRow icon={<PantryIcon />} title={m.placesTitle} value={m.places} to={place('pantry/places')} />
+            <SettingRow icon={<ChecklistIcon />} title={m.inventoryTitle} value={m.inventory} to={place('pantry/inventory')} />
+          </SettingGroup>
+        </div>
+        <div>
+          <SettingGroup title={household?.name ?? t.profile.households}>
+            <SettingRow icon={<HomeIcon />} title={m.householdTitle} value={m.householdMeta} to={place('household')} />
+            {others.map((item) => <SettingRow key={item.id} icon={<UsersIcon />} title={m.switchTo(item.name)} to={`/g/${item.id}`} />)}
+          </SettingGroup>
+          <SettingGroup title={m.account}>
+            <SettingRow icon={<UserIcon />} title={m.profileTitle} value={m.profileMeta} to="/profile" />
+            {me.role === 'admin' && <SettingRow icon={<SlidersIcon />} title={t.nav.admin} value={t.admin.short} to="/admin" />}
+            <SettingRow icon={<LogoutIcon />} title={t.auth.logout} onAct={logout.ask} disabled={logout.busy} />
+          </SettingGroup>
+        </div>
+      </div>
     </>
-  );
-}
-
-function Entry({ to, title, meta }: { to: string; title: string; meta?: ReactNode }) {
-  return (
-    <li>
-      <Link className="row" to={to} relative="path">
-        <span className="main">
-          <span className="title">{title}</span>
-          {meta && <span className="meta">{meta}</span>}
-        </span>
-        <ChevronRightIcon />
-      </Link>
-    </li>
   );
 }

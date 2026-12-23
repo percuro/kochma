@@ -92,7 +92,7 @@ Every recipe can have up to five photos. The app shrinks a photo on the device b
 
 - The photos are files in `PHOTOS_DIR` (`/data/photos` in the container, on the same volume as the database), one directory per household. **Back them up with the database**: the SQL dump does not contain them, see [backup](self-hosting.md#backup-and-restore).
 - JPEG, PNG, WebP and AVIF are accepted, up to `MAX_PHOTO_KB` each. A photo is only served to members of its household, with headers that keep a browser from running anything in it.
-- Household → *Data* offers all photos as a ZIP next to the JSON export.
+- Household → *Download* offers all photos as a ZIP next to the JSON export.
 - Deleting a recipe, a household or an account that takes its households along removes the photos; leftovers of an interrupted upload are removed after an hour.
 
 ## Recipes from photos and texts

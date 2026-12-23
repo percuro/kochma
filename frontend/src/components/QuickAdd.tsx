@@ -201,7 +201,7 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
         )}
       </form>
       {ways && (
-        <Sheet title={q.otherWaysTitle} onClose={() => setWays(false)}>
+        <Sheet name={q.otherWaysTitle} onClose={() => setWays(false)}>
           <ul className="group more-list">
             {ai && (
               <li>
@@ -233,7 +233,7 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
         </Sheet>
       )}
       {choice && (
-        <Sheet title={q.severalTitle} onClose={() => setChoice(null)}>
+        <Sheet name={q.severalTitle} onClose={() => setChoice(null)}>
           <p className="subtle small">{q.severalHint}</p>
           <ul className="group">
             {choice.map((draft, index) => (

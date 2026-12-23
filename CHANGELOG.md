@@ -2,6 +2,14 @@
 
 From 1.1.0, the first release, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.7.0 (2026-12-23)
+
+- **Settings that say what is set:** profile, household, administration and *More* are groups of rows, each with its present state: the language, how many devices are logged in, the weekly budget, when the other sites were last read. A row opens a sheet with that one thing; a choice of a few is saved at once. Everything that could be set before still can.
+- **One row per person:** in the household and in the administration, what can be done for someone is in their sheet, no longer as a row of buttons beside every name. Removing and deleting are the last thing in it and say what follows.
+- **Addresses for settings:** every sheet has its own (`/profile?open=notifications`), so a reload keeps it and another page can lead there. After confirming with a login provider the same sheet is open again.
+- Design language v9.
+- The API is unchanged. No migration.
+
 ## 1.6.0 (2026-12-21)
 
 - **A new look, light and dark:** design language v8. Panes of glass on the warm white of the cookbook or on dark aubergine, a navigation that floats, rows in groups, sheets that a finger pulls down again. The serif headings, the aubergine and saffron for the one card that matters stay. Light, dark or as the device: in the profile, as before.

@@ -27,7 +27,7 @@ Open that address, enter the token, your name, a username and a password (at lea
 docker compose exec app python -m app.cli.create_user alex --name "Alex"
 ```
 
-Then create a household in the app and invite the others with a link (profile → *Members*). Its first units and aisles are written in the language you use the app in at that moment. Everyone gets their own login; invitation links are valid for 7 days and can be used once.
+Then create a household in the app and invite the others with a link (*Household* → *Invite someone*). Its first units and aisles are written in the language you use the app in at that moment. Everyone gets their own login; invitation links are valid for 7 days and can be used once.
 
 The container listens on `127.0.0.1:8000` only. Put one of the following reverse proxies in front.
 
@@ -163,13 +163,13 @@ docker compose exec app python -m app.cli.stats                                 
 
 ### Security log
 
-Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, instance invitations, password-reset links and the warnings before unused accounts are deleted. Changes from the command line are marked as such. Filter by account or to failed attempts only.
+Instance admins find a security log on the administration page (*Security log*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, instance invitations, password-reset links and the warnings before unused accounts are deleted. Changes from the command line are marked as such. Filter by account or to failed attempts only.
 
 - IP addresses are stored only shortened (IPv4 /24, IPv6 /48), and only for failed attempts and blocks. A block is logged once, not every refused request.
 - Passwords, tokens and links are never stored, nor usernames that do not exist.
 - The usernames involved are copied, so entries stay readable after an account is deleted.
 - Entries are kept for `SECURITY_LOG_DAYS` (default 180) and then removed.
-- Everyone sees the entries about their own account on the profile page (*Recent security events*), without the names of instance admins, and finds them in *My data*. Group contents and memberships are in each group's own change log instead.
+- Everyone sees the entries about their own account on the profile page (*Security events*), without the names of instance admins, and finds them in *My data*. Group contents and memberships are in each group's own change log instead.
 
 `app.cli.stats` counts logins, failed attempts and blocks of the last 24 hours.
 

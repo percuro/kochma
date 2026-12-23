@@ -4,7 +4,7 @@ kochma aims at [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA: usable with a
 
 ## What is built in
 
-- **Keyboard:** every action works without a mouse. The focus ring is 3 px wide and has a contrast of at least 3 : 1. A "Skip to content" link leads past the navigation. Tabs (history, administration) move with the arrow keys, Home and End.
+- **Keyboard:** every action works without a mouse. The focus ring is 3 px wide and has a contrast of at least 3 : 1. A "Skip to content" link leads past the navigation. Tabs (products and units) move with the arrow keys, Home and End.
 - **Changing pages:** after a change of page the focus moves to the start of the content, as after a page load, and screen readers announce the new page's heading. The window title names the page ("Rezepte · kochma").
 - **State in words:** whether the pantry covers an ingredient (also for the whole week on the plan: there, not enough, missing, with the amounts; the level beside them only repeats it), a member who left or a failed login are said in text, not only shown by colour or an icon. Messages and errors are live regions.
 - **Dialogs and sheets** (confirmations, planning, scanning, an entry of the plan) are native modal dialogs: the focus stays inside, Escape closes them, and the focus returns to the button that opened them. A sheet can be pulled down with a finger; the cross in its head and Escape do the same. Its heading takes the focus, so no keyboard or picker opens over it.
@@ -26,7 +26,7 @@ Automatically, for every change (see [Development](development.md)):
 - `npm test` checks the colour pairs of the theme and of the glass against the contrast minimum in both schemes.
 - The end-to-end tests run [axe](https://github.com/dequelabs/axe-core) with the WCAG 2.2 AA rules in Chromium and in WebKit on an iPhone screen, in both schemes, on:
   - every page of a group as it loads, the profile and the login page (`e2e/tests/design.spec.ts`);
-  - every tab of the instance administration, the household page with an invitation link and its delete form, the confirmation dialog, the pages without an account (registration, forgotten password, an invalid invitation link) and the English interface (`e2e/tests/accessibility.spec.ts`);
+  - the instance administration with its sheets, the household page with an invitation link and its delete form, the confirmation dialog, the pages without an account (registration, forgotten password, an invalid invitation link) and the English interface (`e2e/tests/accessibility.spec.ts`);
   - the sheets open (planning, an entry of the plan, planning a recipe, the scanner with a wrong number) and pages in the state an action leaves them in (the end of cooking with what the pantry gives, putting away what was ticked, a shared link, a household that does not exist), in both schemes (`e2e/tests/dialogs.spec.ts`);
   - a recipe with a rating, the end of cooking with stars, the profile with a new key for other apps and the import of a household (`ratings.spec.ts`, `api.spec.ts`, `household-import.spec.ts`);
   - a recipe with its link, the page of a shared recipe as someone without an account sees it, a link that was taken back, and the profile with a calendar address (`share.spec.ts`).

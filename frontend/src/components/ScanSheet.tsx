@@ -78,7 +78,7 @@ export function ScanSheet({ mode, places = [], book, addToList, onClose }: Props
   };
 
   return (
-    <Sheet title={mode === 'pantry' ? s.titlePantry : s.titleShopping} onClose={onClose}>
+    <Sheet name={mode === 'pantry' ? s.titlePantry : s.titleShopping} onClose={onClose}>
       {step.kind === 'scan' && <ScanStep onCode={(code) => void found(code)} />}
       {step.kind === 'looking' && <p role="status">{s.looking}</p>}
       {step.kind === 'teach' && <TeachStep found={step.found} onSaved={taught} onCancel={again} />}

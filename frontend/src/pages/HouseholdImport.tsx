@@ -80,7 +80,6 @@ export function HouseholdImport() {
 
   return (
     <div className="form">
-      <p className="subtle m-0">{h.intro}</p>
       <label className="field">
         <span>{h.file}</span>
         <input type="file" accept="application/json,.json" onChange={(event) => void choose(event)} disabled={busy} />
@@ -109,9 +108,7 @@ export function HouseholdImport() {
         </p>
       )}
       {error && <p className="error" role="alert">{error}</p>}
-      <div className="button-row mt-0">
-        <button type="button" className="button primary" disabled={!preview || busy} onClick={() => void start()}>{h.start}</button>
-      </div>
+      <button type="button" className="button primary" disabled={!preview || busy} onClick={() => void start()}>{h.start}</button>
     </div>
   );
 }

@@ -52,7 +52,7 @@ export function PlanRecipeSheet({ recipe, servings, onClose }: { recipe: RecipeS
   };
 
   return (
-    <Sheet title={p.addTitle} onClose={onClose}>
+    <Sheet name={p.addTitle} onClose={onClose}>
       <form className="form" onSubmit={(event) => void submit(event)}>
         <p className="m-0"><strong>{recipe.title}</strong> · {t.recipes.servingsCount(servings)}</p>
         <DayPick day={day} onDay={setDay} days={weekDays(today)} today={today} />

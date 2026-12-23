@@ -177,7 +177,7 @@ function ChooseSites({ sources, onClose }: { sources: WebSource[]; onClose: () =
     });
   };
   return (
-    <Sheet title={d.webChoose} onClose={onClose}>
+    <Sheet name={d.webChoose} onClose={onClose}>
       <p className="subtle small mt-0">{d.webChooseHint}</p>
       <ul className="list">
         {sources.map((source) => (

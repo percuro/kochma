@@ -1,3 +1,3 @@
 """Backend: recipes, meal plan, shopping list and pantry for a household."""
 
-__version__ = "1.6.0"
+__version__ = "1.7.0"

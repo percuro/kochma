@@ -35,7 +35,7 @@ export function RecipeImportPage() {
           </div>
         </>
       )}
-      <p className="subtle small">{i.household} <Link to="/profile">{t.nav.profile}</Link></p>
+      <p className="subtle small">{i.household} <Link to="/profile?open=household-import">{i.householdLink}</Link></p>
     </>
   );
 }

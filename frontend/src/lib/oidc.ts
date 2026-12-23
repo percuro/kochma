@@ -1,4 +1,4 @@
-import { apiFetch } from './api';
+import { ApiError, apiFetch } from './api';
 import { describeError } from './errors';
 
 /**
@@ -33,4 +33,9 @@ export function callbackErrorText(code: string | undefined): string {
 /** Where a login at the provider comes back to: this page, when the server takes it (a plain path). */
 export function loginReturnPath(pathname: string): string {
   return /^\/(?![/\\])[A-Za-z0-9._~/-]{0,63}$/.test(pathname) ? pathname : '/';
+}
+
+/** The server wants a fresh login at the provider before this change (accounts without a password). */
+export function needsReauth(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'reauth_required';
 }

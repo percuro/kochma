@@ -43,13 +43,13 @@ There are five ways to an account that logs in through the provider:
 
 1. **Invitation.** Both kinds of link work: an invitation into a household and an instance invitation. The person enters a name and username and clicks "Continue with …". The link is used up only when the login succeeds.
 2. **Registration** with `REGISTRATION=open`: the registration page offers "Register with …". The username is optional (kochma suggests one from the provider). With `TERMS_URL`, the terms have to be accepted first, as with a password. The account exists right away; no confirmation mail is needed, because the provider vouches for the person.
-3. **Linking an existing account.** Profile → *Login* → "Link with …", confirmed with the kochma password. Afterwards both ways work.
+3. **Linking an existing account.** Profile → *Login with …* → "Link with …", confirmed with the kochma password. Afterwards both ways work.
 4. **First-run setup.** The setup page offers "Continue with …"; the first admin account is then linked to the provider. With `PASSWORD_LOGIN=off` this is the only way.
 5. **Automatically** with `OIDC_AUTO_CREATE=on`. The username comes from `preferred_username` or the e-mail address (a number is added if it is taken). kochma refuses to start with `OIDC_AUTO_CREATE=on` and `TERMS_URL` together: an account created on its first login never accepts the terms. On a public instance with terms, use `REGISTRATION=open` instead.
 
 **Accounts without a password** (created through the provider) confirm sensitive changes, such as changing the e-mail address, deleting the account or setting a password, with a login at the provider that is at most 10 minutes old. When it is older, kochma shows "Confirm with …": the provider is asked for a fresh login (`prompt=login`) and kochma checks `auth_time`. They can set a password on the profile page later while `PASSWORD_LOGIN=on`.
 
-**Only the provider, as protection.** Logging in through the provider adds nothing while the password still opens the account: whoever wants in takes the weaker way. With a provider that uses passkeys or two factors (Pocket ID, Authelia with 2FA, …), people can therefore give up their password: profile → *Login* → *Remove password*. It needs a login at the provider that is at most 10 minutes old (which also shows that the link works right now), and logs out the other devices. Afterwards:
+**Only the provider, as protection.** Logging in through the provider adds nothing while the password still opens the account: whoever wants in takes the weaker way. With a provider that uses passkeys or two factors (Pocket ID, Authelia with 2FA, …), people can therefore give up their password: profile → *Password* → *Remove password*. It needs a login at the provider that is at most 10 minutes old (which also shows that the link works right now), and logs out the other devices. Afterwards:
 
 - the password no longer works, and the account cannot remove its link;
 - "Forgot password" by mail no longer applies to it, so a mailbox is no way around the provider;

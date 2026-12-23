@@ -67,10 +67,14 @@ put shared/glass.css src/styles/glass.css
 put shared/glass.test.ts src/styles/glass.test.ts
 put shared/Icons.tsx src/components/Icons.tsx
 put shared/AppearanceChoice.tsx src/components/AppearanceChoice.tsx
+put shared/CopyField.tsx src/components/CopyField.tsx
+put shared/Options.tsx src/components/Options.tsx
+put shared/SettingRow.tsx src/components/SettingRow.tsx
 put shared/appearance.ts src/lib/appearance.ts
 put shared/appearance.test.ts src/lib/appearance.test.ts
 put shared/touch.ts src/lib/touch.ts
 put shared/useSheet.ts src/hooks/useSheet.ts
+put shared/useOpenSheet.ts src/hooks/useOpenSheet.ts
 put shared/fonts/instrument-sans-latin-wght-normal.woff2 src/assets/fonts/instrument-sans-latin-wght-normal.woff2
 put shared/fonts/OFL.txt src/assets/fonts/OFL.txt
 put tools/design-pull.sh scripts/design-pull.sh

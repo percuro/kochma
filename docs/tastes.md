@@ -27,7 +27,7 @@ The app suggests a product's groups from its name, in German and English: "Champ
 
 The same holds for single products: someone who avoids "Hackfleisch" is not shown "veganes Hackfleisch"; someone who avoids the vegan one is.
 
-Where an allergy is concerned the suggestion leans towards a group: better warned once too often than once too rarely. It can still be wrong, so **every product in a recipe's notice can be tapped**: "counts as" shows its groups and changes them, for every recipe of the household. The same is under Household → Products and units. A product changed by hand keeps its groups; "suggest again" goes back to the name.
+Where an allergy is concerned the suggestion leans towards a group: better warned once too often than once too rarely. It can still be wrong, so **every product in a recipe's notice can be tapped**: "counts as" shows its groups and changes them, for every recipe of the household. The same is under More → Products and units. A product changed by hand keeps its groups; "suggest again" goes back to the name.
 
 The rules are checked against a list of about a thousand names with the groups they must have (`backend/tests/data/food_groups.tsv`); `python -m app.cli.food_groups names.txt` lists what a file of names would be sorted into.
 

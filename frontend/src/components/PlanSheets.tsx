@@ -94,7 +94,7 @@ export function AddSheet({ week, start, show, onClose }: { week: PlanWeek; start
 
   const kinds: [PlanKind, string][] = [['recipe', p.tabRecipe], ['product', p.tabProduct], ['leftovers', p.tabLeftovers], ['note', p.tabNote]];
   return (
-    <Sheet title={p.addTitle} onClose={onClose}>
+    <Sheet name={p.addTitle} onClose={onClose}>
       <form className="form" onSubmit={(event) => void submit(event)}>
         <DayPick day={day} onDay={setDay} days={weekDays(week.start > week.today ? week.start : week.today)} today={week.today} />
         <MealPick slots={week.slots} slot={slot} onSlot={setSlot} />
@@ -339,7 +339,7 @@ export function EntrySheet({ week, entry, online, show, onClose }: { week: PlanW
   const eaten = (done: boolean) => void run(() => write(`/plan/entries/${entry.id}/done`, 'POST', { done }), p.eatenDone);
 
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet name={title} onClose={onClose}>
       {entry.kind === 'recipe' && entry.recipe && (
         <div className="button-row mt-0">
           {!entry.done && (
@@ -472,7 +472,7 @@ function PrepSheet({ week, entry, onClose }: { week: PlanWeek; entry: PlanEntry;
   };
 
   return (
-    <Sheet title={`${p.prepTitle}: ${entry.title ?? ''}`} onClose={onClose}>
+    <Sheet name={`${p.prepTitle}: ${entry.title ?? ''}`} onClose={onClose}>
       <form className="form" onSubmit={(event) => void submit(event)}>
         <p className="subtle small m-0">{p.prepHint}</p>
         <fieldset>

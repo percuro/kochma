@@ -48,8 +48,6 @@ details.card > summary::-webkit-details-marker { display: none; }
 details.card > summary::before { content: "▸"; content: "▸" / ""; color: var(--muted); }
 details.card[open] > summary::before { transform: rotate(90deg); }
 h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
-.danger-zone { border-color: var(--danger-text); }
-.danger-zone > summary h2 { color: var(--danger-text); }
 /* Security log: failed attempts and blocks get a mark at the start; the text itself says what happened */
 .security-log .row.warn { box-shadow: inset 3px 0 0 var(--warn-text); padding-left: var(--space-3); }
 
@@ -89,11 +87,8 @@ h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 /* The heading keeps the width of its longest word: buttons wrap below instead of covering it */
 .head-row h1 { flex: 1; min-width: min-content; margin: 0; }
 .head-row + .button-row { margin: calc(-1 * var(--space-2)) 0 var(--space-4); }
-/* A small label above a group of rows: an aisle, a storage place, a part of a recipe */
-.label {
-  margin: var(--space-5) 0 var(--space-1); font-family: var(--font-ui); font-size: var(--text-xs); font-weight: 700;
-  letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
-}
+/* The shared label stands above an aisle, a storage place, a part of a recipe as well: closer to its rows */
+.label { margin-bottom: var(--space-1); }
 .label:first-child { margin-top: 0; }
 /* The heading of a part of a view, in the face of the cookbook */
 .section { margin: var(--space-5) 0 var(--space-2); font-size: var(--text-lg); }
@@ -156,6 +151,9 @@ button.main.entry.free .title { font-weight: 400; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) { .past-toggle > svg { transition: transform 0.12s var(--ease); } }
 /* A sheet: its heading in the face of the cookbook */
 .sheet-head h2 { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.2; }
+/* A setting says its question large, in the face of the cookbook; its name above it is small then */
+.sheet-head:has(+ .big) h2 { font-family: var(--font-ui); font-size: var(--text-md); font-weight: 600; letter-spacing: normal; color: var(--muted); }
+.grab .big { font-family: var(--font-display); font-size: clamp(1.5rem, 6.8vw, 2.125rem); line-height: 1.15; letter-spacing: -0.02em; }
 .sheet-body > :first-child { margin-top: 0; }
 .sheet-body > .button-row:first-child { margin-bottom: var(--space-5); }
 /* The foot of a sheet: what confirms it stays in view while its content scrolls. The padding at the
@@ -438,7 +436,11 @@ textarea { resize: vertical; line-height: 1.5; }
 
 /* Polish after looking at the pages with real content */
 .field > .hint { font-weight: 400; }
+.check .hint { display: block; margin: 0; }
+/* Two of the same weight: the gap of the form is enough */
+.form > .button.wide { margin-top: 0; }
 section > .label:first-child { margin-top: var(--space-4); }
+.settings section > .label { margin: var(--space-5) 0 var(--space-2); }
 article > .card { margin-top: var(--space-5); }
 .cook .chips { margin-top: var(--space-3); }
 .row.wrap > .main { flex: 1 1 8rem; overflow-wrap: anywhere; hyphens: auto; }
@@ -482,10 +484,6 @@ article > .card { margin-top: var(--space-5); }
 .plan-week .row.drop-target { outline: 2px dashed var(--mark-1); outline-offset: -2px; background: var(--accent-soft); }
 .drop-hint { font-weight: 600; color: var(--on-accent-soft); white-space: nowrap; }
 @media (prefers-reduced-motion: no-preference) { .plan-week .row { transition: background-color 0.1s var(--ease); } }
-
-/* ---------- Keys for other apps: the new key, shown once ---------- */
-.key-box { background: var(--ok-bg); color: var(--ok-text); flex-direction: column; align-items: stretch; gap: var(--space-2); }
-.key-box input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-sm); }
 
 /* Whom a recipe does not suit: an allergy is set apart by its sign and weight, not by colour alone */
 .taste-notice { flex-direction: column; gap: var(--space-1); }
@@ -543,7 +541,7 @@ details.more-fields > .form { margin-top: var(--space-3); }
 .servings-field { max-width: 8rem; }
 details.more-fields > summary { flex-wrap: wrap; }
 
-/* ---------- "More": the places behind the fifth tab, one line each ---------- */
+/* ---------- Ways to add a recipe, one line each ---------- */
 .more-list .row > svg { width: 1.25rem; height: 1.25rem; flex: none; color: var(--muted); }
 .more-list .main > span { display: block; }
 .more-list .meta { white-space: normal; }

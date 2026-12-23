@@ -19,6 +19,7 @@ html, body { margin: 0; }
 
 body {
   background: var(--bg); color: var(--text);
+  font-variant-numeric: tabular-nums; /* numbers are compared, also in a line of text */
   min-height: 100dvh;
   accent-color: var(--accent-fill);
 }
