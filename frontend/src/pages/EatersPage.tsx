@@ -212,7 +212,7 @@ function DislikesSheet({ eater, groups, onClose }: { eater: Eater; groups: FoodG
       onChange={(level) => setGroup(group.key, level)} />
   );
   return (
-    <Sheet title={e.edit(eater.name)} onClose={onClose}>
+    <Sheet name={e.edit(eater.name)} onClose={onClose}>
       <form className="form" onSubmit={(event) => void submit(event)}>
         {!eater.member && (
           <label>{e.name}

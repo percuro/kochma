@@ -20,25 +20,33 @@ export function StartPage() {
     <>
       <h1>{t.start.welcome}</h1>
       <p>{t.start.intro}</p>
-      <CreateGroup />
+      <div className="card"><CreateGroup /></div>
+      <FoldedImport />
     </>
   );
 }
 
 // Moving a household is rare: its code (and the unzipping of photos) loads when it is opened
-const HouseholdImport = lazy(() => import('./HouseholdImport').then((module) => ({ default: module.HouseholdImport })));
+const ImportForm = lazy(() => import('./HouseholdImport').then((module) => ({ default: module.HouseholdImport })));
 
-/** A household from an export file, folded away under the form for a new one. */
-function ImportHousehold() {
+/** A household from an export file of another instance. */
+export function HouseholdImport() {
   const t = useT();
+  return <Suspense fallback={<p className="subtle">{t.common.loading}</p>}><ImportForm /></Suspense>;
+}
+
+/** Folded away under the form for a new one. */
+function FoldedImport() {
+  const h = useT().householdImport;
   const [open, setOpen] = useState(false);
   return (
     <details className="mt-1" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="link-button">{t.householdImport.title}</summary>
+      <summary className="link-button">{h.title}</summary>
       {open && (
-        <Suspense fallback={<p className="subtle">{t.common.loading}</p>}>
-          <div className="card"><HouseholdImport /></div>
-        </Suspense>
+        <div className="card">
+          <p className="subtle mt-0">{h.intro}</p>
+          <HouseholdImport />
+        </div>
       )}
     </details>
   );
@@ -64,8 +72,7 @@ export function CreateGroup() {
     create.mutate();
   };
   return (
-    <>
-    <form className="card form" onSubmit={submit}>
+    <form className="form" onSubmit={submit}>
       <label className="field">
         <span>{t.start.groupName}</span>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t.start.groupNamePlaceholder} required maxLength={80} />
@@ -73,7 +80,5 @@ export function CreateGroup() {
       {create.isError && <p className="error" role="alert">{errorText(create.error)}</p>}
       <button type="submit" className="button primary" disabled={create.isPending}>{t.start.create}</button>
     </form>
-    <ImportHousehold />
-    </>
   );
 }

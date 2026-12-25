@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { SHAKSHUKA, addToList, anonymousPage, axeOfWholePage, axeViolations, confirmDialog, createHousehold, createRecipe, samplePhoto } from './helpers';
+import { addToList, anonymousPage, axeOfWholePage, axeViolations, closeSheet, confirmDialog, createHousehold, createRecipe, openSetting, samplePhoto, SHAKSHUKA } from './helpers';
 
 test('a recipe is shared by a link, read without an account, and the link is taken back', async ({ page, request, browser }) => {
   const { group } = await createHousehold(request);
@@ -115,16 +115,18 @@ test('the meal plan is subscribed to as a calendar, with a key that opens nothin
   expect((await request.post(`${api}/plan/entries`, { data: { day: week.today, kind: 'note', note: 'Kürbissuppe' } })).status()).toBe(201);
 
   await page.goto('/profile');
-  const section = page.getByRole('region', { name: 'Schlüssel für andere Apps' });
-  await section.getByText('Essensplan im Kalender abonnieren').click();
-  const household = section.getByLabel('Haushalt').last();
+  const section = await openSetting(page, /^Kalender/);
+  const household = section.getByLabel('Haushalt');
   if (await household.isVisible()) await household.selectOption({ label: group.name });
   await section.getByRole('button', { name: 'Kalender-Adresse erstellen' }).click();
   const address = await section.getByLabel('Adresse des Kalenders').inputValue();
   expect(address).toMatch(/\/api\/v1\/groups\/\d+\/plan\.ics\?key=ak_/);
   await expect(section.getByRole('link', { name: 'Im Kalender öffnen' })).toHaveAttribute('href', /^webcal:\/\//);
-  await expect(section.getByRole('listitem').filter({ hasText: 'Essensplan als Kalender' }).first()).toBeVisible();
   expect(await axeViolations(page, 'calendar address')).toEqual([]);
+  // Its key is listed with those for other apps
+  await closeSheet(page);
+  const keys = await openSetting(page, /^Schlüssel für andere Apps/);
+  await expect(keys.getByRole('listitem').filter({ hasText: 'Essensplan als Kalender' }).first()).toBeVisible();
 
   // A calendar app: no login, only the address
   const calendar = await anonymousPage(browser);

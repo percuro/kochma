@@ -8,9 +8,10 @@ const PICKER = 'input[type=date], input[type=time], input[type=datetime-local], 
  * A modal <dialog class="sheet"> whose panel a finger pulls down again by its head (styles/glass.css).
  * Escape and a tap beside it close it as well. The focus goes to the field marked `data-first`, else to
  * the first field when `fields` is set and a phone would not cover the sheet with a picker, else to the
- * heading. Put `dialog`, `panel`, `head` and `heading` on the elements of the same name.
+ * heading; so again when `step` changes, for a sheet that goes on to other content. Put `dialog`, `panel`,
+ * `head` and `heading` on the elements of the same name.
  */
-export function useSheet(onClose: () => void, { fields = false }: { fields?: boolean } = {}) {
+export function useSheet(onClose: () => void, { fields = false, step }: { fields?: boolean; step?: string } = {}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -25,10 +26,34 @@ export function useSheet(onClose: () => void, { fields = false }: { fields?: boo
   useLayoutEffect(() => {
     const element = dialog.current!;
     if (!element.open) element.showModal();
+    return () => element.close();
+  }, []);
+
+  useLayoutEffect(() => {
+    const element = dialog.current!;
     const first = element.querySelector<HTMLElement>('[data-first]') ?? (fields ? element.querySelector<HTMLElement>('.sheet-body :is(input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), select, textarea)') : null);
     (first && !first.matches(PICKER) ? first : heading.current)?.focus({ preventScroll: true });
-    return () => element.close();
-  }, [fields]);
+    element.querySelector('.sheet-body')?.scrollTo(0, 0);
+  }, [fields, step]);
+
+  // Text that scrolls and holds nothing to focus takes the focus itself, or no key would scroll it: Safari leaves that to the page
+  useEffect(() => {
+    const body = dialog.current!.querySelector<HTMLElement>('.sheet-body');
+    if (!body) return;
+    const check = () => {
+      const alone = body.scrollHeight > body.clientHeight && !body.querySelector('a[href], :enabled, summary, [tabindex="0"]');
+      if (alone) body.tabIndex = 0;
+      else body.removeAttribute('tabindex');
+    };
+    const size = new ResizeObserver(check);
+    const content = new MutationObserver(check);
+    size.observe(body);
+    content.observe(body, { childList: true, subtree: true });
+    return () => {
+      size.disconnect();
+      content.disconnect();
+    };
+  }, []);
 
   const close = useCallback(() => {
     if (leaving.current) return;

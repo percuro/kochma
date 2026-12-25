@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { addToList, anonymousPage, APP_NAME, axeOfWholePage, createHousehold, createRecipe, stockUp } from './helpers';
+import { addToList, anonymousPage, APP_NAME, axeOfWholePage, createHousehold, createRecipe, openSetting, stockUp } from './helpers';
 
 /** The pages of a household with something in it, and the profile. */
 async function pagesOf(page: Page) {
@@ -160,16 +160,16 @@ test('light or dark on this device, whatever the system says', async ({ page }) 
   await page.emulateMedia({ colorScheme: 'dark' });
   const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   await page.goto('/profile');
-  await expect(page.getByRole('heading', { name: 'Darstellung' })).toBeVisible();
+  const choice = await openSetting(page, 'Darstellung Wie das Gerät');
   const dark = await background();
-  await page.getByRole('button', { name: 'Hell' }).click();
-  await expect(page.getByRole('button', { name: 'Hell' })).toHaveAttribute('aria-pressed', 'true');
+  await choice.getByRole('radio', { name: 'Hell' }).click();
+  await expect(choice.getByRole('radio', { name: 'Hell' })).toBeChecked();
   const light = await background();
   expect(light).not.toBe(dark);
-  // Kept on this device, also after a reload
+  // Kept on this device, also after a reload; the sheet has an address and is open again
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Darstellung' })).toBeVisible();
+  await expect(choice.getByRole('radio', { name: 'Hell' })).toBeChecked();
   expect(await background()).toBe(light);
-  await page.getByRole('button', { name: 'Wie das Gerät' }).click();
+  await choice.getByRole('radio', { name: 'Wie das Gerät' }).click();
   expect(await background()).toBe(dark);
 });

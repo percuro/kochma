@@ -30,6 +30,9 @@ import { BasketIcon, BookIcon, CalendarIcon, ChevronLeftIcon, ListIcon, PantryIc
 import { openedFromHome } from '../lib/entry';
 import { BrandMark } from './BrandMark';
 
+/** Settings stand in two columns where there is room */
+const WIDE = /^\/(profile|admin|g\/\d+\/(household|more))\/?$/;
+
 export function AppLayout() {
   const me = useMe();
   const t = useT();
@@ -77,15 +80,39 @@ export function AppLayout() {
     return (
       <>
         <SignedIn me={lastMe} />
-        <div className="overlay">
+        <LoginOverlay>
           {via
             ? <PassThrough notice={t.app.sessionExpired} />
             : <Suspense fallback={<Loading />}><LoginPage notice={t.app.sessionExpired} /></Suspense>}
-        </div>
+        </LoginOverlay>
       </>
     );
   }
   return <SignedOut via={via} />;
+}
+
+/**
+ * On top of everything, an open sheet included (hence a modal dialog, and none that Escape closes):
+ * what was typed there is still there after the login.
+ */
+function LoginOverlay({ children }: { children: ReactNode }) {
+  const t = useT();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="overlay"
+      aria-label={t.app.sessionExpired}
+      onCancel={(event) => event.preventDefault()}
+      // Chrome closes it on the second Escape no matter what
+      onClose={(event) => event.currentTarget.showModal()}
+    >
+      {children}
+    </dialog>
+  );
 }
 
 /** Login, or the first-run setup while the instance has no account yet. */
@@ -135,6 +162,7 @@ function PassThrough({ notice }: { notice?: string }) {
 function SignedIn({ me }: { me: Me }) {
   const t = useT();
   const { groupId } = useParams();
+  const { pathname } = useLocation();
   const gid = groupId ? Number(groupId) : null;
   const inGroup = gid !== null && isValidGroupId(gid);
   // Cooking takes the whole screen: hands are wet, and nothing else is wanted. The view has its own way out
@@ -171,7 +199,7 @@ function SignedIn({ me }: { me: Me }) {
       <OutboxSync />
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />
-      <main id="content" className={immersive ? 'content immersive' : 'content'} tabIndex={-1}>
+      <main id="content" className={immersive ? 'content immersive' : WIDE.test(pathname) ? 'content wide' : 'content'} tabIndex={-1}>
         <Outlet />
       </main>
     </SessionContext.Provider>

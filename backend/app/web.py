@@ -59,6 +59,8 @@ class HideKeys(logging.Filter):
 logging.getLogger("uvicorn.access").addFilter(HideKeys())
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")
+# Not in the table of the slim image
+mimetypes.add_type("font/woff2", ".woff2")
 
 # Files that must always be revalidated so updates (service worker!) reach clients
 NO_CACHE_FILES = {"index.html", "sw.js", "push-sw.js", "registerSW.js", "manifest.webmanifest"}

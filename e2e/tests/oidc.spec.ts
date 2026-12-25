@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
-import { anonymousPage, createHousehold, groupInvite, joinByInvite, OTHER_PASSWORD, uniqueUsername } from './helpers';
+import {
+  anonymousPage, closeSheet, confirmDialog, createHousehold, groupInvite, joinByInvite, openSetting, OTHER_PASSWORD, sheet, uniqueUsername,
+} from './helpers';
 
 /** Set by CI (and local runs) when Dex runs next to the instance; see e2e/oidc/dex.yaml. */
 const OIDC = process.env.E2E_OIDC === '1';
@@ -36,10 +38,6 @@ async function forgetProviderAccounts(admin: APIRequestContext) {
   }
 }
 
-function signInSection(page: Page) {
-  return page.locator('details', { has: page.getByRole('heading', { name: 'Anmeldung', exact: true }) });
-}
-
 async function joinWithDex(browser: Browser, request: APIRequestContext, email: string) {
   const { group } = await createHousehold(request);
   const invite = await groupInvite(request, group.id);
@@ -71,13 +69,17 @@ test.describe('login through OIDC (Dex)', () => {
     const { context, page, username } = await joinWithDex(browser, request, 'anna@example.org');
     await page.goto('/profile');
     await expect(page.getByText(`Angemeldet als @${username}`)).toBeVisible();
-    await expect(signInSection(page).getByText('Verknüpft mit Dex als anna@example.org.')).toBeVisible();
+    const signIn = await openSetting(page, 'Anmeldung mit Dex Verknüpft als anna@example.org');
+    await expect(signIn.getByText('Verknüpft mit Dex als anna@example.org.')).toBeVisible();
+    await closeSheet(page);
     // No password yet: the account can set one, without a current password
-    await expect(page.getByRole('heading', { name: 'Passwort festlegen' })).toBeVisible();
-    await expect(page.getByLabel('Aktuelles Passwort')).toHaveCount(0);
+    const password = await openSetting(page, 'Passwort Keines, nur mit Dex');
+    await expect(password.getByText('Passwort festlegen', { exact: true })).toBeVisible();
+    await expect(password.getByLabel('Aktuelles Passwort')).toHaveCount(0);
+    await closeSheet(page);
 
     await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Abmelden' }).click();
+    await confirmDialog(page, 'Abmelden');
     await page.getByRole('button', { name: 'Anmelden mit Dex' }).click();
     await dexLogin(page, 'anna@example.org');
     // Signed in, in the household: the profile is under "More"
@@ -141,21 +143,23 @@ test.describe('login through OIDC (Dex)', () => {
 
   test('the e2e account links and unlinks the provider', async ({ page }) => {
     await page.goto('/profile');
-    const section = signInSection(page);
-    await section.getByRole('heading', { name: 'Anmeldung' }).click();
+    const section = await openSetting(page, 'Anmeldung mit Dex Nicht verknüpft');
     await section.getByLabel('Dein Passwort zum Verknüpfen').fill(ADMIN_PASSWORD);
     await section.getByRole('button', { name: 'Mit Dex verknüpfen' }).click();
     await dexLogin(page, 'ben@example.org');
     await expect(page.getByRole('status').filter({ hasText: 'jetzt mit Dex verknüpft' })).toBeVisible();
+    // Back from the provider, the sheet it left from is open again
     await expect(section.getByText('Verknüpft mit Dex als ben@example.org.')).toBeVisible();
 
     await page.goto('/admin');
-    await expect(page.getByText('meldet sich mit Dex an').first()).toBeVisible();
+    const account = await openSetting(page, new RegExp(`@${process.env.E2E_USERNAME ?? 'e2e'} `));
+    await expect(account.getByText('mit Passwort, mit Dex')).toBeVisible();
 
     await page.goto('/profile');
+    await openSetting(page, 'Anmeldung mit Dex Verknüpft als ben@example.org');
     await section.getByLabel('Dein Passwort zur Bestätigung').fill(ADMIN_PASSWORD);
     await section.getByRole('button', { name: 'Verknüpfung entfernen' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Verknüpfung entfernen' }).click();
+    await confirmDialog(page, 'Verknüpfung entfernen');
     await expect(section.getByText('dann kannst du dich auch dort anmelden')).toBeVisible();
   });
 
@@ -183,23 +187,27 @@ test.describe('login through OIDC (Dex)', () => {
     const { group } = await createHousehold(request);
     const { context, page, username } = await joinByInvite(browser, request, group.id, 'Ben');
     await page.goto('/profile');
-    const section = signInSection(page);
-    await section.getByRole('heading', { name: 'Anmeldung' }).click();
+    const section = await openSetting(page, 'Anmeldung mit Dex Nicht verknüpft');
     await section.getByLabel('Dein Passwort zum Verknüpfen').fill(OTHER_PASSWORD);
     await section.getByRole('button', { name: 'Mit Dex verknüpfen' }).click();
     await dexLogin(page, 'ben@example.org');
     await expect(section.getByText('Verknüpft mit Dex als ben@example.org.')).toBeVisible();
 
+    await closeSheet(page);
+
     // Logged in with the password: the provider has to confirm first
+    await openSetting(page, 'Passwort Festgelegt');
     await section.getByRole('button', { name: 'Passwort entfernen' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Passwort entfernen' }).click();
+    await confirmDialog(page, 'Passwort entfernen');
     await section.getByRole('button', { name: 'Mit Dex bestätigen' }).click();
     await dexLogin(page, 'ben@example.org');
     await expect(page.getByRole('status').filter({ hasText: 'Bestätigt' })).toBeVisible();
     await section.getByRole('button', { name: 'Passwort entfernen' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Passwort entfernen' }).click();
+    await confirmDialog(page, 'Passwort entfernen');
     await expect(page.getByRole('status').filter({ hasText: 'Passwort entfernt' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Passwort festlegen' })).toBeVisible();
+    await expect(sheet(page)).toHaveCount(0);
+    await openSetting(page, 'Passwort Keines, nur mit Dex');
+    await expect(section.getByText('Passwort festlegen', { exact: true })).toBeVisible();
 
     // The password no longer opens the account
     const other = await anonymousPage(browser);

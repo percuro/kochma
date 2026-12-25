@@ -1,15 +1,15 @@
 import { expect, request as playwrightRequest, test } from '@playwright/test';
-import { axeViolations, confirmDialog, createHousehold, shoppingList, uniqueName } from './helpers';
+import { axeViolations, confirmDialog, createHousehold, openSetting, shoppingList, uniqueName } from './helpers';
 
 test('a key for Home Assistant: created once in the profile, reads the day, writes the list, revoked', async ({ page, request, baseURL }) => {
   const { group } = await createHousehold(request);
   const label = uniqueName('Home Assistant');
   await page.goto('/profile');
-  const section = page.getByRole('region', { name: 'Schlüssel für andere Apps' });
-  await section.getByText('Neuen Schlüssel erstellen').click();
+  const section = await openSetting(page, /^Schlüssel für andere Apps/);
+  await section.getByRole('button', { name: 'Neuen Schlüssel erstellen' }).click();
   await section.getByLabel('Wofür?').fill(label);
-  // The choice of household appears once the account is in more than one (the calendar address below has its own)
-  const household = section.getByLabel('Haushalt').first();
+  // The choice of household appears once the account is in more than one
+  const household = section.getByLabel('Haushalt');
   if (await household.count()) await household.selectOption({ label: group.name });
   await section.getByRole('button', { name: 'Schlüssel erstellen' }).click();
   const field = section.getByLabel('Der neue Schlüssel');

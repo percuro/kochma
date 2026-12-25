@@ -150,6 +150,9 @@ export const DumbbellIcon = () => (
 export const HeartIcon = () => (
   <svg {...base}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
 );
+export const BellIcon = () => (
+  <svg {...base}><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" /></svg>
+);
 export const MoonIcon = () => (
   <svg {...base}><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg>
 );
@@ -158,4 +161,48 @@ export const FlagIcon = () => (
 );
 export const SyncIcon = () => (
   <svg {...base}><path d="M20 11a8 8 0 0 0-14.5-4M4 13a8 8 0 0 0 14.5 4M5 3v4h4M19 21v-4h-4" /></svg>
+);
+
+/* Settings: what a row is about */
+export const GlobeIcon = () => (
+  <svg {...base}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z" /></svg>
+);
+export const ContrastIcon = () => (
+  <svg {...base}><circle cx="12" cy="12" r="9" /><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none" /></svg>
+);
+export const MailIcon = () => (
+  <svg {...base}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M4 7.5l8 6 8-6" /></svg>
+);
+export const LinkIcon = () => (
+  <svg {...base}><path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3" /><path d="M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7L12 17.7" /></svg>
+);
+export const LockIcon = () => (
+  <svg {...base}><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v1.5" /></svg>
+);
+export const KeyIcon = () => (
+  <svg {...base}><circle cx="8" cy="15.5" r="4" /><path d="M11 12.5L19.5 4M16 7.5l3 3M13.5 10l1.8 1.8" /></svg>
+);
+export const DevicesIcon = () => (
+  <svg {...base}><path d="M11 18H3.5M5 15.5V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1" /><rect x="14" y="11" width="7" height="9.5" rx="1.8" /></svg>
+);
+export const ShieldIcon = () => (
+  <svg {...base}><path d="M12 3l7 2.7v5.3c0 4.6-2.9 8.1-7 10-4.1-1.9-7-5.4-7-10V5.7z" /><path d="M9 12l2.2 2.2L15 10.3" /></svg>
+);
+export const DownloadIcon = () => (
+  <svg {...base}><path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M5 20h14" /></svg>
+);
+export const SlidersIcon = () => (
+  <svg {...base}><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.5" /><circle cx="8" cy="17" r="2.5" /></svg>
+);
+export const LogoutIcon = () => (
+  <svg {...base}><path d="M13 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5" /></svg>
+);
+export const TrashIcon = () => (
+  <svg {...base}><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 11.2a2 2 0 0 0 2 1.8h5.2a2 2 0 0 0 2-1.8L17.5 7M10.3 11v5M13.7 11v5" /></svg>
+);
+export const WatchIcon = () => (
+  <svg {...base}><circle cx="12" cy="12" r="5.5" /><path d="M9 7l.7-4h4.6l.7 4M9 17l.7 4h4.6l.7-4M12 9.5V12l1.6 1" /></svg>
+);
+export const ShareIcon = () => (
+  <svg {...base}><path d="M12 15V4M8 7.5L12 3.5l4 4M6.5 11H6a1.5 1.5 0 0 0-1.5 1.5V19A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-6.5A1.5 1.5 0 0 0 18 11h-.5" /></svg>
 );

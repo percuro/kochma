@@ -165,7 +165,7 @@ export function ProposeSheet({ week, onClose }: { week: PlanWeek; onClose: () =>
   if (proposal) {
     const open = proposal.open.filter((meal) => !dropped.includes(placeOf(meal))).length;
     return (
-      <Sheet title={repeated ? p.repeatTitle : p.proposeTitle} onClose={onClose}>
+      <Sheet name={repeated ? p.repeatTitle : p.proposeTitle} onClose={onClose}>
         <div className="form">
           {hint?.note && <p className="notice info m-0">{hint.note}</p>}
           {wishError && <p className="notice warn-box m-0" role="status">{p.wishFailed(wishError)}</p>}
@@ -214,7 +214,7 @@ export function ProposeSheet({ week, onClose }: { week: PlanWeek; onClose: () =>
   }
 
   return (
-    <Sheet title={p.proposeTitle} onClose={onClose}>
+    <Sheet name={p.proposeTitle} onClose={onClose}>
       <form className="form" onSubmit={propose}>
         <p className="subtle m-0">{p.proposeHint(range)}</p>
         {week.slots.length === 0 ? <p className="notice info m-0">{p.proposeNoMeals}</p> : (

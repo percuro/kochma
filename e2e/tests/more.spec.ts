@@ -19,7 +19,7 @@ test('"More" is the fifth tab; everything of the household is one tap from it', 
     [/^Feste Einkäufe/, 'Feste Einkäufe', `${g}/shopping/staples`],
     [/^Lagerorte/, 'Lagerorte', `${g}/pantry/places`],
     [/^Rezepte aus einer anderen App/, 'Weitere Wege zum Rezept', `${g}/recipes/import`],
-    [/^Mitglieder, Einladen und Daten/, group.name, `${g}/household`],
+    [/^Mitglieder und Einstellungen/, group.name, `${g}/household`],
   ];
   for (const [line, heading, path] of places) {
     await page.goto(`${g}/more`);
@@ -32,7 +32,7 @@ test('"More" is the fifth tab; everything of the household is one tap from it', 
 
   // The account: profile and logging out are here, no longer behind an icon
   await expect(page.getByRole('link', { name: 'Profil', exact: true })).toHaveCount(0);
-  await page.getByRole('link', { name: /^Profil und Darstellung/ }).click();
+  await page.getByRole('link', { name: /^Profil Darstellung/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('button', { name: 'Abmelden' })).toBeVisible();

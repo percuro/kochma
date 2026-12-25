@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { axeViolations } from './helpers';
+import { axeViolations, sheet } from './helpers';
 
 /**
  * DEMO_MODE, against an instance of its own (E2E_DEMO_URL; e2e/local.sh starts one next to the
@@ -59,15 +59,27 @@ test('what would spoil the shared account is not offered, and refused when asked
 
   await page.goto('/profile');
   await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible();
-  for (const name of ['Passwort ändern', 'Schlüssel für andere Apps', 'Zugang löschen']) {
-    await expect(page.getByRole('heading', { name })).toHaveCount(0);
+  const row = (name: RegExp) => page.getByRole('main').getByRole('button', { name });
+  await expect(row(/^Sprache/)).toBeVisible();
+  for (const name of [/^Name/, /^Passwort/, /^Schlüssel für andere Apps/, /^Zugang löschen/]) {
+    await expect(row(name)).toHaveCount(0);
   }
-  await expect(page.getByLabel('Dein Anzeigename')).toHaveCount(0);
-  await expect(page.getByLabel('Sprache')).toBeVisible();
+  // Nor by the address of its sheet
+  for (const name of ['name', 'password', 'keys', 'delete']) {
+    await page.goto(`/profile?open=${name}`);
+    await expect(row(/^Sprache/)).toBeVisible();
+    await expect(sheet(page)).toHaveCount(0);
+  }
 
   await page.goto(`/g/${gid}/household`);
-  await expect(page.getByRole('heading', { name: 'Jemanden einladen' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Haushalt löschen' })).toHaveCount(0);
+  await expect(row(/^Änderungsprotokoll/)).toBeVisible();
+  await expect(row(/^Jemanden einladen/)).toHaveCount(0);
+  await expect(row(/^Haushalt löschen/)).toHaveCount(0);
+  for (const name of ['invite', 'delete']) {
+    await page.goto(`/g/${gid}/household?open=${name}`);
+    await expect(row(/^Änderungsprotokoll/)).toBeVisible();
+    await expect(sheet(page)).toHaveCount(0);
+  }
   await page.goto(`/g/${gid}/more`);
   await expect(page.getByRole('link', { name: /^Rezepte aus einer anderen App/ })).toHaveCount(0);
 

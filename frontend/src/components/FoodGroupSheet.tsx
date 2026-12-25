@@ -32,7 +32,7 @@ export function FoodGroupSheet({ productId, name, like, onClose }: { productId: 
   const groups = useFoodGroups();
   const product = products.data?.find((item) => item.id === productId);
   return (
-    <Sheet title={k.countsAs(name)} onClose={onClose}>
+    <Sheet name={k.countsAs(name)} onClose={onClose}>
       {like.length > 0 && <p className="notice info">{k.countsLike(like.join(', '))}</p>}
       {queryState([products, groups], !!products.data && !!groups.data)
         ?? (product ? <Editor product={product} groups={groups.data!} onClose={onClose} /> : <p className="subtle">{k.countsGone}</p>)}

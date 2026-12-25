@@ -71,10 +71,26 @@ export async function joinByInvite(browser: Browser, request: APIRequestContext,
 
 /** Confirms the app's own confirmation dialog (it replaces window.confirm). */
 export async function confirmDialog(page: Page, button: string | RegExp) {
-  const dialog = page.getByRole('dialog');
+  // A sheet below it is a dialog too
+  const dialog = page.locator('dialog.dialog');
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: button }).click();
   await expect(dialog).toBeHidden();
+}
+
+/** The sheet that is open over the page: a setting, a person of the household. */
+export const sheet = (page: Page) => page.locator('dialog.sheet');
+
+/** Taps a row of the profile, the household or the administration, found by its name; the sheet it opens. */
+export async function openSetting(page: Page, name: string | RegExp) {
+  await page.getByRole('main').getByRole('listitem').getByRole('button', { name }).first().click();
+  await expect(sheet(page)).toBeVisible();
+  return sheet(page);
+}
+
+export async function closeSheet(page: Page) {
+  await sheet(page).getByRole('button', { name: 'Schließen' }).click();
+  await expect(sheet(page)).toHaveCount(0);
 }
 
 /**

@@ -107,9 +107,11 @@
 .page-head { margin-bottom: var(--space-4); }
 .page-head h1 { margin: 0; }
 
-/* Login on top of the page after a session expired; the page keeps its input */
+/* Login on top of the page after a session expired; the page keeps its input. A modal dialog, so that it
+   also covers an open sheet */
 .overlay {
   position: fixed; inset: 0; z-index: 40; overflow-y: auto;
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit;
   background: color-mix(in srgb, var(--bg) 85%, transparent);
   backdrop-filter: blur(2px);
 }
@@ -153,6 +155,7 @@
 .icon-button svg { width: 1.375rem; height: 1.375rem; }
 .topbar .icon-button { color: var(--chrome-muted); }
 .icon-button.active { background: var(--highlight); color: var(--on-highlight); }
+.icon-button:disabled { opacity: 0.35; cursor: not-allowed; }
 .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 /* ---------- Forms ---------- */
@@ -212,6 +215,7 @@ fieldset.plain legend { padding: 0; margin-bottom: var(--space-1); }
 /* What is happening right now: a running trip, unsent entries */
 .card.feature {
   background: var(--feature-bg); color: var(--feature-text); border-color: var(--feature-border);
+  --text: var(--feature-text);
   --muted: var(--feature-muted);
   --accent: var(--feature-accent);
   --accent-fill: var(--feature-fill);
