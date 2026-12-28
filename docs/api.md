@@ -148,7 +148,7 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 422 | `date_out_of_range` | `date` is neither today nor tomorrow (`params.today`) |
 | 422 | `invalid_range` | `to` is before `from` |
 | 422 | `range_too_long` | More than 62 days at once |
-| 429 | `too_many_attempts` | Too many wrong keys from this address; wait 15 minutes |
+| 429 | `too_many_attempts` | Too many wrong keys from this address (valid ones go on); wait 15 minutes |
 
 ## Stability
 

@@ -139,7 +139,6 @@ def _authorize(request: Request, token: ApiToken) -> None:
 def authenticate(db: Session, request: Request, raw: str) -> User:
     """The owner of a valid key that may use this route; refuses everything else."""
     address = client_ip(request) or "unknown"
-    token_rate_limiter.check(address, address)
     token = db.scalar(select(ApiToken).where(ApiToken.token_hash == hash_token(raw)))
     now = utcnow()
     if (
@@ -148,9 +147,17 @@ def authenticate(db: Session, request: Request, raw: str) -> User:
         or (token.expires_at is not None and token.expires_at <= now)
         or not token.user.is_active
     ):
-        security_log.record(db, "auth.token_failed", request=request, commit=False)
-        security_log.count_failure(db, token_rate_limiter, address, request, ip_key=address)
-        db.commit()
+        # Only what is wrong meets the limit. vorzimma asks for a whole household from one address:
+        # a key somebody withdrew must not keep the others out, and still hears that it is refused
+        try:
+            token_rate_limiter.check(address, address)
+        except AppError:
+            if token is None:
+                raise
+        else:
+            security_log.record(db, "auth.token_failed", request=request, commit=False)
+            security_log.count_failure(db, token_rate_limiter, address, request, ip_key=address)
+            db.commit()
         raise _invalid()
     _authorize(request, token)
     if token.last_used_at is None or now - token.last_used_at >= LAST_USED_INTERVAL:

@@ -177,6 +177,16 @@ class ConnectTest(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(self.alex.delete(f"/v1/account/tokens/{key_id}").status_code, 204)
         self.assertEqual(self.call(token, "GET", f"{self.base}/today").status_code, 401)
 
+    def test_a_withdrawn_key_keeps_nobody_out(self):
+        # The overview goes on asking with it, from the one address the keys of all others come from too
+        withdrawn, other = self.connected()["token"], self.connected()["token"]
+        self.assertEqual(self.call(withdrawn, "DELETE", "/v1/connect/token").status_code, 204)
+        for _ in range(token_rate_limiter.ip_limit + 5):
+            self.assertEqual(self.call(withdrawn, "GET", f"{self.base}/today").status_code, 401)
+        self.assertEqual(self.call("ak_wrong", "GET", f"{self.base}/today").status_code, 429)
+        self.assertEqual(self.call(other, "GET", f"{self.base}/today").status_code, 200)
+        self.connected()
+
     def test_nothing_without_a_configured_overview(self):
         with mock.patch.dict("os.environ", {"VORZIMMA_URL": ""}):
             response = self.ask()

@@ -113,14 +113,15 @@ def confirm(db: Session, user: User, data: ConnectConfirm) -> str:
 
 
 def exchange(db: Session, request: Request, code: str, verifier: str) -> dict:
-    """The key, for the server that started the request. Wrong codes count like wrong keys."""
+    """The key, for the server that started the request. Wrong codes count like wrong keys,
+    and like there the right one always gets through."""
     home = _home()
     address = client_ip(request) or "unknown"
-    token_rate_limiter.check(address, address)
     grant = grants.take(code)
     user = db.get(User, grant.user_id) if grant is not None else None
     fits = grant is not None and secrets.compare_digest(challenge_of(verifier), grant.challenge)
     if not fits or user is None or not user.is_active:
+        token_rate_limiter.check(address, address)
         security_log.record(db, "auth.token_failed", request=request, commit=False)
         security_log.count_failure(db, token_rate_limiter, address, request, ip_key=address)
         db.commit()
