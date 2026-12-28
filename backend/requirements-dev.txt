@@ -1,4 +1,4 @@
 -r requirements.txt
-ruff==0.17.7
+ruff==0.17.8
 # Tests only: decrypts Web Push messages independently of app/services/push.py
-http-ece==1.2.2
+http-ece==1.2.3
