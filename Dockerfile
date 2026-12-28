@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # --- Frontend build ---------------------------------------------------------
-FROM node:26.13.1-alpine AS frontend
+FROM node:26.15.0-alpine AS frontend
 WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -11,7 +11,7 @@ COPY brand.json /brand.json
 RUN npm run build
 
 # --- Runtime: FastAPI serves the API (/api) and the built frontend ----------
-FROM python:3.13.17-slim
+FROM python:3.13.18-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
