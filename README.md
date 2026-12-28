@@ -58,7 +58,7 @@ A small, self-hosted web app for a household's kitchen: recipes, a meal plan, a 
 
 ## Sibling projects
 
-[fahrma](https://github.com/percuro/fahrma), a cost tracker for shared cars, and [pomale](https://github.com/percuro/pomale), a habit tracker, are by the same author: hosted the same way, under the same license, and built with the same [design language](docs/design-language.md) in a different character. kochma started from fahrma's accounts and households.
+[fahrma](https://github.com/percuro/fahrma), a cost tracker for shared cars, and [pomale](https://github.com/percuro/pomale), a habit tracker, are by the same author: hosted the same way, under the same license, and built with the same [design language](docs/design-language.md) in a different character. kochma started from fahrma's accounts and households. With [vorzimma](https://github.com/percuro/vorzimma), a start page for the household, the everyday things of all of them are done in one place: [how to set up the suite](https://github.com/percuro/vorzimma/blob/main/docs/suite.md).
 
 ## License
 
