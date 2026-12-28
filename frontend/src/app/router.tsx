@@ -7,6 +7,7 @@ import { PlanPage } from '../pages/PlanPage';
 import { RecipesPage } from '../pages/RecipesPage';
 import { ShoppingPage } from '../pages/ShoppingPage';
 import { lazyPage } from './lazy';
+import { takeConnectRequest } from '../lib/connect';
 import { takeEntryMarks } from '../lib/entry';
 
 // The start and the four places of a household are what people open most, so they are in the
@@ -19,6 +20,7 @@ const page = {
   forgotPassword: lazyPage(() => import('../pages/ForgotPasswordPage'), (m) => m.ForgotPasswordPage),
   profile: lazyPage(() => import('../pages/ProfilePage'), (m) => m.ProfilePage),
   admin: lazyPage(() => import('../pages/AdminPage'), (m) => m.AdminPage),
+  connect: lazyPage(() => import('../pages/ConnectPage'), (m) => m.ConnectPage),
   household: lazyPage(() => import('../pages/GroupPage'), (m) => m.GroupPage),
   kitchen: lazyPage(() => import('../pages/KitchenPage'), (m) => m.KitchenPage),
   eaters: lazyPage(() => import('../pages/EatersPage'), (m) => m.EatersPage),
@@ -44,6 +46,8 @@ const standalone = { HydrateFallback: Loading, errorElement: <PageFailed /> };
 
 // Before the router reads the address: the marks of the app that opened this one (lib/entry.ts)
 takeEntryMarks();
+// …and what the overview asks for when it wants to be connected (lib/connect.ts)
+takeConnectRequest();
 
 export const router = createBrowserRouter([
   { path: '/invite', lazy: page.invite, ...standalone },
@@ -62,6 +66,7 @@ export const router = createBrowserRouter([
           { index: true, element: <StartPage /> },
           { path: 'profile', lazy: page.profile },
           { path: 'admin', lazy: page.admin },
+          { path: 'connect', lazy: page.connect },
           { path: 'share', lazy: page.share },
           {
             path: 'g/:groupId',

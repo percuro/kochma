@@ -444,7 +444,7 @@ export interface ApiKey {
   label: string;
   group_id: number;
   group_name: string;
-  scopes: ('read' | 'shopping' | 'calendar')[];
+  scopes: ('read' | 'shopping' | 'kitchen' | 'calendar')[];
   created_at: string;
   last_used_at: string | null;
   expires_at: string | null;

@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.models.api_token import ApiToken
 from app.services.auth_service import utcnow
-from app.services.token_service import TOKEN_ROUTES, token_rate_limiter
+from app.services.token_service import ANY_SCOPE, TOKEN_ROUTES, token_rate_limiter
 from tests.kitchen_support import SHAKSHUKA
 from tests.support import PASSWORD, GroupSetupMixin
 
@@ -165,10 +165,17 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
 
     def test_only_listed_routes_are_reachable_with_a_key(self):
         token = self.make(scopes=("read", "shopping", "calendar"))
+        with self.env.SessionLocal() as db:
+            # Only a connection gets it (tests/test_connect.py)
+            db.get(ApiToken, token["id"]).scopes += ",kitchen"
+            db.commit()
         values = {"group_id": self.gid}
         anonymous = self.env.client(None)
         for method, template in sorted(all_routes()):
             path = re.sub(r"\{(\w+)\}", lambda m: str(values.get(m.group(1), 1)), template)
+            if TOKEN_ROUTES.get((method, template)) == ANY_SCOPE:
+                # It would end the key; tests/test_connect.py does that
+                continue
             body = {} if method in ("POST", "PUT", "PATCH") else None
             response = self.call(token, method, path, json=body)
             if (method, template) in TOKEN_ROUTES:
@@ -188,11 +195,24 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
             ("GET", "/v1/account/sessions"),
             ("GET", f"{self.base}"),
             ("GET", f"{self.base}/export.json"),
-            ("GET", f"{self.base}/recipes"),
-            ("DELETE", f"{self.base}/shopping/1"),
+            ("GET", f"{self.base}/recipes/1"),
+            ("DELETE", f"{self.base}/recipes/1"),
             ("GET", "/v1/admin/users"),
         ):
             self.assertEqual(code(self.call(token, method, path, json={})), "token_not_allowed", path)
+
+    def test_a_key_made_by_hand_does_not_plan(self):
+        token = self.make()
+        for method, path in (
+            ("GET", f"{self.base}/recipes"),
+            ("POST", f"{self.base}/plan/entries"),
+            ("DELETE", f"{self.base}/plan/entries/1"),
+            ("DELETE", f"{self.base}/shopping/1"),
+        ):
+            refused = self.call(token, method, path, json={})
+            self.assertEqual((refused.status_code, code(refused)), (403, "token_missing_scope"), path)
+        body = {"label": "Start page", "group_id": self.gid, "scopes": ["kitchen"]}
+        self.assertEqual(self.alex.post("/v1/account/tokens", json=body).status_code, 422)
 
     def test_a_scope_is_needed_for_each_kind_of_route(self):
         reader = self.make(scopes=["read"])

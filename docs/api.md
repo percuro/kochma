@@ -1,6 +1,6 @@
 # Keys for other apps
 
-Other apps can read a household and write to its shopping list with a key: Home Assistant shows what is for dinner and what runs out, a shortcut on the iPhone puts milk on the list, a calendar shows the meal plan. A key can do nothing else. It cannot log in, change recipes, the pantry or the plan, see the account or the household's settings, or create other keys.
+Other apps can read a household and write to its shopping list with a key: Home Assistant shows what is for dinner and what runs out, a shortcut on the iPhone puts milk on the list, a calendar shows the meal plan. A key made by hand can do nothing else. vorzimma can also be [connected](#connecting-vorzimma) and then plans meals as well. No key can log in, change recipes or the pantry, see the account or the household's settings, or create other keys.
 
 ## Creating a key
 
@@ -10,6 +10,7 @@ In the profile, under **Keys for other apps**: give it a name ("Home Assistant")
 |---|---|
 | read | `GET /api/v1/groups/{id}/today`, `/days`, `/shopping`; also `/plan` and `/pantry`, see [Stability](#stability) |
 | write the shopping list | `POST /api/v1/groups/{id}/shopping`, `PATCH /api/v1/groups/{id}/shopping/{item}` |
+| kitchen | `GET …/recipes`, `POST …/plan/entries`, `PATCH` and `DELETE …/plan/entries/{entry}`, `DELETE …/shopping/{item}`; only by [connecting](#connecting-vorzimma), from 1.8.0 |
 | meal plan as a calendar | `GET /api/v1/groups/{id}/plan.ics` and nothing else, see [The plan in a calendar](#the-plan-in-a-calendar) |
 
 A key belongs to its person and one household. When the person leaves the household, is deactivated or deletes the account, the key stops working. Revoking it in the profile takes effect at once. The profile lists when each key was used last; creating and revoking appear in the person's security log, and a wrong key appears among the failed attempts of the instance.
@@ -111,18 +112,39 @@ A calendar app cannot send a header, so this address, and no other, takes its ke
 
 How often changes arrive is up to the calendar app; the feed asks for a look every hour.
 
+## Connecting vorzimma
+
+From 1.8.0. With `VORZIMMA_URL` set, vorzimma can ask for its key itself instead of having one copied over. The person starts in vorzimma, kochma opens, says in words what vorzimma may do, and asks which household; one tap later both are connected. The key is an ordinary one: listed in the profile under the host of `VORZIMMA_URL`, bound to the person and the household, revoked there or in vorzimma.
+
+How it works, for the curious and for other start pages:
+
+1. The start page opens `/connect#state=…&code_challenge=…&scopes=read,shopping,kitchen` in the browser: `state` is random (16 to 128 characters of `A–Z a–z 0–9 _ -`), `code_challenge` the base64url SHA-256 of a secret it keeps (as in PKCE, `S256`). Both are in the fragment, so no server and no log sees them. With `?via=provider` before the `#`, someone logged out goes straight to the login provider.
+2. The person agrees. The browser goes to `VORZIMMA_URL/connected#code=…&state=…`, or with `#error=declined&state=…`. The address is the configured one, never one from the request.
+3. The start page's server collects the key, once and within two minutes:
+
+```sh
+curl -X POST https://recipes.example.org/api/v1/connect/token -H "Content-Type: application/json" \
+  -d '{"code": "…", "code_verifier": "…"}'
+# 201 {"token": "ak_…", "scopes": ["read", "shopping", "kitchen"], "group_id": 1, "group_name": "Home", "account": "Alex"}
+```
+
+A wrong secret uses the code up. Scopes this version does not know are left out, so an older kochma can be connected with a newer start page. `DELETE /api/v1/connect/token` with the key itself revokes it: that is how a start page ends the connection from its side.
+
 ## Errors
 
 Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 
 | Status | Code | Meaning |
 |---|---|---|
+| 400 | `connect_code_invalid` | Wrong, used or expired code, or the wrong secret for it: start again |
 | 401 | `token_invalid` | Unknown, revoked or expired key, or the account is deactivated |
 | 403 | `token_not_allowed` | A key cannot use this address |
-| 403 | `token_missing_scope` | The key may not do this (`params.scope`: `read`, `shopping` or `calendar`) |
+| 403 | `token_missing_scope` | The key may not do this (`params.scope`: `read`, `shopping`, `kitchen` or `calendar`) |
 | 403 | `token_other_group` | The key is for another household |
+| 404 | `connect_off` | `VORZIMMA_URL` is not set |
 | 404 | `group_not_found` | The person is not (any more) in this household |
-| 409 | `changed_elsewhere` | The line was changed meanwhile; read it again |
+| 409 | `changed_elsewhere` | The line or the meal was changed meanwhile; read it again |
+| 422 | `connect_nothing_known` | None of the scopes asked for exists here |
 | 422 | `date_out_of_range` | `date` is neither today nor tomorrow (`params.today`) |
 | 422 | `invalid_range` | `to` is before `from` |
 | 422 | `range_too_long` | More than 62 days at once |
@@ -142,7 +164,7 @@ From 1.1.0, the first release, the parts other apps rely on are stable until 2.0
 
 Within 1.x their addresses, methods, status codes and fields of answers are not removed or renamed, a field that has a value does not become `null`, and a request needs nothing it did not need before. New optional fields of a request, new fields of an answer, new values of `kind` and new addresses and error codes can come in any release; a client should ignore what it does not know.
 
-`GET …/plan` and `GET …/pantry` can be read with a key too, but they answer with what the app's own pages show, and that changes with the app: use them for a look, and `…/today` for what has to keep working. Everything else under `/api/v1` is the app's own and may change in any release. With `API_DOCS=true` the OpenAPI description at `/api/openapi.json` marks every operation with `x-stability: stable` or `internal`.
+`GET …/plan` and `GET …/pantry` can be read with a key too, but they answer with what the app's own pages show, and that changes with the app: use them for a look, and `…/today` for what has to keep working. The same goes for the scope `kitchen` and for [connecting](#connecting-vorzimma): vorzimma uses them and keeps up with them. Everything else under `/api/v1` is the app's own and may change in any release. With `API_DOCS=true` the OpenAPI description at `/api/openapi.json` marks every operation with `x-stability: stable` or `internal`.
 
 Something that is to go away is first marked as deprecated, in the OpenAPI description and in the changelog, and goes no earlier than 2.0.
 
