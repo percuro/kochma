@@ -1,6 +1,9 @@
 import type { ComponentType } from 'react';
 
 const RELOADED_KEY = 'app.chunkReload';
+// Safari cancels what is still loading as soon as a link leads away. By then such a page is gone;
+// a reload right away would call the person back.
+const LEAVING_MS = 3000;
 
 /**
  * Loads the chunk of a page. After an update the server only has the new chunks; a page that
@@ -13,6 +16,7 @@ export async function loadChunk<T>(load: () => Promise<T>): Promise<T> {
     return module;
   } catch (error) {
     if (storage(() => window.sessionStorage.getItem(RELOADED_KEY)) === null) {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, LEAVING_MS));
       storage(() => window.sessionStorage.setItem(RELOADED_KEY, '1'));
       window.location.reload();
       return new Promise<T>(() => {});

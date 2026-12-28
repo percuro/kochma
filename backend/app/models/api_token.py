@@ -11,12 +11,16 @@ SCOPE_READ = "read"
 SCOPE_SHOPPING = "shopping"
 # Only the meal plan as a calendar feed, for a calendar app that keeps its key in the address
 SCOPE_CALENDAR = "calendar"
-SCOPES = (SCOPE_READ, SCOPE_SHOPPING, SCOPE_CALENDAR)
+# Planning meals from the household's recipes and tidying the list. Only a connection with the
+# household's overview gets it (connect_service), no key made by hand
+SCOPE_KITCHEN = "kitchen"
+SCOPES = (SCOPE_READ, SCOPE_SHOPPING, SCOPE_KITCHEN, SCOPE_CALENDAR)
 
 
 class ApiToken(Base):
     """A key for another app (Home Assistant, a shortcut): reads a household and/or writes its
-    shopping list for its owner, nothing else (see token_service). Only its hash is stored."""
+    shopping list for its owner, with "kitchen" also its meal plan; nothing else (see
+    token_service). Only its hash is stored."""
 
     __tablename__ = "api_tokens"
 

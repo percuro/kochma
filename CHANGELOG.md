@@ -2,6 +2,16 @@
 
 From 1.1.0, the first release, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.8.0 (2026-12-28)
+
+- **Connected with a tap:** with `VORZIMMA_URL` set, vorzimma, the household's overview, no longer needs a key copied over. It opens kochma, kochma says in words what vorzimma may do and for which household, and after *Connect* it goes back. The connection is listed in the profile under the keys for other apps and can be ended there or in vorzimma.
+- **Meals from vorzimma:** connected like this, vorzimma may also plan, swap and cancel meals from the household's recipes and take lines off the shopping list. Changing recipes, the pantry, the household and the account stay closed. Keys made by hand can do what they could before, no more.
+- The stable API is unchanged. How connecting works: [docs/api.md](docs/api.md#connecting-vorzimma).
+- Fixed: in Safari, a tap on a link that leads out of the app could be undone by the app loading itself again.
+- Fixed: a key that was withdrawn but is still in use elsewhere could lock out the valid keys that come from the same address, for a quarter of an hour at a time.
+- Updated packages, among them FastAPI 0.168, SQLAlchemy 2.1.10, cryptography 51, Python 3.13.18 in the image, React Query and Vite 8.4. What every page needs is now a file of its own, so an update of the app loads less anew.
+- No migration.
+
 ## 1.7.0 (2026-12-23)
 
 - **Settings that say what is set:** profile, household, administration and *More* are groups of rows, each with its present state: the language, how many devices are logged in, the weekly budget, when the other sites were last read. A row opens a sheet with that one thing; a choice of a few is saved at once. Everything that could be set before still can.

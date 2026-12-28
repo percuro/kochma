@@ -63,6 +63,17 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // What every page needs and what only changes with an update of these packages: a file of
+        // its own stays in the browser's cache from one version of the app to the next
+        codeSplitting: {
+          groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler|@tanstack)[\\/]/ }],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     brand(),

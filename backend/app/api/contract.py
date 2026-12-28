@@ -2,8 +2,9 @@
 
 Stable (until 2.0) are what other apps use with a key: today's summary, the shopping list (read,
 add, tick off), the meal plan as a calendar and the health check. Everything else under /v1 serves
-the web app and may change in a minor release, also the week (/plan) and the pantry (/pantry): a
-key can read them, but their answers are the web app's pages and not frozen. The OpenAPI document
+the web app and may change in a minor release, also what a key reaches
+beyond that: the week (/plan) and the pantry (/pantry), whose answers are the web app's pages, and
+what only the household's overview uses once it is connected (connect_service). The OpenAPI document
 marks every operation with `x-stability`.
 
 `breaking_changes(baseline, current)` compares two stable schemas (see `stable_schema`). Additions

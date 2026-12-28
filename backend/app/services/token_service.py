@@ -1,5 +1,5 @@
 """Keys for other apps: a bearer key that reads one household and/or writes its shopping list for
-its owner, nothing else.
+its owner, with the scope "kitchen" also its meal plan; nothing else.
 
 Deny by default: a key only reaches the routes in TOKEN_ROUTES, with the scope given there, and
 only in its own household. Account, household settings, keys and administration are never
@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from starlette.routing import compile_path
 
 from app.errors import AppError
-from app.models.api_token import SCOPE_CALENDAR, SCOPE_READ, SCOPE_SHOPPING, SCOPES, ApiToken
+from app.models.api_token import SCOPE_CALENDAR, SCOPE_KITCHEN, SCOPE_READ, SCOPE_SHOPPING, SCOPES, ApiToken
 from app.models.group import Membership
 from app.models.user import User
 from app.services import security_log
@@ -32,6 +32,9 @@ TOKENS_PER_ACCOUNT = 20
 # last_used_at is written at most this often, like a session's last_seen_at
 LAST_USED_INTERVAL = timedelta(minutes=5)
 
+# A route every key reaches, whatever it may do
+ANY_SCOPE = "any"
+
 TOKEN_ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/v1/groups/{group_id}/today"): SCOPE_READ,
     ("GET", "/v1/groups/{group_id}/days"): SCOPE_READ,
@@ -40,7 +43,14 @@ TOKEN_ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/v1/groups/{group_id}/pantry"): SCOPE_READ,
     ("POST", "/v1/groups/{group_id}/shopping"): SCOPE_SHOPPING,
     ("PATCH", "/v1/groups/{group_id}/shopping/{item_id}"): SCOPE_SHOPPING,
+    ("GET", "/v1/groups/{group_id}/recipes"): SCOPE_KITCHEN,
+    ("POST", "/v1/groups/{group_id}/plan/entries"): SCOPE_KITCHEN,
+    ("PATCH", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): SCOPE_KITCHEN,
+    ("DELETE", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): SCOPE_KITCHEN,
+    ("DELETE", "/v1/groups/{group_id}/shopping/{item_id}"): SCOPE_KITCHEN,
     ("GET", "/v1/groups/{group_id}/plan.ics"): SCOPE_CALENDAR,
+    # A key can end itself: the overview does it when the person disconnects there
+    ("DELETE", "/v1/connect/token"): ANY_SCOPE,
 }
 # A calendar app subscribes to an address and cannot send a header: here, and only here, the key
 # may come as ?key=. Such an address ends up in the calendar app and in the logs of proxies, which
@@ -89,7 +99,8 @@ def token_read(token: ApiToken) -> dict:
         "label": token.label,
         "group_id": token.group_id,
         "group_name": token.group.name,
-        "scopes": sorted(token.scope_set, key=SCOPES.index),
+        # What an older version does not know (after going back to it) is left out
+        "scopes": [scope for scope in SCOPES if scope in token.scope_set],
         "created_at": token.created_at,
         "last_used_at": token.last_used_at,
         "expires_at": token.expires_at,
@@ -97,16 +108,19 @@ def token_read(token: ApiToken) -> dict:
     }
 
 
-def _route(request: Request) -> tuple[str, int] | None:
-    """The listed route this request goes to, and the household in its path."""
+def _route(request: Request) -> tuple[str, int | None] | None:
+    """The listed route this request goes to, and the household in its path, if it has one."""
     path = request.scope["path"]
     root = request.scope.get("root_path", "")
     if root and path.startswith(root):
         path = path[len(root) :]
     for method, template, pattern in _PATTERNS:
         match = pattern.match(path) if method == request.method else None
-        if match is not None and match.group("group_id").isdigit():
-            return template, int(match.group("group_id"))
+        if match is None:
+            continue
+        group_id = match.groupdict().get("group_id")
+        if group_id is None or group_id.isdigit():
+            return template, int(group_id) if group_id is not None else None
     return None
 
 
@@ -116,16 +130,15 @@ def _authorize(request: Request, token: ApiToken) -> None:
         raise AppError(status.HTTP_403_FORBIDDEN, "token_not_allowed", "A key cannot use this endpoint")
     template, group_id = route
     scope = TOKEN_ROUTES[(request.method, template)]
-    if scope not in token.scope_set:
+    if scope != ANY_SCOPE and scope not in token.scope_set:
         raise AppError(status.HTTP_403_FORBIDDEN, "token_missing_scope", f"This key lacks '{scope}'", scope=scope)
-    if group_id != token.group_id:
+    if group_id is not None and group_id != token.group_id:
         raise AppError(status.HTTP_403_FORBIDDEN, "token_other_group", "This key is for another household")
 
 
 def authenticate(db: Session, request: Request, raw: str) -> User:
     """The owner of a valid key that may use this route; refuses everything else."""
     address = client_ip(request) or "unknown"
-    token_rate_limiter.check(address, address)
     token = db.scalar(select(ApiToken).where(ApiToken.token_hash == hash_token(raw)))
     now = utcnow()
     if (
@@ -134,9 +147,17 @@ def authenticate(db: Session, request: Request, raw: str) -> User:
         or (token.expires_at is not None and token.expires_at <= now)
         or not token.user.is_active
     ):
-        security_log.record(db, "auth.token_failed", request=request, commit=False)
-        security_log.count_failure(db, token_rate_limiter, address, request, ip_key=address)
-        db.commit()
+        # Only what is wrong meets the limit. vorzimma asks for a whole household from one address:
+        # a key somebody withdrew must not keep the others out, and still hears that it is refused
+        try:
+            token_rate_limiter.check(address, address)
+        except AppError:
+            if token is None:
+                raise
+        else:
+            security_log.record(db, "auth.token_failed", request=request, commit=False)
+            security_log.count_failure(db, token_rate_limiter, address, request, ip_key=address)
+            db.commit()
         raise _invalid()
     _authorize(request, token)
     if token.last_used_at is None or now - token.last_used_at >= LAST_USED_INTERVAL:
@@ -161,7 +182,8 @@ def _own(db: Session, user: User, token_id: int) -> ApiToken:
     return token
 
 
-def create(db: Session, user: User, label: str, group_id: int, scopes: list[str], expires_in_days: int | None) -> dict:
+def check_new(db: Session, user: User, group_id: int) -> None:
+    """Refuses a new key for a household the person is not in, or beyond the limit."""
     membership = db.scalar(
         select(Membership).where(
             Membership.group_id == group_id, Membership.user_id == user.id, Membership.active.is_(True)
@@ -179,6 +201,10 @@ def create(db: Session, user: User, label: str, group_id: int, scopes: list[str]
             f"At most {TOKENS_PER_ACCOUNT} keys per account",
             max=TOKENS_PER_ACCOUNT,
         )
+
+
+def create(db: Session, user: User, label: str, group_id: int, scopes: list[str], expires_in_days: int | None) -> dict:
+    check_new(db, user, group_id)
     raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
     now = utcnow()
     token = ApiToken(
