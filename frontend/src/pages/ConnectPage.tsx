@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
+import { useGroupChoice } from '../hooks/useGroupChoice';
 import { useMeta } from '../hooks/useMeta';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
@@ -20,7 +21,7 @@ export function ConnectPage() {
   const meta = useMeta();
   const { groups } = useSession();
   const [request] = useState(connectRequest);
-  const [groupId, setGroupId] = useState(() => (groups.find((g) => g.id === readLastGroup()) ?? groups[0])?.id ?? 0);
+  const [groupId, setGroupId] = useGroupChoice(readLastGroup);
   const confirm = useMutation({
     mutationFn: () =>
       apiFetch<{ redirect_to: string }>('/v1/connect', {

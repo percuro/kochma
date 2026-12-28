@@ -61,6 +61,23 @@ test('the overview is connected once and may then plan a meal', async ({ page, r
   await server.dispose();
 });
 
+test('a household made since the last visit is found', async ({ page, request }) => {
+  // What this device remembers is from before: an account without a household
+  await page.route('**/api/v1/auth/me', async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...(await answer.json()), groups: [] } });
+  });
+  await page.goto('/profile');
+  const kept = () => page.evaluate(() => localStorage.getItem('app:cache') ?? '');
+  await expect.poll(kept).toContain('"groups":[]');
+  await page.unroute('**/api/v1/auth/me');
+  await createHousehold(request);
+
+  await page.goto(ask('read').address);
+  const back = await wayBack(page, () => page.getByRole('button', { name: 'Verbinden' }).click());
+  expect(back.get('code')).toBeTruthy();
+});
+
 test('declining goes back without a code', async ({ page, request }) => {
   await createHousehold(request);
   const { state, address } = ask('read');

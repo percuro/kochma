@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CopyField } from '../../components/CopyField';
 import { API_KEYS_KEY } from '../../hooks/useApiKeys';
-import { useSession } from '../../hooks/useSession';
+import { useGroupChoice } from '../../hooks/useGroupChoice';
 import { useT } from '../../i18n';
 import { apiFetch, apiUrl, errorText } from '../../lib/api';
 import type { ApiKeyCreated } from '../../lib/types';
@@ -16,7 +15,7 @@ export function CalendarFeed() {
   const t = useT();
   const c = t.calendar;
   const queryClient = useQueryClient();
-  const [groupId, setGroupId] = useState(useSession().groups[0]?.id ?? 0);
+  const [groupId, setGroupId] = useGroupChoice();
   const make = useMutation({
     mutationFn: () =>
       apiFetch<ApiKeyCreated>('/v1/account/tokens', {

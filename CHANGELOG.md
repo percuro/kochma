@@ -2,6 +2,11 @@
 
 From 1.1.0, the first release, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
+## 1.8.1 (2026-12-28)
+
+- Fixed: *Connect* said that the household was not found when this device still remembered the account from before the household was made, until the page was loaded again. The same for new keys and calendar links.
+- No migration.
+
 ## 1.8.0 (2026-12-28)
 
 - **Connected with a tap:** with `VORZIMMA_URL` set, vorzimma, the household's overview, no longer needs a key copied over. It opens kochma, kochma says in words what vorzimma may do and for which household, and after *Connect* it goes back. The connection is listed in the profile under the keys for other apps and can be ended there or in vorzimma.
