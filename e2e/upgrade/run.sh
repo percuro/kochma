@@ -152,6 +152,10 @@ api PATCH "/v1/groups/$gid/shopping/$ticked_id" "{\"checked\": true, \"version\"
 has_pantry=no
 if [ "$(status "/v1/groups/$gid/locations")" = 200 ]; then
   has_pantry=yes
+  # Since 1.9 a new household starts without the pantry, and one that does not use it shows no stock
+  if api GET "/v1/groups/$gid" | json '"uses_pantry" in data' | grep -q True; then
+    api PATCH "/v1/groups/$gid" '{"uses_pantry": true}' >/dev/null
+  fi
   api POST "/v1/groups/$gid/pantry/purchase" "{\"text\": \"1 kg Mehl\", \"best_before\": \"$(day 90)\"}" >/dev/null
   api POST "/v1/groups/$gid/pantry/purchase" "{\"text\": \"500 g Butter\", \"best_before\": \"$(day 10)\"}" >/dev/null
   flour=$(api GET "/v1/groups/$gid/products" | json '[p["id"] for p in data if p["name"] == "Mehl"][0]')
