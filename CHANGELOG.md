@@ -2,7 +2,9 @@
 
 From 1.1.0, the first release, the parts that other apps, scripts and operators rely on stay compatible within a major version: the day at a glance, the shopping list and the calendar feed with a key, the form of errors, the settings, the export of a household and the data volume ([Stability](docs/api.md#stability)). A change that breaks one of them waits for the next major version; what is to go away is marked as deprecated first.
 
-## 1.9.0-rc.1 (2026-12-29)
+## 1.9.0 (2026-12-29)
+
+Tried as 1.9.0-rc.1 in the author's household; since then only the version has changed.
 
 - **One invitation for all apps:** an admin of a household who connects vorzimma can let it invite others into this household. Whoever gets an invitation in vorzimma then comes to a single page here: it says which household it is and what vorzimma may do, makes the account and connects, in one go. Before, that was a link of its own, an account and connecting, one after the other. See [docs/api.md](docs/api.md#inviting-somebody-from-there).
 - **An invitation with an account that is there:** opened with the login provider, a link into a household no longer says that this login already belongs to an account; it joins with that account.
