@@ -309,7 +309,7 @@ export const de = {
     joinAs: (name: string, username: string) => `Du heißt hier ${name} (@${username}).`,
     change: 'Ändern',
     joinSubmit: 'Beitreten und verbinden',
-    joins: 'Du trittst damit auch dem Haushalt bei, in den du eingeladen bist.',
+    joins: (household?: string | null) => `Du trittst damit auch dem Haushalt ${household ? `„${household}“ ` : ''}bei, in den du eingeladen bist.`,
     withPassword: 'Lieber mit einem Passwort',
     withoutPassword: 'Lieber ohne Passwort',
     expired: 'Diese Einladung ist abgelaufen oder schon benutzt. Tippe in vorzimma noch einmal auf „Verbinden“, dann bekommst du eine neue.',

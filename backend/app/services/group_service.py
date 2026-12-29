@@ -173,9 +173,25 @@ def update_member(ctx: GroupContext, user_id: int, role: str | None, active: boo
     ctx.db.commit()
 
 
-def create_invite(ctx: GroupContext, email: str | None = None, valid_for: timedelta | None = None) -> dict:
-    """One-time link into the household: PUBLIC_URL/invite#<token> (the token never reaches server logs)."""
+def _withdraw_invite(ctx: GroupContext, token: str) -> None:
+    """Before another link takes its place. Who came in with it already does not get a second one to pass on."""
+    earlier = (Invite.token_hash == AuthService.hash_token(token), Invite.group_id == ctx.group.id)
+    if ctx.db.execute(delete(Invite).where(*earlier, Invite.used_at.is_(None))).rowcount:
+        return
+    if ctx.db.scalar(select(Invite.id).where(*earlier)) is not None:
+        raise AppError(status.HTTP_409_CONFLICT, "invite_used", "Somebody already came in with this link")
+
+
+def create_invite(
+    ctx: GroupContext, email: str | None = None, valid_for: timedelta | None = None, instead_of: str | None = None
+) -> dict:
+    """One-time link into the household: PUBLIC_URL/invite#<token> (the token never reaches server logs).
+
+    With instead_of (the token of an earlier link) that one stops working.
+    """
     ctx.require_admin()
+    if instead_of is not None:
+        _withdraw_invite(ctx, instead_of)
     token = secrets.token_urlsafe(32)
     expires_at = utcnow() + (valid_for or timedelta(days=get_invite_expiry_days()))
     invite = Invite(

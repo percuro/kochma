@@ -188,6 +188,18 @@ class SubscriptionTest(PushMixin, unittest.TestCase):
         self.assertEqual(owners[self.alex_device.endpoint], self.sam_id)
         self.assertFalse(self.alex.get("/v1/account/notifications").json()["this_device"])
 
+    def test_somebody_else_logs_in_on_the_same_device(self):
+        login = {"username": "sam", "password": PASSWORD}
+        self.assertEqual(self.sam.post("/v1/auth/login", json=login).status_code, 200)
+        self.assertEqual(self.subscriptions(), 2)
+        login["username"] = "alex"
+        self.assertEqual(self.sam.post("/v1/auth/login", json=login).status_code, 200)
+        self.assertEqual(self.subscriptions(), 1)
+
+    def subscriptions(self) -> int:
+        with self.db() as db:
+            return db.query(PushSubscription).count()
+
     def test_unsubscribe_and_logout(self):
         response = self.alex.request(
             "DELETE", "/v1/account/push-subscription", json={"endpoint": self.alex_device.endpoint}

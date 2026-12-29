@@ -18,6 +18,8 @@ From 1.1.0, the first release, the parts that other apps, scripts and operators 
 - When the pantry has everything the week needs, the plan says so in one line instead of a list.
 - **Siri and Home Assistant:** a page under *More* leads through it step by step, with the address of the own list to copy.
 - Migration 0019 adds the three switches and how often a product was bought (counted from the pantry's journal to start with). Going back to 1.8 is only possible with a backup.
+- Fixed: an admin who was removed from a household and came back with a link was an admin again. Now they are an ordinary member, and an admin decides about the rest.
+- Fixed: when somebody else logs in on a shared device, the notifications of the person before no longer arrive there.
 
 ## 1.8.1 (2026-12-28)
 

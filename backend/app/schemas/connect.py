@@ -37,6 +37,13 @@ class Connected(BaseModel):
     account: str
 
 
+class ConnectInvite(BaseModel):
+    """Nothing in it is needed; without a body the link is simply made."""
+
+    # The link made before for the same person: it stops working, so nobody ever holds two of them
+    instead_of: Secret | None = None
+
+
 class ConnectInvitation(BaseModel):
     """A one-time invitation; it goes to /connect in the fragment, as "invite"."""
 

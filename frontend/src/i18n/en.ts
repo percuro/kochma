@@ -303,7 +303,7 @@ export const en: Messages = {
     joinAs: (name, username) => `You are called ${name} (@${username}) here.`,
     change: 'Change',
     joinSubmit: 'Join and connect',
-    joins: 'This also adds you to the household you are invited to.',
+    joins: (household) => (household ? `This also adds you to the household “${household}”, which you are invited to.` : 'This also adds you to the household you are invited to.'),
     withPassword: 'Use a password instead',
     withoutPassword: 'Do without a password',
     expired: 'This invitation has expired or was used already. Tap “Connect” in vorzimma once more to get a new one.',

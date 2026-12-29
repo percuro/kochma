@@ -42,6 +42,13 @@ class HouseholdTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(eve.get(self.base).status_code, 404)
         self.assertEqual(eve.get(f"{self.base}/audit").status_code, 404)
 
+    def test_who_was_removed_comes_back_as_an_ordinary_member(self):
+        self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"role": "admin"})
+        self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"active": False})
+        url = self.alex.post(f"{self.base}/invites").json()["url"]
+        self.assertEqual(accept(self.sam, url).status_code, 200)
+        self.assertEqual([g["role"] for g in self.sam.get("/v1/auth/me").json()["groups"]], ["member"])
+
     def test_last_admin_cannot_be_demoted(self):
         response = self.alex.patch(f"{self.base}/members/{self.alex_id}", json={"role": "member"})
         self.assertEqual(response.status_code, 409)

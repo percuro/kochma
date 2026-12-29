@@ -160,12 +160,13 @@ def exchange(db: Session, request: Request, code: str, verifier: str) -> dict:
     }
 
 
-def invite(db: Session, request: Request, key: ApiToken) -> dict:
+def invite(db: Session, request: Request, key: ApiToken, instead_of: str | None = None) -> dict:
     """A one-time link into the key's household. Whether its owner may still invite is asked anew
     each time: who is no longer an admin there cannot let anybody in through an old key either."""
     counted = f"key-{key.id}"
     invitation_limiter.check(counted, "-")
-    created = group_service.create_invite(load_group_context(db, key.user, key.group_id), valid_for=INVITATION_FOR)
+    group = load_group_context(db, key.user, key.group_id)
+    created = group_service.create_invite(group, valid_for=INVITATION_FOR, instead_of=instead_of)
     security_log.count_failure(db, invitation_limiter, counted, request, ip_key="-", target=key.user)
     security_log.record(db, "token.invited", actor=key.user, target=key.user, label=key.label)
     return {"token": created["token"], "expires_at": created["expires_at"]}

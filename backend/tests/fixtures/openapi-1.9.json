@@ -41,6 +41,25 @@
         "title": "ConnectInvitation",
         "type": "object"
       },
+      "ConnectInvite": {
+        "description": "Nothing in it is needed; without a body the link is simply made.",
+        "properties": {
+          "instead_of": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_-]{16,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instead Of"
+          }
+        },
+        "title": "ConnectInvite",
+        "type": "object"
+      },
       "Connected": {
         "properties": {
           "account": {
@@ -868,8 +887,25 @@
     },
     "/v1/connect/invitations": {
       "post": {
-        "description": "A one-time invitation into the key's household, valid for half an hour, for a person the\noverview is about to send to /connect. Needs the scope \"invite\".\n\nKey for other apps: scope `invite`.",
+        "description": "A one-time invitation into the key's household, valid for half an hour, for a person the\noverview is about to send to /connect. Needs the scope \"invite\".\n\nWith \"instead_of\" the link made before stops working; if somebody already came in with it, there is\nno other one (409).\n\nKey for other apps: scope `invite`.",
         "operationId": "invite_v1_connect_invitations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ConnectInvite"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "content": {
@@ -880,6 +916,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [

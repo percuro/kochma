@@ -1,8 +1,9 @@
 from datetime import datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
+from app.models.push import PushSubscription
 from app.models.user import AUTH_PASSWORD, ROLE_ADMIN, User, UserSession
 
 
@@ -94,6 +95,13 @@ class AuthRepository:
 
     def delete_session(self, session: UserSession) -> None:
         self.db.delete(session)
+        self.db.commit()
+
+    def move_devices(self, before: UserSession, session: UserSession) -> None:
+        """Logged in again on the same device: its notifications belong to the new session."""
+        self.db.execute(
+            update(PushSubscription).where(PushSubscription.session_id == before.id).values(session_id=session.id)
+        )
         self.db.commit()
 
     def delete_expired_sessions(self, now: datetime) -> None:

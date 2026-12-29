@@ -104,6 +104,7 @@ class AuthService:
     ) -> UserSession:
         """Create a session for an already verified account and set the cookie."""
         now = utcnow()
+        before = self._session_before(user, request)
         self.repository.delete_expired_sessions(now)
         security_log.record(self.repository.db, "auth.login", target=user, commit=False, method=auth_method)
         raw_token = secrets.token_urlsafe(48)
@@ -116,6 +117,8 @@ class AuthService:
             now,
             auth_method,
         )
+        if before is not None:
+            self.repository.move_devices(before, session)
         # Persistent cookie (max_age), otherwise iOS drops it when the web app is closed
         response.set_cookie(
             SESSION_COOKIE_NAME,
@@ -123,6 +126,16 @@ class AuthService:
             max_age=get_session_absolute_hours() * 3600,
             **cookie_settings(),
         )
+        return session
+
+    def _session_before(self, user: User, request: Request) -> UserSession | None:
+        """Their own session on this browser until now. Somebody else's ends here, or what is sent to
+        this device for them would still arrive."""
+        raw_token = request.cookies.get(SESSION_COOKIE_NAME)
+        session = self.repository.get_session(self.hash_token(raw_token)) if raw_token else None
+        if session is not None and session.user_id != user.id:
+            self.repository.delete_session(session)
+            return None
         return session
 
     def logout(self, request: Request, response: Response) -> None:

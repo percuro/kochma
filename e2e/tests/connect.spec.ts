@@ -188,15 +188,15 @@ test.describe('somebody the overview invited', () => {
     expect(joined.status(), await joined.text()).toBe(200);
     const asked = ask('read,shopping,invite');
     await other.goto(`${asked.address}&invite=${invite}`);
-    await expect(other.getByText('Du trittst damit auch dem Haushalt bei')).toBeVisible();
+    await expect(other.getByText(`Du trittst damit auch dem Haushalt „${group.name}“ bei`)).toBeVisible();
     const back = await wayBack(other, () => other.getByRole('button', { name: 'Beitreten und verbinden' }).click());
     expect(await collect(back.get('code'), asked.verifier)).toMatchObject({ group_id: group.id, account: 'Ben', scopes: ['read', 'shopping'] });
 
     // The same link again: too late to join, but not to connect a household they are in
     const late = ask('read');
     await other.goto(`${late.address}&invite=${own.invite}`);
-    await other.getByRole('button', { name: 'Beitreten und verbinden' }).click();
-    await expect(other.getByRole('alert')).toContainText('abgelaufen oder schon benutzt');
+    await expect(other.getByText('abgelaufen oder schon benutzt')).toBeVisible();
+    await expect(other.getByRole('button', { name: 'Beitreten und verbinden' })).toHaveCount(0);
     await other.getByLabel('Haushalt').selectOption({ label: own.group.name });
     const then = await wayBack(other, () => other.getByRole('button', { name: 'Verbinden', exact: true }).click());
     expect(await own.collect(then.get('code'), late.verifier)).toMatchObject({ group_id: own.group.id, account: 'Ben' });
