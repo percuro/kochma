@@ -1,42 +1,75 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useGroupChoice } from '../hooks/useGroupChoice';
+import { ME_KEY } from '../hooks/useMe';
 import { useMeta } from '../hooks/useMeta';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
-import { apiFetch, errorText } from '../lib/api';
-import { connectRequest, declinedUrl, dropConnectRequest } from '../lib/connect';
+import { ApiError, apiFetch, errorText } from '../lib/api';
+import { connectBody, connectRequest, declinedUrl, dropConnectRequest, keepConnectRequest, type ConnectRequest } from '../lib/connect';
 import { readLastGroup } from '../lib/storage';
 import { Loading } from '../components/Status';
 import { HouseholdChoice } from './account/HouseholdChoice';
 
+/** Into the household of the link; who is in it already just gets its number. */
+async function join(token: string): Promise<number> {
+  const { group_id } = await apiFetch<{ group_id: number }>('/v1/invites/accept', { method: 'POST', body: JSON.stringify({ token }) });
+  return group_id;
+}
+
+const isGone = (error: Error | null) => error instanceof ApiError && error.code === 'invite_invalid';
+
 /**
  * The household's overview (vorzimma) asks to act for the person here: says in words what it may
  * do, and hands it a one-time code when they agree (connect_service in the backend).
+ *
+ * With a link into a household (`invite`) agreeing also joins it. Who agreed on JoinConnectPage a
+ * moment ago, and got their account there, is not asked a second time.
  */
 export function ConnectPage() {
   const t = useT();
   const c = t.connect;
   const meta = useMeta();
   const { groups } = useSession();
-  const [request] = useState(connectRequest);
+  const [request, setRequest] = useState(connectRequest);
   const [groupId, setGroupId] = useGroupChoice(readLastGroup);
+  const queryClient = useQueryClient();
   const confirm = useMutation({
-    mutationFn: () =>
-      apiFetch<{ redirect_to: string }>('/v1/connect', {
+    mutationFn: async (asked: ConnectRequest) => {
+      const group_id = asked.group_id ?? (asked.invite ? await join(asked.invite) : groupId);
+      // Joined: from here on it is an ordinary request, also when the next step fails
+      if (asked.invite) keepConnectRequest({ ...connectBody(asked), group_id });
+      return apiFetch<{ redirect_to: string }>('/v1/connect', {
         method: 'POST',
-        body: JSON.stringify({ ...request, group_id: groupId }),
-      }),
+        body: JSON.stringify({ ...connectBody(asked), group_id }),
+      });
+    },
     onSuccess: ({ redirect_to }) => {
       dropConnectRequest();
       window.location.replace(redirect_to);
     },
+    onError: (error, asked) => {
+      // Too late for the link: who is in a household already can still connect that one
+      if (asked.invite && isGone(error)) keepConnectRequest(connectBody(asked));
+      const left = connectRequest();
+      setRequest(left);
+      if (left?.group_id) setGroupId(left.group_id);
+      void queryClient.invalidateQueries({ queryKey: ME_KEY });
+    },
   });
+  const { mutate } = confirm;
+  const agreed = useRef(!!request?.agreed && !!request.group_id);
+  useEffect(() => {
+    if (!agreed.current || !request) return;
+    agreed.current = false;
+    mutate(request);
+  }, [mutate, request]);
 
   if (meta.isPending) return <Loading />;
   const home = meta.data?.vorzimma_url;
-  const asked = request?.scopes.filter((scope) => scope in c.may) ?? [];
+  const mayInvite = !request?.invite && groups.find((group) => group.id === groupId)?.role === 'admin';
+  const asked = request?.scopes.filter((scope) => scope in c.may && (scope !== 'invite' || mayInvite)) ?? [];
   if (!home || !request || !asked.length) {
     return (
       <>
@@ -46,12 +79,16 @@ export function ConnectPage() {
       </>
     );
   }
-  if (!groups.length) {
+  if (request.agreed && request.group_id && !confirm.isError) return <p role="status">{c.connecting}</p>;
+  if (!groups.length && !request.invite) {
     return (
       <>
         <h1>{c.title}</h1>
-        <p>{c.noHousehold}</p>
-        <Link className="button" to="/">{t.app.toStart}</Link>
+        {isGone(confirm.error) ? <p role="alert">{c.expired}</p> : <p>{c.noHousehold}</p>}
+        <div className="button-row">
+          {isGone(confirm.error) && <a className="button primary" href={home}>{c.open}</a>}
+          <Link className="button" to="/">{t.app.toStart}</Link>
+        </div>
       </>
     );
   }
@@ -65,12 +102,12 @@ export function ConnectPage() {
       <div className="card form">
         <p className="m-0">{c.intro(new URL(home).host)}</p>
         <ul className="m-0">{asked.map((scope) => <li key={scope}>{c.may[scope]}</li>)}</ul>
-        <HouseholdChoice label={c.household} value={groupId} onChange={setGroupId} />
+        {request.invite ? <p className="m-0">{c.joins}</p> : <HouseholdChoice label={c.household} value={groupId} onChange={setGroupId} />}
         <p className="subtle small m-0">{c.notMore}</p>
-        {confirm.isError && <p className="error m-0" role="alert">{errorText(confirm.error)}</p>}
+        {confirm.isError && <p className="error m-0" role="alert">{isGone(confirm.error) ? c.expiredButHere : errorText(confirm.error)}</p>}
         <div className="button-row">
-          <button type="button" className="button primary" onClick={() => confirm.mutate()} disabled={confirm.isPending || confirm.isSuccess}>
-            {c.confirm}
+          <button type="button" className="button primary" onClick={() => mutate({ ...request, scopes: asked })} disabled={confirm.isPending || confirm.isSuccess}>
+            {request.invite ? c.joinSubmit : c.confirm}
           </button>
           <button type="button" className="button quiet" onClick={decline} disabled={confirm.isPending}>{t.common.cancel}</button>
         </div>

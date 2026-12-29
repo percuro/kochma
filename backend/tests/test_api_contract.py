@@ -77,6 +77,7 @@ class ApiContractTest(unittest.TestCase):
                 ("DELETE", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"),
                 ("DELETE", "/v1/groups/{group_id}/shopping/{item_id}"),
                 ("DELETE", "/v1/connect/token"),
+                ("POST", "/v1/connect/invitations"),
             },
         )
 

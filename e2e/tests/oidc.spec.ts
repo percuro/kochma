@@ -1,42 +1,10 @@
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import {
-  anonymousPage, closeSheet, confirmDialog, createHousehold, groupInvite, joinByInvite, openSetting, OTHER_PASSWORD, sheet, uniqueUsername,
+  anonymousPage, closeSheet, confirmDialog, createHousehold, dexLogin, forgetProviderAccounts, groupInvite, joinByInvite, OIDC,
+  openSetting, OTHER_PASSWORD, sheet, uniqueUsername,
 } from './helpers';
 
-/** Set by CI (and local runs) when Dex runs next to the instance; see e2e/oidc/dex.yaml. */
-const OIDC = process.env.E2E_OIDC === '1';
 const ADMIN_PASSWORD = process.env.E2E_PASSWORD ?? 'e2e-password-123';
-const DEX_PASSWORD = 'password';
-
-/** Log in on Dex's own page; the browser then returns to the app. */
-async function dexLogin(page: Page, email: string) {
-  // Dex's page may still be loading or redirecting (WebKit once typed the password into the
-  // address field): wait until it has settled, and check what each field holds before sending
-  await page.locator('#submit-login').waitFor();
-  await page.waitForLoadState('load');
-  await expect(async () => {
-    await page.locator('#login').fill(email);
-    await page.locator('#password').fill(DEX_PASSWORD);
-    await expect(page.locator('#login')).toHaveValue(email, { timeout: 1000 });
-    await expect(page.locator('#password')).toHaveValue(DEX_PASSWORD, { timeout: 1000 });
-  }).toPass({ timeout: 10_000 });
-  await page.locator('#submit-login').click();
-}
-
-/**
- * Both projects (chromium, webkit) run the same tests against the same Dex users:
- * remove accounts that earlier runs linked, and the e2e account's own link.
- */
-async function forgetProviderAccounts(admin: APIRequestContext) {
-  const me = (await (await admin.get('/api/v1/auth/me')).json()) as { id: number };
-  const users = (await (await admin.get('/api/v1/admin/users')).json()) as { id: number; oidc_linked?: boolean }[];
-  for (const user of users.filter((u) => u.oidc_linked)) {
-    const response = user.id === me.id
-      ? await admin.delete('/api/v1/account/oidc', { data: { password: ADMIN_PASSWORD } })
-      : await admin.delete(`/api/v1/admin/users/${user.id}`);
-    expect(response.status(), await response.text()).toBe(204);
-  }
-}
 
 async function joinWithDex(browser: Browser, request: APIRequestContext, email: string) {
   const { group } = await createHousehold(request);

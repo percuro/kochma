@@ -1,5 +1,6 @@
 """Keys for other apps: a bearer key that reads one household and/or writes its shopping list for
-its owner, with the scope "kitchen" also its meal plan; nothing else.
+its owner, with the scope "kitchen" also its meal plan, and with "invite" makes a one-time link into
+the household; nothing else.
 
 Deny by default: a key only reaches the routes in TOKEN_ROUTES, with the scope given there, and
 only in its own household. Account, household settings, keys and administration are never
@@ -18,7 +19,15 @@ from sqlalchemy.orm import Session
 from starlette.routing import compile_path
 
 from app.errors import AppError
-from app.models.api_token import SCOPE_CALENDAR, SCOPE_KITCHEN, SCOPE_READ, SCOPE_SHOPPING, SCOPES, ApiToken
+from app.models.api_token import (
+    SCOPE_CALENDAR,
+    SCOPE_INVITE,
+    SCOPE_KITCHEN,
+    SCOPE_READ,
+    SCOPE_SHOPPING,
+    SCOPES,
+    ApiToken,
+)
 from app.models.group import Membership
 from app.models.user import User
 from app.services import security_log
@@ -49,6 +58,8 @@ TOKEN_ROUTES: dict[tuple[str, str], str] = {
     ("DELETE", "/v1/groups/{group_id}/plan/entries/{plan_entry_id}"): SCOPE_KITCHEN,
     ("DELETE", "/v1/groups/{group_id}/shopping/{item_id}"): SCOPE_KITCHEN,
     ("GET", "/v1/groups/{group_id}/plan.ics"): SCOPE_CALENDAR,
+    # Only as long as the key's owner may invite here themselves (connect_service.invite)
+    ("POST", "/v1/connect/invitations"): SCOPE_INVITE,
     # A key can end itself: the overview does it when the person disconnects there
     ("DELETE", "/v1/connect/token"): ANY_SCOPE,
 }

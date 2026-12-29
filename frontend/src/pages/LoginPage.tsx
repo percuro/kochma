@@ -10,7 +10,13 @@ import { useMeta } from '../hooks/useMeta';
 import { LegalLinks } from '../components/LegalLinks';
 import { OidcButton } from '../components/OidcButton';
 import { useCallbackParams } from '../hooks/useCallbackParams';
-import { callbackErrorText } from '../lib/oidc';
+import { callbackErrorText, loginReturnPath } from '../lib/oidc';
+
+/** Back to the page that asked for the login; a one-time link has done its part by then. */
+function returnTo(): string {
+  const { pathname } = window.location;
+  return pathname === '/invite' || pathname === '/login' ? '/' : loginReturnPath(pathname);
+}
 
 export function LoginPage({ title = APP_NAME, notice, error }: { title?: string; notice?: string; error?: string }) {
   const t = useT();
@@ -63,7 +69,7 @@ export function LoginPage({ title = APP_NAME, notice, error }: { title?: string;
         </button>
         </>}
         {oidc && passwords && <p className="subtle divider">{t.oidc.or}</p>}
-        {oidc && <OidcButton action="login" primary={!passwords} body={() => ({ purpose: 'login' })} />}
+        {oidc && <OidcButton action="login" primary={!passwords} body={() => ({ purpose: 'login', return_to: returnTo() })} />}
         {meta.data?.mail && passwords && !notice && (
           <Link to="/forgot-password" className="link-button">{t.auth.forgotPassword}</Link>
         )}

@@ -281,14 +281,64 @@ class OidcInvitationTest(OidcTestCase):
         response = self.guest().post("/v1/invites/oidc", json={"token": token, "username": "A"})
         self.assertCode(response, 422, "username_invalid")
 
-    def test_linked_subject_does_not_use_up_the_link(self):
+    def test_who_has_an_account_already_joins_with_it(self):
+        self.env.create_user("sam")
+        self.link("sam", "sub-anna")
+        url = self.group_link()
+        guest = self.guest()
+        start = self.start(guest, "/v1/invites/oidc", token=token_of(url), username="anna")
+        self.assertEqual(self.finish(guest, start, "sub-anna"), f"/g/{self.gid}")
+        me = guest.get("/v1/auth/me").json()
+        self.assertEqual((me["username"], [g["role"] for g in me["groups"]]), ("sam", ["member"]))
+        self.assertEqual(self.query(User, username="anna"), [])
+        # Used up like by anybody else
+        self.assertEqual(accept(self.guest(), url, username="ben", password=PASSWORD).status_code, 404)
+
+    def test_who_is_in_already_does_not_use_up_the_link(self):
         self.link("alex", "sub-anna")
         url = self.group_link()
         guest = self.guest()
         start = self.start(guest, "/v1/invites/oidc", token=token_of(url), username="anna")
-        self.assertEqual(self.finish(guest, start, "sub-anna"), "/login#error=oidc_already_linked")
+        self.assertEqual(self.finish(guest, start, "sub-anna"), f"/g/{self.gid}")
+        self.assertEqual(guest.get("/v1/auth/me").json()["username"], "alex")
         response = accept(self.guest(), url, username="ben", password=PASSWORD)
         self.assertEqual(response.status_code, 200, response.text)
+
+    def test_a_deactivated_account_does_not_come_in_with_a_link(self):
+        self.env.create_user("sam")
+        self.link("sam", "sub-anna")
+        with self.env.SessionLocal() as db:
+            db.query(User).filter_by(username="sam").update({"is_active": False})
+            db.commit()
+        url = self.group_link()
+        guest = self.guest()
+        start = self.start(guest, "/v1/invites/oidc", token=token_of(url), username="anna")
+        self.assertEqual(self.finish(guest, start, "sub-anna"), "/login#error=account_disabled")
+        self.assertEqual(guest.get("/v1/auth/me").status_code, 401)
+        self.assertEqual(accept(self.guest(), url, username="ben", password=PASSWORD).status_code, 200)
+
+    def test_an_account_is_not_made_twice(self):
+        self.env.create_user("sam")
+        self.link("sam", "sub-anna")
+        url = self.alex.post("/v1/admin/invitations", json={"role": "admin"}).json()["url"]
+        guest = self.guest()
+        start = self.start(guest, "/v1/invites/oidc", token=token_of(url), username="anna")
+        self.assertEqual(self.finish(guest, start, "sub-anna"), "/")
+        # In with the account as it is: the link neither changes its role nor is it used up
+        me = guest.get("/v1/auth/me").json()
+        self.assertEqual((me["username"], me["role"]), ("sam", "user"))
+        self.assertEqual(accept(self.guest(), url, username="ben", password=PASSWORD).status_code, 200)
+
+    def test_a_reset_link_does_not_let_somebody_else_in(self):
+        self.env.create_user("sam")
+        self.env.create_user("kim")
+        self.link("kim", "sub-anna")
+        users = {u["username"]: u for u in self.alex.get("/v1/admin/users").json()}
+        url = self.alex.post(f"/v1/admin/users/{users['sam']['id']}/password-reset").json()["url"]
+        guest = self.guest()
+        start = self.start(guest, "/v1/invites/oidc", token=token_of(url))
+        self.assertEqual(self.finish(guest, start, "sub-anna"), "/login#error=oidc_already_linked")
+        self.assertEqual(guest.get("/v1/auth/me").status_code, 401)
 
     def test_instance_invitation(self):
         url = self.alex.post("/v1/admin/invitations", json={"role": "user"}).json()["url"]

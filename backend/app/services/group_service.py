@@ -155,11 +155,11 @@ def update_member(ctx: GroupContext, user_id: int, role: str | None, active: boo
     ctx.db.commit()
 
 
-def create_invite(ctx: GroupContext, email: str | None = None) -> dict:
+def create_invite(ctx: GroupContext, email: str | None = None, valid_for: timedelta | None = None) -> dict:
     """One-time link into the household: PUBLIC_URL/invite#<token> (the token never reaches server logs)."""
     ctx.require_admin()
     token = secrets.token_urlsafe(32)
-    expires_at = utcnow() + timedelta(days=get_invite_expiry_days())
+    expires_at = utcnow() + (valid_for or timedelta(days=get_invite_expiry_days()))
     invite = Invite(
         group_id=ctx.group.id,
         token_hash=AuthService.hash_token(token),
@@ -171,7 +171,7 @@ def create_invite(ctx: GroupContext, email: str | None = None) -> dict:
     ctx.db.flush()
     record(ctx, "invite", invite.id, "create")
     ctx.db.commit()
-    return {"url": f"{get_public_url()}/invite#{token}", "expires_at": expires_at}
+    return {"url": f"{get_public_url()}/invite#{token}", "token": token, "expires_at": expires_at}
 
 
 def delete_group_data(db: Session, group_id: int) -> None:

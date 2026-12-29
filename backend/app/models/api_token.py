@@ -14,13 +14,16 @@ SCOPE_CALENDAR = "calendar"
 # Planning meals from the household's recipes and tidying the list. Only a connection with the
 # household's overview gets it (connect_service), no key made by hand
 SCOPE_KITCHEN = "kitchen"
-SCOPES = (SCOPE_READ, SCOPE_SHOPPING, SCOPE_KITCHEN, SCOPE_CALENDAR)
+# Making a one-time link into the household for somebody the overview invites (connect_service.invite).
+# Also only for a connection, and only from somebody who may invite here themselves
+SCOPE_INVITE = "invite"
+SCOPES = (SCOPE_READ, SCOPE_SHOPPING, SCOPE_KITCHEN, SCOPE_CALENDAR, SCOPE_INVITE)
 
 
 class ApiToken(Base):
     """A key for another app (Home Assistant, a shortcut): reads a household and/or writes its
-    shopping list for its owner, with "kitchen" also its meal plan; nothing else (see
-    token_service). Only its hash is stored."""
+    shopping list for its owner, with "kitchen" also its meal plan, and with "invite" lets somebody
+    into the household; nothing else (see token_service). Only its hash is stored."""
 
     __tablename__ = "api_tokens"
 

@@ -1,6 +1,7 @@
 """Connecting the household's overview: confirmed here, collected there, narrow all the way."""
 
 import unittest
+from datetime import UTC, datetime, timedelta
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
@@ -8,12 +9,15 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.models.api_token import ApiToken
+from app.models.group import Invite, Membership
+from app.models.security_event import SecurityEvent
 from app.models.user import User
 from app.services import connect_service
-from app.services.connect_service import CODES_PER_ACCOUNT, challenge_of
+from app.services.auth_service import utcnow
+from app.services.connect_service import CODES_PER_ACCOUNT, INVITATIONS_PER_DAY, challenge_of
 from app.services.token_service import TOKENS_PER_ACCOUNT, token_rate_limiter
 from tests.kitchen_support import SHAKSHUKA
-from tests.support import GroupSetupMixin
+from tests.support import PASSWORD, GroupSetupMixin
 
 HOME = "https://home.example.org"
 STATE = "s" * 24
@@ -22,6 +26,12 @@ VERIFIER = "v" * 48
 
 def code(response) -> str:
     return response.json()["detail"]["code"]
+
+
+def parse(moment: str) -> datetime:
+    """As utcnow() counts: UTC without saying so"""
+    parsed = datetime.fromisoformat(moment)
+    return parsed.astimezone(UTC).replace(tzinfo=None) if parsed.tzinfo else parsed
 
 
 class ConnectTest(GroupSetupMixin, unittest.TestCase):
@@ -186,6 +196,78 @@ class ConnectTest(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(self.call("ak_wrong", "GET", f"{self.base}/today").status_code, 429)
         self.assertEqual(self.call(other, "GET", f"{self.base}/today").status_code, 200)
         self.connected()
+
+    # --- Inviting on behalf of the overview -----------------------------------
+
+    def invite(self, token: str):
+        return self.call(token, "POST", "/v1/connect/invitations")
+
+    def test_it_lets_somebody_into_the_household(self):
+        key = self.connected(scopes=["read", "invite"])
+        self.assertEqual(key["scopes"], ["read", "invite"])
+        made = self.invite(key["token"])
+        self.assertEqual(made.status_code, 201, made.text)
+        self.assertEqual(set(made.json()), {"token", "expires_at"})
+        left = parse(made.json()["expires_at"]) - utcnow()
+        self.assertTrue(timedelta(minutes=29) < left <= timedelta(minutes=30), left)
+        body = {"token": made.json()["token"], "username": "mia", "display_name": "Mia", "password": PASSWORD}
+        mia = self.env.client(None)
+        joined = mia.post("/v1/invites/accept", json=body)
+        self.assertEqual((joined.status_code, joined.json()["group_id"]), (200, self.gid), joined.text)
+        me = mia.get("/v1/auth/me").json()
+        self.assertEqual((me["role"], [g["role"] for g in me["groups"]]), ("user", ["member"]))
+        # For one person
+        again = self.env.client(None).post("/v1/invites/accept", json={**body, "username": "ben"})
+        self.assertEqual(again.status_code, 404)
+        # …who connects with the ordinary confirmation, and does not get to invite in turn
+        connected = self.ask(mia, scopes=["read", "shopping", "invite"])
+        one_time = parse_qs(urlsplit(connected.json()["redirect_to"]).fragment)["code"][0]
+        self.assertEqual(self.collect(one_time).json()["scopes"], ["read", "shopping"])
+        with self.env.SessionLocal() as db:
+            events = [event for (event,) in db.query(SecurityEvent.event)]
+        self.assertEqual(events.count("token.invited"), 1)
+
+    def test_only_somebody_who_may_invite_can_allow_it(self):
+        self.assertEqual(self.ask(self.sam, scopes=["invite"]).status_code, 422)
+
+    def test_the_link_is_gone_after_half_an_hour(self):
+        made = self.invite(self.connected(scopes=["invite"])["token"]).json()
+        with self.env.SessionLocal() as db:
+            db.query(Invite).update({"expires_at": utcnow() - timedelta(seconds=1)})
+            db.commit()
+        self.assertEqual(self.sam.post("/v1/invites/accept", json={"token": made["token"]}).status_code, 404)
+
+    def test_who_may_no_longer_invite_does_not_through_an_old_key(self):
+        token = self.connected(scopes=["read", "invite"])["token"]
+        with self.env.SessionLocal() as db:
+            db.query(Membership).filter_by(group_id=self.gid).update({"role": "member"})
+            db.commit()
+        response = self.invite(token)
+        self.assertEqual((response.status_code, code(response)), (403, "admin_only"))
+        # Nor once out of the household
+        with self.env.SessionLocal() as db:
+            db.query(Membership).filter_by(group_id=self.gid).update({"active": False})
+            db.commit()
+        response = self.invite(token)
+        self.assertEqual((response.status_code, code(response)), (404, "group_not_found"))
+
+    def test_other_keys_and_sessions_do_not_invite(self):
+        response = self.invite(self.connected()["token"])
+        self.assertEqual((response.status_code, code(response)), (403, "token_missing_scope"))
+        response = self.alex.post("/v1/connect/invitations")
+        self.assertEqual((response.status_code, code(response)), (404, "token_not_found"))
+        # Not to be had by hand either
+        body = {"label": "Mine", "group_id": self.gid, "scopes": ["invite"]}
+        self.assertEqual(self.alex.post("/v1/account/tokens", json=body).status_code, 422)
+
+    def test_only_so_many_invitations_a_day(self):
+        token = self.connected(scopes=["invite"])["token"]
+        for _ in range(INVITATIONS_PER_DAY):
+            self.assertEqual(self.invite(token).status_code, 201)
+        response = self.invite(token)
+        self.assertEqual((response.status_code, code(response)), (429, "too_many_attempts"))
+        # Each key counts for itself
+        self.assertEqual(self.invite(self.connected(scopes=["invite"])["token"]).status_code, 201)
 
     def test_nothing_without_a_configured_overview(self):
         with mock.patch.dict("os.environ", {"VORZIMMA_URL": ""}):

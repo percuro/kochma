@@ -26,7 +26,10 @@ import { clearBookings } from '../lib/pantry-outbox';
 // Someone signed in never needs these; they are loaded when the session is gone or on the first run
 const LoginPage = lazy(() => loadChunk(() => import('../pages/LoginPage')).then((module) => ({ default: module.LoginPage })));
 const SetupPage = lazy(() => loadChunk(() => import('../pages/SetupPage')).then((module) => ({ default: module.SetupPage })));
+// Once per person, when the overview invited them
+const JoinConnectPage = lazy(() => loadChunk(() => import('../pages/JoinConnectPage')).then((module) => ({ default: module.JoinConnectPage })));
 import { BasketIcon, BookIcon, CalendarIcon, ChevronLeftIcon, ListIcon, PantryIcon, UserIcon } from './Icons';
+import { CONNECT_PATH, connectRequest } from '../lib/connect';
 import { openedFromHome } from '../lib/entry';
 import { BrandMark } from './BrandMark';
 
@@ -118,11 +121,13 @@ function LoginOverlay({ children }: { children: ReactNode }) {
 /** Login, or the first-run setup while the instance has no account yet. */
 function SignedOut({ via }: { via: boolean }) {
   const setup = useSetupStatus();
+  const { pathname } = useLocation();
   if (setup.isPending) return <main className="center"><Loading /></main>;
-  if (via && !setup.data?.needed) return <PassThrough />;
+  const joining = pathname === CONNECT_PATH && !!connectRequest()?.invite;
+  if (via && !setup.data?.needed && !joining) return <PassThrough />;
   return (
     <Suspense fallback={<main className="center"><Loading /></main>}>
-      {setup.data?.needed ? <SetupPage /> : <LoginPage />}
+      {setup.data?.needed ? <SetupPage /> : joining ? <JoinConnectPage /> : <LoginPage />}
     </Suspense>
   );
 }

@@ -37,6 +37,14 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# With a port taken, the tests would meet whatever answers there
+for at in "$port" "$demo_port" 5556; do
+  if (exec 3<> "/dev/tcp/127.0.0.1/$at") 2> /dev/null; then
+    echo "Port $at is taken by another program" >&2
+    exit 1
+  fi
+done
+
 "$engine" build -q -t app:e2e "$root" > /dev/null
 mkdir -m 777 "$work/mail" "$work/push"
 "$engine" run -d --name "$dex" --network host \

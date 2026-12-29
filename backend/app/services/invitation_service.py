@@ -413,14 +413,16 @@ class InvitationService:
         request: Request,
         response: Response,
         external: External,
+        user: User | None = None,
     ) -> InvitationAccepted:
-        """Finish a link after the provider: the link was found by its token before the redirect."""
+        """Finish a link after the provider: the link was found by its token before the redirect.
+        `user`: the provider's account is linked to this one already, which then joins."""
         found = self.db.get(model, row_id)
         if found is None or found.used_at is not None or found.expires_at <= utcnow():
             raise invalid()
         if kind_of(found) not in EXTERNAL_KINDS:
             raise invalid()
-        return self._accept_found(found, data, request, response, None, external)
+        return self._accept_found(found, data, request, response, user, external)
 
     def _accept_found(
         self,

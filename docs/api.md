@@ -11,6 +11,7 @@ In the profile, under **Keys for other apps**: give it a name ("Home Assistant")
 | read | `GET /api/v1/groups/{id}/today`, `/days`, `/shopping`; also `/plan` and `/pantry`, see [Stability](#stability) |
 | write the shopping list | `POST /api/v1/groups/{id}/shopping`, `PATCH /api/v1/groups/{id}/shopping/{item}` |
 | kitchen | `GET …/recipes`, `POST …/plan/entries`, `PATCH` and `DELETE …/plan/entries/{entry}`, `DELETE …/shopping/{item}`; only by [connecting](#connecting-vorzimma), from 1.8.0 |
+| invite | `POST /api/v1/connect/invitations`; only by [connecting](#inviting-somebody-from-there), from 1.9.0 |
 | meal plan as a calendar | `GET /api/v1/groups/{id}/plan.ics` and nothing else, see [The plan in a calendar](#the-plan-in-a-calendar) |
 
 A key belongs to its person and one household. When the person leaves the household, is deactivated or deletes the account, the key stops working. Revoking it in the profile takes effect at once. The profile lists when each key was used last; creating and revoking appear in the person's security log, and a wrong key appears among the failed attempts of the instance.
@@ -130,6 +131,22 @@ curl -X POST https://recipes.example.org/api/v1/connect/token -H "Content-Type: 
 
 A wrong secret uses the code up. Scopes this version does not know are left out, so an older kochma can be connected with a newer start page. `DELETE /api/v1/connect/token` with the key itself revokes it: that is how a start page ends the connection from its side.
 
+### Inviting somebody from there
+
+From 1.9.0. An admin of a household can let the start page bring others into it: then one invitation, made there, is enough for all the apps of the household.
+
+1. The start page also asks for `invite`. kochma says so in words, and only to an admin of the household chosen; for everybody else the scope is left out of the answer. A key made by hand never has it.
+2. When the invited person gets to kochma, the start page's server fetches a one-time link for them with the admin's key. It leads into the household of the key, as a member, and is valid for half an hour:
+
+```sh
+curl -X POST https://recipes.example.org/api/v1/connect/invitations -H "Authorization: Bearer ak_…"
+# 201 {"token": "…", "expires_at": "2026-12-29T10:30:00"}
+```
+
+3. It opens `/connect` for them as above, with `&invite=<token>` and, if it likes, `&name=…&username=…` as suggestions. kochma shows one page: which household, what the start page may do, and one button that makes the account (with the login provider or a password), joins and connects. Somebody with an account joins with that one.
+
+At most 20 links a day for each key. It stops working as soon as the owner of the key is no admin of the household any more, or the key is revoked; what it made stands in the security log.
+
 ## Errors
 
 Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
@@ -141,6 +158,7 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 403 | `token_not_allowed` | A key cannot use this address |
 | 403 | `token_missing_scope` | The key may not do this (`params.scope`: `read`, `shopping`, `kitchen` or `calendar`) |
 | 403 | `token_other_group` | The key is for another household |
+| 403 | `admin_only` | Only an admin of the household can invite: the owner of the key is none (any more) |
 | 404 | `connect_off` | `VORZIMMA_URL` is not set |
 | 404 | `group_not_found` | The person is not (any more) in this household |
 | 409 | `changed_elsewhere` | The line or the meal was changed meanwhile; read it again |
@@ -148,7 +166,7 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 422 | `date_out_of_range` | `date` is neither today nor tomorrow (`params.today`) |
 | 422 | `invalid_range` | `to` is before `from` |
 | 422 | `range_too_long` | More than 62 days at once |
-| 429 | `too_many_attempts` | Too many wrong keys from this address (valid ones go on); wait 15 minutes |
+| 429 | `too_many_attempts` | Too many wrong keys from this address (valid ones go on); wait 15 minutes. With `POST /connect/invitations`: 20 links in a day |
 
 ## Stability
 

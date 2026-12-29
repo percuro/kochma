@@ -31,7 +31,7 @@ from app.config import (
 )
 from app.errors import AppError
 from app.models.group import Invite
-from app.models.invitation import Invitation
+from app.models.invitation import PURPOSE_SIGNUP, Invitation
 from app.models.oidc_state import (
     PURPOSE_INVITE,
     PURPOSE_LINK,
@@ -47,7 +47,7 @@ from app.schemas.invitation import InvitationAccept
 from app.services import security_log, setup_service
 from app.services.auth_service import USERNAME_PATTERN, AuthService, cookie_settings, utcnow
 from app.services.client_address import client_ip
-from app.services.invitation_service import External, InvitationService
+from app.services.invitation_service import External, InvitationService, kind_of
 from app.services.login_rate_limiter import LoginRateLimiter
 from app.services.oidc_client import Identity, OidcClient, OidcError, get_client, pkce_pair
 
@@ -418,8 +418,19 @@ class OidcService:
             target_id = invitation.target_user_id if invitation is not None else None
         existing = self.find_identity(identity)
         # A reset link may re-link the account it belongs to; everything else needs a new subject
-        if existing is not None and (target_id is None or existing.user_id != target_id):
-            raise OidcFlowError("oidc_already_linked")
+        known = None
+        if existing is not None and existing.user_id != target_id:
+            # …but whoever has an account here joins with it: they said who they are, and to which link
+            if not self._joins_with_account(model, row_id):
+                raise OidcFlowError("oidc_already_linked")
+            known = existing.user
+            if not known.is_active:
+                raise OidcFlowError("account_disabled")
+            self._refresh(existing, identity)
+            if model is Invitation:
+                # A link for a new account; it stays usable for somebody who has none
+                self._sign_in(known, request, response)
+                return "/"
         payload = self._payload(row)
         data = InvitationAccept(
             token="-",
@@ -435,11 +446,19 @@ class OidcService:
             response,
             # Every link but a password reset creates the account
             External(attach=lambda user: self._attach(user, identity, new_account=target_id is None)),
+            user=known,
         )
+        if known is not None:
+            self._sign_in(known, request, response)
         logger.info("Link used through the OIDC provider (%s)", accepted.kind)
         if accepted.group_id is not None:
             return f"/g/{accepted.group_id}"
         return "/"
+
+    def _joins_with_account(self, model: type[Invite] | type[Invitation], row_id: int) -> bool:
+        """Links an existing account can be used for: into a group, or to make an account (which is there)."""
+        found = self.db.get(model, row_id)
+        return found is not None and kind_of(found) in ("group", PURPOSE_SIGNUP)
 
     def _setup(self, row, identity: Identity, request: Request, response: Response) -> str:
         payload = self._payload(row)
