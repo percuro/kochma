@@ -178,11 +178,12 @@ From 1.1.0, the first release, the parts other apps rely on are stable until 2.0
 - the meal plan as a calendar: `GET /api/v1/groups/{id}/plan.ics` (an all-day event per planned meal, as described [above](#the-plan-in-a-calendar))
 - `GET /api/health`
 - keys (`Authorization: Bearer ak_…`, for the calendar `?key=`) and their scopes `read`, `shopping` and `calendar`
+- from 1.9.0, how [vorzimma is connected](#connecting-vorzimma) and lets others in: `POST` and `DELETE /api/v1/connect/token`, `POST /api/v1/connect/invitations`
 - the form of errors and the codes in the table above
 
 Within 1.x their addresses, methods, status codes and fields of answers are not removed or renamed, a field that has a value does not become `null`, and a request needs nothing it did not need before. New optional fields of a request, new fields of an answer, new values of `kind` and new addresses and error codes can come in any release; a client should ignore what it does not know.
 
-`GET …/plan` and `GET …/pantry` can be read with a key too, but they answer with what the app's own pages show, and that changes with the app: use them for a look, and `…/today` for what has to keep working. The same goes for the scope `kitchen` and for [connecting](#connecting-vorzimma): vorzimma uses them and keeps up with them. Everything else under `/api/v1` is the app's own and may change in any release. With `API_DOCS=true` the OpenAPI description at `/api/openapi.json` marks every operation with `x-stability: stable` or `internal`.
+`GET …/plan` and `GET …/pantry` can be read with a key too, but they answer with what the app's own pages show, and that changes with the app: use them for a look, and `…/today` for what has to keep working. The same goes for the scope `kitchen`: vorzimma uses it and keeps up with it. Everything else under `/api/v1` is the app's own and may change in any release. With `API_DOCS=true` the OpenAPI description at `/api/openapi.json` marks every operation with `x-stability: stable` or `internal`. A test in every build compares the stable API with the one of 1.1.0, and how a start page connects with the one of 1.9.0.
 
 Something that is to go away is first marked as deprecated, in the OpenAPI description and in the changelog, and goes no earlier than 2.0.
 

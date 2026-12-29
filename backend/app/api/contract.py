@@ -1,11 +1,12 @@
 """The stable part of the API and the check that 1.x keeps it.
 
 Stable (until 2.0) are what other apps use with a key: today's summary, the shopping list (read,
-add, tick off), the meal plan as a calendar and the health check. Everything else under /v1 serves
-the web app and may change in a minor release, also what a key reaches
-beyond that: the week (/plan) and the pantry (/pantry), whose answers are the web app's pages, and
-what only the household's overview uses once it is connected (connect_service). The OpenAPI document
-marks every operation with `x-stability`.
+add, tick off), the meal plan as a calendar and the health check; and, from 1.9.0, how the
+household's overview collects its key, gives it back and invites (/connect). Everything else under
+/v1 serves the web app and may change in a minor release, also what a key reaches beyond that: the
+week (/plan) and the pantry (/pantry), whose answers are the web app's pages, and what only the
+household's overview uses once it is connected (connect_service). The OpenAPI document marks every
+operation with `x-stability`.
 
 `breaking_changes(baseline, current)` compares two stable schemas (see `stable_schema`). Additions
 are fine: new operations, new optional request fields, new response fields, new enum values. It
@@ -28,6 +29,10 @@ STABLE_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/v1/groups/{group_id}/shopping"),
         ("PATCH", "/v1/groups/{group_id}/shopping/{item_id}"),
         ("GET", "/v1/groups/{group_id}/plan.ics"),
+        # Between the servers of two apps, which are not updated on the same day
+        ("POST", "/v1/connect/token"),
+        ("DELETE", "/v1/connect/token"),
+        ("POST", "/v1/connect/invitations"),
     }
 )
 # Reachable with a key, but not frozen (see above)

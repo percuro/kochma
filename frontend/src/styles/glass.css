@@ -266,6 +266,11 @@ dialog .toast { bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
 .key-box > p, .key-box > div { flex: 0 0 auto; }
 .key-box input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-sm); }
 .key-box .button-row { margin-top: 0; }
+/* A link for the phone of whoever stands beside you: always dark on light, or no camera reads it */
+.qr { display: grid; justify-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; }
+.qr svg { width: min(100%, 15rem); height: auto; border-radius: var(--radius-m); background: #fff; }
+.qr path { fill: #000; }
+.qr figcaption { font-size: var(--text-sm); text-align: center; }
 /* On a phone a row of buttons across the sheet */
 @media (max-width: 37.49rem) { .button-row.wide .button { flex: 1; justify-content: center; } }
 
@@ -286,6 +291,10 @@ dialog .toast { bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
 .grab .text { margin: 0.5rem 0 0; color: var(--text); }
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.375rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); }
 .sheet-body:focus-visible { outline-offset: -4px; }
+/* The last row of a longer form: at the lower edge of the sheet as long as the form goes on below it */
+.sheet-body .save { position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem calc(-1.25rem - env(safe-area-inset-bottom)); padding: 0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); background: var(--glass-2); }
+.sheet-body .save .button { margin-top: 0; }
+.sheet-body:has(.save) { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
 .sheet .button.wide { display: flex; justify-content: center; width: 100%; min-height: 3.25rem; margin-top: 1rem; }
 @media (min-width: 52.5rem) {
   .sheet > .panel { inset: 50% 0 auto; translate: 0 -50%; border-bottom: 1px solid transparent; border-radius: var(--round-sheet); max-height: calc(100% - 4rem); }

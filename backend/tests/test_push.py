@@ -203,7 +203,7 @@ class SubscriptionTest(PushMixin, unittest.TestCase):
         self.assertEqual(code(other.post("/v1/account/push-test"), 409), "push_not_subscribed")
         self.assertEqual(self.alex.post("/v1/account/push-test").status_code, 202)
         [message] = self.stub.messages(self.alex_device)
-        self.assertEqual(message["title"], "Benachrichtigungen funktionieren")
+        self.assertEqual(message["title"], "Mitteilungen funktionieren")
         self.assertEqual(self.stub.messages(self.sam_device), [])
         _endpoint, _body, headers = self.stub.sent[0]
         self.assertEqual(headers["Content-Encoding"], "aes128gcm")

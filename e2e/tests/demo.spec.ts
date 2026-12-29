@@ -20,7 +20,7 @@ test('a visitor logs in with the account the page names and tries the sample hou
   await expect(page.getByLabel('Benutzername')).toHaveValue('demo');
   expect(await axeViolations(page, 'demo login')).toEqual([]);
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-  await expect(page.getByRole('note').filter({ hasText: 'Demo – alle teilen sich dieses Konto' })).toBeVisible();
+  await expect(page.getByRole('note').filter({ hasText: 'Demo – alle teilen sich diesen Zugang' })).toBeVisible();
 
   const me = await (await page.request.get('/api/v1/auth/me')).json();
   const groups = new Map<string, number>(me.groups.map((g: { name: string; id: number }) => [g.name, g.id]));

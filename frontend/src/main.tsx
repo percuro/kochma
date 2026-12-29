@@ -46,5 +46,7 @@ function render() {
 
 // The texts of the language the app starts in (the profile's, as far as the offline copy knows it)
 const language = resolveLanguage(queryClient.getQueryData<Me>(ME_KEY)?.locale);
+// The shortcuts at the icon are part of the manifest, and that has one language (vite.config.ts)
+if (language === 'de') document.querySelector('link[rel="manifest"]')?.setAttribute('href', '/manifest.de.webmanifest');
 // (after an update the old chunk may be gone: loadChunk reloads once to get the new one)
 void loadChunk(() => loadMessages(language)).then(render);

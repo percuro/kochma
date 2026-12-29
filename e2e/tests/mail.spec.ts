@@ -46,7 +46,7 @@ test('confirm an e-mail address, then get a new password by mail', async ({ brow
   await fresh.page.getByLabel('Neues Passwort (mind. 12 Zeichen)').fill('reset-by-mail-123');
   await fresh.page.getByLabel('Passwort wiederholen').fill('reset-by-mail-123');
   await fresh.page.getByRole('button', { name: 'Passwort setzen' }).click();
-  await expect(fresh.page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+  await expect(fresh.page.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
   await fresh.context.close();
 });
 

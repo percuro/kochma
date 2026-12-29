@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from './feedback-context';
+import { ShareLink } from './ShareLink';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useMeta } from '../hooks/useMeta';
 import { useOnline } from '../hooks/useOnline';
@@ -21,7 +22,6 @@ export function ShareRecipe({ recipe }: { recipe: Recipe }) {
   const meta = useMeta();
   const { confirm, toast } = useFeedback();
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const path = `/v1/groups/${gid}/recipes/${recipe.id}/share`;
   const refresh = () => queryClient.invalidateQueries({ queryKey: groupKey(gid) });
   const make = useMutation({
@@ -42,22 +42,6 @@ export function ShareRecipe({ recipe }: { recipe: Recipe }) {
   if (!meta.data?.recipe_sharing) return null;
   const link = recipe.share ?? null;
 
-  const copy = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      // Not allowed: the field stays selectable
-    }
-  };
-  const pass = async (url: string) => {
-    if (!navigator.share) return copy(url);
-    try {
-      await navigator.share({ title: recipe.title, url });
-    } catch {
-      // Sharing cancelled
-    }
-  };
   const ask = async () => {
     if (await confirm(s.takeBackConfirm, { confirmLabel: s.takeBack, danger: true })) takeBack.mutate();
   };
@@ -65,22 +49,15 @@ export function ShareRecipe({ recipe }: { recipe: Recipe }) {
   return (
     <>
       <button type="button" className="link-button" aria-expanded={link ? open : undefined} disabled={!link && (!online || make.isPending)}
-        onClick={() => { setCopied(false); if (link) setOpen((now) => !now); else make.mutate(); }}>
+        onClick={() => { if (link) setOpen((now) => !now); else make.mutate(); }}>
         {link ? s.shared : s.share}
       </button>
       {open && link && (
         <div className="notice key-box share-box">
           <p className="m-0">{s.hint}</p>
-          <input readOnly value={link.url} onFocus={(e) => e.target.select()} aria-label={s.link} spellCheck={false} />
-          <div className="button-row mt-0">
-            <button type="button" className="button primary" onClick={() => void pass(link.url)}>
-              {typeof navigator.share === 'function' ? s.pass : copied ? s.copied : s.copy}
-            </button>
-            {typeof navigator.share === 'function' && (
-              <button type="button" className="button" onClick={() => void copy(link.url)}>{copied ? s.copied : s.copy}</button>
-            )}
+          <ShareLink url={link.url} label={s.link} title={recipe.title} words={t.common.link}>
             <button type="button" className="button" disabled={!online || takeBack.isPending} onClick={() => void ask()}>{s.takeBack}</button>
-          </div>
+          </ShareLink>
         </div>
       )}
       {(make.isError || takeBack.isError) && <p className="error" role="alert">{errorText(make.error ?? takeBack.error)}</p>}

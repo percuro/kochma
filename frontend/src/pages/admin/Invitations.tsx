@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CopyField } from '../../components/CopyField';
+import { APP_NAME } from '../../app/brand';
 import { useFeedback } from '../../components/feedback-context';
+import { ShareLink } from '../../components/ShareLink';
 import { INVITATIONS_KEY } from '../../hooks/useAdmin';
 import { useFormat } from '../../hooks/useFormat';
 import { useMeta } from '../../hooks/useMeta';
@@ -35,9 +36,9 @@ export function InviteForm() {
         <p className="m-0" role="status">
           {create.data.email_sent && create.variables ? a.sentTo(create.variables) : a.linkReady} {a.validUntil(f.date(create.data.expires_at))}
         </p>
-        <CopyField value={create.data.url} label={a.link} copy={t.common.copy} copied={t.common.copied}>
+        <ShareLink url={create.data.url} label={a.link} title={APP_NAME} words={t.common.link}>
           <button type="button" className="button" onClick={() => create.reset()}>{a.inviteAnother}</button>
-        </CopyField>
+        </ShareLink>
       </div>
     );
   }

@@ -18,7 +18,7 @@ test('without a connection the app starts with the household this device loaded 
   await page.reload();
   await expect(page.getByText('Offline – du siehst den Stand')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: group.name })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Rezepte' }).click();
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Rezepte' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Rezepte' })).toBeVisible();
 
   await context.setOffline(false);

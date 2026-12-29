@@ -42,18 +42,9 @@ body { font-variant-numeric: tabular-nums; }
 .tabs-inline > * { flex: none; }
 .tabs-inline::-webkit-scrollbar, .chips.scroll::-webkit-scrollbar { display: none; }
 /* Collapsible card (password, deleting): the heading is the toggle */
-details.card > summary { list-style: none; }
-details.card > summary::-webkit-details-marker { display: none; }
-/* The marker is not read out (alternative text ""); browsers without that syntax keep the first */
-details.card > summary::before { content: "▸"; content: "▸" / ""; color: var(--muted); }
-details.card[open] > summary::before { transform: rotate(90deg); }
 h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
 /* Security log: failed attempts and blocks get a mark at the start; the text itself says what happened */
 .security-log .row.warn { box-shadow: inset 3px 0 0 var(--warn-text); padding-left: var(--space-3); }
-
-@media (prefers-reduced-motion: no-preference) {
-  details.card > summary::before { transition: transform var(--dur-1) var(--ease); }
-}
 
 /* ---------- A place without content yet ---------- */
 .card.soon { display: flex; align-items: flex-start; gap: var(--space-3); color: var(--muted); }
@@ -332,11 +323,6 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 .picture.small.initial { font-size: var(--text-base); }
 .picture-row { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .emoji-choice { margin-bottom: var(--space-3); }
-.emoji-choice > summary { min-height: var(--tap); align-items: center; font-weight: 600; cursor: pointer; }
-.emoji-choice > summary { list-style: none; }
-.emoji-choice > summary::-webkit-details-marker { display: none; }
-.emoji-choice > summary::before { content: "▸"; content: "▸" / ""; color: var(--muted); }
-.emoji-choice[open] > summary::before { transform: rotate(90deg); }
 .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tap), 1fr)); gap: var(--space-1); margin: var(--space-2) 0 var(--space-3); }
 .emoji-grid button {
   min-height: var(--tap); padding: 0; border: 1px solid transparent; border-radius: var(--radius-m);
@@ -407,7 +393,7 @@ button.row { width: 100%; border: 0; background: none; font: inherit; text-align
 
 /* Form */
 textarea { resize: vertical; line-height: 1.5; }
-.preview > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; font-size: var(--text-sm); color: var(--muted); }
+.preview > summary { font-size: var(--text-sm); color: var(--muted); }
 .preview table { font-size: var(--text-sm); }
 .photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: var(--space-3); }
 .photo-grid li { display: grid; gap: var(--space-2); }
@@ -502,7 +488,6 @@ article > .card { margin-top: var(--space-5); }
 /* Recipes, other sites: the title takes the line, the buttons wrap below it on a phone */
 .web-title { flex-basis: 14rem; }
 .from-browser { margin-top: var(--space-4); }
-.from-browser summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
 .from-browser h3 { font-size: var(--text-base); margin: var(--space-4) 0 var(--space-2); }
 .from-browser textarea { width: 100%; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
@@ -582,8 +567,6 @@ details.more-fields > summary .subtle { font-weight: 400; }
 details.nutrition { margin-top: var(--space-3); border-top: 1px solid var(--hair); }
 details.nutrition > summary { font-weight: 400; font-size: var(--text-sm); align-items: baseline; padding: var(--space-2) 0; }
 details.nutrition > summary b { font-weight: 600; }
-details.nutrition > summary::before { content: "▸"; content: "▸" / ""; color: var(--muted); }
-details.nutrition[open] > summary::before { transform: rotate(90deg); }
 .nutrition-table { width: 100%; max-width: 22rem; border-collapse: collapse; font-size: var(--text-sm); margin: 0 0 var(--space-3); }
 .nutrition-table th { text-align: left; font-weight: 400; padding: var(--space-1) 0; }
 .nutrition-table td { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

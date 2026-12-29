@@ -280,7 +280,10 @@ a.stat:hover { border-color: var(--border-strong); }
 .notice.error-box { background: var(--danger-bg); color: var(--danger-text); }
 .notice a { color: inherit; font-weight: 600; }
 
+/* Nothing there yet: one sentence, and the one step that changes it */
 .empty { padding: var(--space-5) 0; color: var(--muted); }
+.empty > p { margin: 0; max-width: 34rem; text-wrap: pretty; }
+.empty > p + :is(.button, .button-row) { margin-top: var(--space-3); }
 
 table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 th, td { text-align: left; padding: var(--space-2) var(--space-1); border-bottom: 1px solid var(--border); }
@@ -288,7 +291,19 @@ th.num, td.num { text-align: right; }
 tfoot th, tfoot td { font-weight: 600; border-bottom: 0; }
 .table-wrap { overflow-x: auto; }
 
-details > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+/* What is one level deeper: closed, with a mark that turns when it opens */
+details > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: var(--space-2); font-weight: 600; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸"; content: "▸" / ""; flex: none; color: var(--muted); }
+details[open] > summary::before { transform: rotate(90deg); }
+/* The second stage of a form (MoreFields.tsx): its name and what holds while it is closed */
+.more-fields > summary { padding: var(--space-1) 0; }
+.more-fields > summary > .main { min-width: 0; display: grid; }
+.more-fields > summary .meta { color: var(--muted); font-size: var(--text-sm); font-weight: 400; }
+.more-fields > .form { padding: var(--space-2) 0 var(--space-1); }
+@media (prefers-reduced-motion: no-preference) {
+  details > summary::before { transition: transform var(--dur-1) var(--ease); }
+}
 
 /* ---------- Mosaic: a view made of panes ---------- */
 /* One column on a phone in the order of the markup, two from 600 px, twelve tracks from 840 px.

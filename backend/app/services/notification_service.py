@@ -63,7 +63,7 @@ def naive_utc(now: datetime) -> datetime:
 
 def _test_text(locale: str) -> tuple[str, str]:
     if locale == "de":
-        return "Benachrichtigungen funktionieren", "So sehen Erinnerungen auf diesem Gerät aus."
+        return "Mitteilungen funktionieren", "So sehen Erinnerungen auf diesem Gerät aus."
     return "Notifications work", "This is how reminders look on this device."
 
 

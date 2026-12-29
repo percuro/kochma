@@ -7,6 +7,8 @@ From 1.1.0, the first release, the parts that other apps, scripts and operators 
 - **One invitation for all apps:** an admin of a household who connects vorzimma can let it invite others into this household. Whoever gets an invitation in vorzimma then comes to a single page here: it says which household it is and what vorzimma may do, makes the account and connects, in one go. Before, that was a link of its own, an account and connecting, one after the other. See [docs/api.md](docs/api.md#inviting-somebody-from-there).
 - **An invitation with an account that is there:** opened with the login provider, a link into a household no longer says that this login already belongs to an account; it joins with that account.
 - After logging in with the provider, the page that was asked for opens, not always the start page.
+- **The same words in all apps of the household,** and one way to share a link, as a QR code too.
+- A long press on the app's icon opens the shopping list or the ways to add a recipe (Android and desktop).
 - No migration.
 
 ## 1.8.1 (2026-12-28)

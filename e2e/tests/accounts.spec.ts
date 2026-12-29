@@ -38,7 +38,7 @@ test('change the password, see the devices, log in with the new password', async
   await fresh.page.getByLabel('Benutzername').fill(username);
   await fresh.page.getByLabel('Passwort').fill('another-password-789');
   await fresh.page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-  await expect(fresh.page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+  await expect(fresh.page.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
 
   // The own security log shows the change and the logins
   await fresh.page.goto('/profile');
@@ -129,7 +129,7 @@ test('admin: invitation link, password reset link, deactivate', async ({ browser
   await reset.page.getByLabel('Neues Passwort (mind. 12 Zeichen)').fill('reset-password-321');
   await reset.page.getByLabel('Passwort wiederholen').fill('reset-password-321');
   await reset.page.getByRole('button', { name: 'Passwort setzen' }).click();
-  await expect(reset.page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+  await expect(reset.page.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
 
   // Deactivating logs Alex out everywhere
   await person.getByRole('button', { name: /^Deaktivieren/ }).click();

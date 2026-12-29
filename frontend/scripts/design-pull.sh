@@ -44,13 +44,20 @@ else
   commit=$(git -C "$src" rev-parse HEAD)
 fi
 
+# This script first and then again: it knows which files belong to this version
+self="$frontend/scripts/design-pull.sh"
+if [ "$check" = 0 ] && ! cmp -s "$src/tools/design-pull.sh" "$self"; then
+  cp "$src/tools/design-pull.sh" "$self.new" && mv "$self.new" "$self"
+  [ -n "${DESIGN_DIR:-}" ] || rm -rf "$src"
+  exec sh "$self" "$@"
+fi
+
 status=0
 put() { # file in the design language, file in this app
   [ -f "$src/$1" ] || { echo "missing in the design language: $1" >&2; exit 1; }
   if [ "$check" = 1 ]; then
     cmp -s "$src/$1" "$frontend/$2" || { echo "differs from $ref: frontend/$2"; status=1; }
   else
-    # A new file moved into place: this script replaces itself while it runs
     cmp -s "$src/$1" "$frontend/$2" || {
       mkdir -p "$(dirname "$frontend/$2")"
       cp "$src/$1" "$frontend/$2.new" && mv "$frontend/$2.new" "$frontend/$2"
@@ -68,13 +75,19 @@ put shared/glass.test.ts src/styles/glass.test.ts
 put shared/Icons.tsx src/components/Icons.tsx
 put shared/AppearanceChoice.tsx src/components/AppearanceChoice.tsx
 put shared/CopyField.tsx src/components/CopyField.tsx
+put shared/MoreFields.tsx src/components/MoreFields.tsx
 put shared/Options.tsx src/components/Options.tsx
 put shared/SettingRow.tsx src/components/SettingRow.tsx
+put shared/ShareLink.tsx src/components/ShareLink.tsx
 put shared/appearance.ts src/lib/appearance.ts
 put shared/appearance.test.ts src/lib/appearance.test.ts
 put shared/touch.ts src/lib/touch.ts
+put shared/qr.ts src/lib/qr.ts
+put shared/qr.test.ts src/lib/qr.test.ts
+put shared/words.test.ts src/i18n/words.test.ts
 put shared/useSheet.ts src/hooks/useSheet.ts
 put shared/useOpenSheet.ts src/hooks/useOpenSheet.ts
+put shared/usePageChange.ts src/hooks/usePageChange.ts
 put shared/fonts/instrument-sans-latin-wght-normal.woff2 src/assets/fonts/instrument-sans-latin-wght-normal.woff2
 put shared/fonts/OFL.txt src/assets/fonts/OFL.txt
 put tools/design-pull.sh scripts/design-pull.sh

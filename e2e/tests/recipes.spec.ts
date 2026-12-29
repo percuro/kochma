@@ -72,7 +72,7 @@ test('cook step by step with a timer; the recipe remembers when it was cooked', 
   await expect(page.getByText('Zwiebel im Öl anschwitzen.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Zurück' })).toBeDisabled();
   // Cooking has the whole screen: no bars of the app, its own way out, the next step at the bottom
-  await expect(page.getByRole('navigation', { name: 'Bereiche' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Seiten' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Kochen beenden' })).toBeVisible();
   const next = await page.getByRole('button', { name: 'Weiter' }).boundingBox();
   expect(next!.y + next!.height).toBeGreaterThan(page.viewportSize()!.height - 40);

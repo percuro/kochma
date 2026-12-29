@@ -19,7 +19,22 @@ function icon(file: string): string {
   return `/${file}?v=${createHash('sha256').update(content).digest('hex').slice(0, 8)}`
 }
 
-/** Fills %APP_NAME%-style placeholders in index.html, versions the icons and emits the web app manifest. */
+/**
+ * What a long press on the app's icon offers (Android and desktop; iOS has nothing like it for web
+ * apps). A manifest has one language, so there is one for each; main.tsx picks the German one.
+ */
+const SHORTCUTS = {
+  'manifest.webmanifest': [
+    { name: 'Shopping list', url: '/?open=shopping' },
+    { name: 'Add a recipe', url: '/?open=add' },
+  ],
+  'manifest.de.webmanifest': [
+    { name: 'Einkaufsliste', url: '/?open=shopping' },
+    { name: 'Rezept hinzufügen', url: '/?open=add' },
+  ],
+}
+
+/** Fills %APP_NAME%-style placeholders in index.html, versions the icons and emits the web app manifests. */
 function brand(): Plugin {
   const values: Record<string, string> = { APP_NAME, APP_SHORT_NAME, THEME_COLOR, THEME_COLOR_DARK }
   return {
@@ -29,32 +44,36 @@ function brand(): Plugin {
         .replace(/%(APP_NAME|APP_SHORT_NAME|THEME_COLOR_DARK|THEME_COLOR)%/g, (_, key) => values[key])
         .replace(/href="\/(icon\.svg|apple-touch-icon\.png)"/g, (_, file) => `href="${icon(file)}"`),
     generateBundle() {
-      this.emitFile({
-        type: 'asset',
-        fileName: 'manifest.webmanifest',
-        source: JSON.stringify(
-          {
-            name: APP_NAME,
-            short_name: APP_SHORT_NAME,
-            start_url: '/',
-            scope: '/',
-            display: 'standalone',
-            background_color: BACKGROUND_COLOR,
-            theme_color: THEME_COLOR,
-            // "Share" in another app offers the installed web app (Android; iOS has no such thing for web apps):
-            // the link or text arrives at /share and goes on to the recipe import
-            share_target: { action: '/share', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
-            icons: [
-              { src: icon('icon-192.png'), sizes: '192x192', type: 'image/png' },
-              { src: icon('icon-512.png'), sizes: '512x512', type: 'image/png' },
-              { src: icon('icon.svg'), sizes: 'any', type: 'image/svg+xml' },
-              { src: icon('icon-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-            ],
-          },
-          null,
-          2,
-        ),
-      })
+      for (const [fileName, shortcuts] of Object.entries(SHORTCUTS)) {
+        this.emitFile({
+          type: 'asset',
+          fileName,
+          source: JSON.stringify(
+            {
+              id: '/',
+              name: APP_NAME,
+              short_name: APP_SHORT_NAME,
+              start_url: '/',
+              scope: '/',
+              display: 'standalone',
+              background_color: BACKGROUND_COLOR,
+              theme_color: THEME_COLOR,
+              // "Share" in another app offers the installed web app (Android; iOS has no such thing for web apps):
+              // the link or text arrives at /share and goes on to the recipe import
+              share_target: { action: '/share', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
+              icons: [
+                { src: icon('icon-192.png'), sizes: '192x192', type: 'image/png' },
+                { src: icon('icon-512.png'), sizes: '512x512', type: 'image/png' },
+                { src: icon('icon.svg'), sizes: 'any', type: 'image/svg+xml' },
+                { src: icon('icon-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+              ],
+              shortcuts,
+            },
+            null,
+            2,
+          ),
+        })
+      }
     },
   }
 }

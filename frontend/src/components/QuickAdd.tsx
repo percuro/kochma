@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useMeta } from '../hooks/useMeta';
+import { useOpenSheet } from '../hooks/useOpenSheet';
 import { useT } from '../i18n';
 import { ApiError, apiFetch, errorText } from '../lib/api';
 import { isSocialUrl, toBase64 } from '../lib/import-photos';
@@ -66,7 +67,8 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
   // The link of a post whose text has to be pasted: the source of what comes next
   const [link, setLink] = useState<string | null>(null);
   const [choice, setChoice] = useState<RecipeDraft[] | null>(null);
-  const [ways, setWays] = useState(false);
+  // In the address: a shortcut at the app's icon leads here
+  const [open, show] = useOpenSheet();
   const [focused, setFocused] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const base = `/v1/groups/${gid}/recipes`;
@@ -185,7 +187,7 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
             autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go" />
           <button type="submit" className="button primary icon" disabled={run.isPending || !value.trim()}
             aria-label={run.isPending ? q.adding : q.add} title={q.add}><PlusIcon /></button>
-          <button type="button" className="button quiet" onClick={() => setWays(true)}>{q.otherWays}</button>
+          <button type="button" className="button quiet" onClick={() => show('add')}>{q.otherWays}</button>
           {ai && <input ref={picker} type="file" hidden accept="image/jpeg,image/png,image/webp,image/avif,image/heic" multiple onChange={pick}
             aria-label={q.photoLabel} />}
         </div>
@@ -200,12 +202,12 @@ export function QuickAdd({ shared }: { shared?: Shared | null }) {
           </p>
         )}
       </form>
-      {ways && (
-        <Sheet name={q.otherWaysTitle} onClose={() => setWays(false)}>
+      {open === 'add' && (
+        <Sheet name={q.otherWaysTitle} onClose={() => show(null)}>
           <ul className="group more-list">
             {ai && (
               <li>
-                <button type="button" className="row" disabled={run.isPending} onClick={() => { setWays(false); picker.current?.click(); }}>
+                <button type="button" className="row" disabled={run.isPending} onClick={() => { show(null); picker.current?.click(); }}>
                   <span className="main"><span className="title">{q.wayPhotos}</span><span className="meta">{q.wayPhotosHint}</span></span>
                   <ChevronRightIcon />
                 </button>

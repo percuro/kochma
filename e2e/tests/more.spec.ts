@@ -5,7 +5,7 @@ test('"More" is the fifth tab; everything of the household is one tap from it', 
   const { group } = await createHousehold(request);
   const g = `/g/${group.id}`;
   await page.goto(`${g}/plan`);
-  const navigation = page.getByRole('navigation', { name: 'Bereiche' });
+  const navigation = page.getByRole('navigation', { name: 'Seiten' });
   await navigation.getByRole('link', { name: 'Mehr' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Mehr' })).toBeVisible();
   expect(await axeViolations(page, 'more')).toEqual([]);

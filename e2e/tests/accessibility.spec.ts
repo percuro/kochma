@@ -179,7 +179,7 @@ test('after a change of page the focus is at the content and the page is announc
   // Not on the first load: the browser announces the page itself
   await expect(page.locator('#page-announcer')).toHaveText('');
 
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Einkauf' }).click();
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Einkauf' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Einkaufsliste' })).toBeVisible();
   await expect(page.locator('main#content')).toBeFocused();
   await expect(page.locator('#page-announcer')).toHaveText('Einkaufsliste');

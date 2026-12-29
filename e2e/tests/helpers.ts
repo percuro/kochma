@@ -65,7 +65,7 @@ export async function joinByInvite(browser: Browser, request: APIRequestContext,
   await page.goto(invite.url);
   await fillAccount(page, name, username);
   await page.getByRole('button', { name: 'Zugang anlegen und beitreten' }).click();
-  await expect(page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
   return { context, page, username };
 }
 

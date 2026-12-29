@@ -44,7 +44,7 @@ test('cooking: the step, its timer and the way on; the next step takes the focus
     - button "Weiter"
   `);
   // No navigation of the app while cooking: the step has the screen
-  await expect(page.getByRole('navigation', { name: 'Bereiche' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Seiten' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Weiter' }).click();
   const step = page.getByRole('region', { name: 'Aktueller Schritt' });
@@ -99,8 +99,8 @@ test('the recipe list: one link per recipe that says whom it does not suit, afte
       - listitem:
         - link /^Shakshuka 35 Min · Pfanne, vegetarisch ?, nicht für ${eaters[0].name}$/
   `);
-  await expect(page.getByRole('navigation', { name: 'Bereiche' })).toMatchAriaSnapshot(`
-    - navigation "Bereiche":
+  await expect(page.getByRole('navigation', { name: 'Seiten' })).toMatchAriaSnapshot(`
+    - navigation "Seiten":
       - link "Plan"
       - link "Rezepte"
       - link "Einkauf"

@@ -101,7 +101,7 @@ test('milk every week: set on a line of the list, kept under More', async ({ pag
   await expect(page.getByLabel('Regelmäßig kaufen')).toHaveValue('7');
   await page.getByRole('button', { name: 'Abbrechen' }).click();
 
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Mehr' }).click();
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Mehr' }).click();
   await page.getByRole('link', { name: /^Feste Einkäufe/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Feste Einkäufe' })).toBeVisible();
   const list = page.getByRole('list', { name: 'Feste Einkäufe' }).getByRole('listitem');

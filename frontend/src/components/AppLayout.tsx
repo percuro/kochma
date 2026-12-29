@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useLocation, useMatch, useNavigationType, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useMatch, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../lib/types';
 import { ME_KEY, useMe } from '../hooks/useMe';
@@ -8,6 +8,7 @@ import { useSetupStatus } from '../hooks/useSetupStatus';
 import { useMeta } from '../hooks/useMeta';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { useViaProvider } from '../hooks/useViaProvider';
+import { ANNOUNCER_ID, usePageChange } from '../hooks/usePageChange';
 import { errorText } from '../lib/api';
 import { loginReturnPath, startOidc } from '../lib/oidc';
 import { isValidGroupId } from '../hooks/useGroupData';
@@ -172,7 +173,7 @@ function SignedIn({ me }: { me: Me }) {
   const inGroup = gid !== null && isValidGroupId(gid);
   // Cooking takes the whole screen: hands are wet, and nothing else is wanted. The view has its own way out
   const immersive = useMatch('/g/:groupId/recipes/:recipeId/cook') !== null;
-  usePageChange();
+  usePageChange(APP_NAME);
 
   return (
     <SessionContext.Provider value={me}>
@@ -223,62 +224,6 @@ function NavItem({ to, icon, also, children }: { to: string; icon: ReactNode; al
     </>
   );
   return here ? <Link to={to} className="active" aria-current="page" viewTransition>{content}</Link> : <NavLink to={to} viewTransition>{content}</NavLink>;
-}
-
-/**
- * The window title follows the heading of the page ("Recipes · <name>"): an installed
- * app shows it in its window and in the task switcher, a browser in its tab.
- *
- * After a change of page (not on the first load, not after a redirect) the focus moves to the
- * start of the content, as after a page load, and the new heading is announced once it shows.
- */
-const ANNOUNCER_ID = 'page-announcer';
-
-function announce(text: string) {
-  const region = document.getElementById(ANNOUNCER_ID);
-  if (region) region.textContent = text;
-}
-
-function usePageChange() {
-  const { pathname } = useLocation();
-  const navigationType = useNavigationType();
-  const firstPath = useRef(true);
-  const announcePending = useRef(false);
-
-  useEffect(() => {
-    if (firstPath.current) {
-      firstPath.current = false;
-      return;
-    }
-    if (navigationType === 'REPLACE') return;
-    const main = document.getElementById('content');
-    main?.focus({ preventScroll: true });
-    // A page that still loads its data gets its heading later; the observer below announces it then
-    const heading = main?.querySelector('h1')?.textContent?.trim();
-    announcePending.current = !heading;
-    announce(heading ?? '');
-  }, [pathname, navigationType]);
-
-  useEffect(() => {
-    const main = document.getElementById('content');
-    if (!main) return;
-    const update = () => {
-      const heading = main.querySelector('h1')?.textContent?.trim();
-      const title = heading ? `${heading} · ${APP_NAME}` : APP_NAME;
-      if (document.title !== title) document.title = title;
-      if (heading && announcePending.current) {
-        announcePending.current = false;
-        announce(heading);
-      }
-    };
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(main, { childList: true, subtree: true, characterData: true });
-    return () => {
-      observer.disconnect();
-      document.title = APP_NAME;
-    };
-  }, []);
 }
 
 /** Offers a reload when the service worker has a new version (see main.tsx). */
