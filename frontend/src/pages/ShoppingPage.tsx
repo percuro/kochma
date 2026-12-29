@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BasketIcon, ChevronRightIcon, PencilIcon, PlusIcon } from '../components/Icons';
+import { HomeScreenHint } from '../components/HomeScreenHint';
+import { BasketIcon, ChevronRightIcon, PencilIcon } from '../components/Icons';
 import { PrintButton } from '../components/PrintButton';
 import { queryState } from '../components/queryState';
+import { ShoppingEntry } from '../components/ShoppingEntry';
 import { Tick } from '../components/Tick';
 import { useFormat } from '../hooks/useFormat';
-import { groupKey, useGroupId, useGroupQuery } from '../hooks/useGroupData';
+import { groupKey, useGroupId, useGroupQuery, useParts } from '../hooks/useGroupData';
 import { useMoney } from '../hooks/useMoney';
 import { useAisles, useShopping, useStaples, useStores } from '../hooks/useKitchen';
-import { ScanButton } from '../components/ScanButton';
+import { useDemo } from '../hooks/useMeta';
+import { useOnline } from '../hooks/useOnline';
+import { PHOTO_TYPES, useProductPhoto } from '../hooks/useProductPhoto';
+import { useWakeLock } from '../hooks/useWakeLock';
 import { ProductPicture } from '../components/ProductPicture';
 import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
@@ -25,6 +30,8 @@ import type { Aisle, ListCost, ShoppingItem, ShoppingList } from '../lib/types';
 const REFRESH_MS = 5_000;
 /** A line just ticked stays where it was for a moment, so the list does not move under the thumb. */
 const SETTLE_MS = 1_500;
+/** Nothing ticked for this long: no longer in the shop, and the screen may go dark again. */
+const SHOPPING_MS = 10 * 60_000;
 
 export function ShoppingPage() {
   const t = useT();
@@ -41,7 +48,7 @@ export function ShoppingPage() {
     setStoreId(next);
     writeStore(gid, next);
   };
-  const [text, setText] = useState('');
+  const parts = useParts();
   const [editing, setEditing] = useState<number | null>(null);
 
   // Not while offline (nothing to fetch) and not while a line is being changed (it would move under the fingers)
@@ -67,37 +74,39 @@ export function ShoppingPage() {
     });
     if (held) timers.current.set(itemId, setTimeout(() => settle(itemId, false), SETTLE_MS));
   };
+  // Someone is in the shop: from the first tick on the screen stays on, and what is read at home is out of the way
+  const [ticked, setTicked] = useState(0);
+  useEffect(() => {
+    if (!ticked) return undefined;
+    const timer = setTimeout(() => setTicked(0), SHOPPING_MS);
+    return () => clearTimeout(timer);
+  }, [ticked]);
+  const inShop = ticked > 0;
+  useWakeLock(inShop);
+
   const act = (action: ShoppingAction) => {
-    if (action.kind === 'check') settle(action.itemId, action.checked);
+    if (action.kind === 'check') {
+      settle(action.itemId, action.checked);
+      if (action.checked) setTicked((n) => n + 1);
+    }
     send(action);
   };
 
   const open = useMemo(() => (items ?? []).filter((item) => !item.checked || settling.has(item.id)), [items, settling]);
   const done = useMemo(() => (items ?? []).filter((item) => item.checked && !settling.has(item.id)), [items, settling]);
-  const cart = useMemo(() => inCart(items ?? []).length, [items]);
+  const cart = useMemo(() => (parts.pantry ? inCart(items ?? []).length : 0), [items, parts.pantry]);
+  const onList = useMemo(() => new Set((items ?? []).filter((item) => !item.checked).map((item) => item.product.id)), [items]);
   const groups = useMemo(
     () => byAisle(open, aisles.data ?? [], s.noAisle, store, store ? s.notAt(store.name) : ''),
     [open, aisles.data, s, store],
   );
 
-  const add = (event: FormEvent) => {
-    event.preventDefault();
-    const line = text.trim();
-    if (!line) return;
-    act({ kind: 'add', text: line });
-    setText('');
-  };
-
   const state = queryState([query], !!items);
   return (
     <>
       <h1>{s.title}</h1>
-      <form className="add-row" onSubmit={add}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={s.placeholder} aria-label={s.addLabel}
-          maxLength={300} autoComplete="off" enterKeyHint="done" />
-        <button type="submit" className="button primary icon" disabled={!text.trim()} aria-label={s.add} title={s.add}><PlusIcon /></button>
-        <ScanButton mode="shopping" addToList={(line) => act({ kind: 'add', text: line })} />
-      </form>
+      <HomeScreenHint />
+      <ShoppingEntry onList={onList} add={(line) => act({ kind: 'add', text: line })} />
       {!!stores.data?.length && (
         <div className="chips scroll" role="group" aria-label={s.storeChoice}>
           {stores.data.map((item) => (
@@ -133,7 +142,7 @@ export function ShoppingPage() {
               </section>
             ))}
           </div>
-          <OpenCost open={open} list={query.data} />
+          {parts.costs && !inShop && <OpenCost open={open} list={query.data} />}
           {cart > 0 && (
             <div className="cart-bar" role="status">
               <BasketIcon />
@@ -152,7 +161,7 @@ export function ShoppingPage() {
               </ul>
             </section>
           )}
-          {open.length > 0 && <p className="print-link"><PrintButton /></p>}
+          {open.length > 0 && !inShop && <p className="print-link"><PrintButton /></p>}
         </>
       )}
     </>
@@ -227,6 +236,10 @@ function EditRow({ item, aisles, act, onClose }: { item: ShoppingItem; aisles: A
       apiFetch(`/v1/groups/${gid}/products/${item.product.id}`, { method: 'PATCH', body: JSON.stringify({ aisle_id: aisleId }) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKey(gid) }),
   });
+  // "This one": a photo for whoever goes shopping. It belongs to the product and is there the next time too
+  const online = useOnline();
+  const demo = useDemo();
+  const photo = useProductPhoto(item.product.id);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const line = text.trim();
@@ -264,6 +277,17 @@ function EditRow({ item, aisles, act, onClose }: { item: ShoppingItem; aisles: A
             </select>
           </label>
         )}
+        {online && !demo && (
+          <div className="picture-row">
+            {item.picture?.photo && <ProductPicture name={item.product.name} picture={item.picture} size="large" />}
+            <label className="field">
+              <span>{item.picture?.photo ? s.otherPhoto : s.photo}</span>
+              <input type="file" accept={PHOTO_TYPES} onChange={photo.pick} disabled={photo.isPending} />
+              <span className="hint">{s.photoHint}</span>
+            </label>
+          </div>
+        )}
+        {photo.isError && <p className="error" role="alert">{errorText(photo.error)}</p>}
         {move.isError && <p className="error" role="alert">{errorText(move.error)}</p>}
         {regular.isError && <p className="error" role="alert">{errorText(regular.error)}</p>}
         <div className="button-row mt-0">

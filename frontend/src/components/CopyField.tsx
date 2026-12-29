@@ -7,12 +7,14 @@ interface CopyFieldProps {
   /** The words of the button, before and after */
   copy: string;
   copied: string;
+  /** More than one line */
+  rows?: number;
   /** More buttons beside it */
   children?: ReactNode;
 }
 
 /** A link or a key to take elsewhere: the whole of it is selected with a tap, the button copies it. */
-export function CopyField({ value, label, copy, copied, children }: CopyFieldProps) {
+export function CopyField({ value, label, copy, copied, rows, children }: CopyFieldProps) {
   const [done, setDone] = useState(false);
   const take = async () => {
     try {
@@ -22,9 +24,10 @@ export function CopyField({ value, label, copy, copied, children }: CopyFieldPro
       // Not allowed: the field stays selectable
     }
   };
+  const field = { readOnly: true, value, 'aria-label': label, spellCheck: false };
   return (
     <>
-      <input readOnly value={value} onFocus={(e) => e.target.select()} aria-label={label} spellCheck={false} />
+      {rows ? <textarea rows={rows} {...field} onFocus={(e) => e.target.select()} /> : <input {...field} onFocus={(e) => e.target.select()} />}
       <div className="button-row">
         <button type="button" className="button primary" onClick={() => void take()}>{done ? copied : copy}</button>
         {children}

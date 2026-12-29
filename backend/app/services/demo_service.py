@@ -15,13 +15,14 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.config import ConfigError, get_default_timezone
 from app.db.database import Base
 from app.models.plan import MealSlot
 from app.models.product import Aisle, Location, Product
+from app.models.stock import StockEntry
 from app.models.user import ROLE_USER, User, UserSession
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.kitchen import IngredientLine, RecipeWrite
@@ -202,6 +203,9 @@ def _fill(ctx: GroupContext, data: DemoHousehold, today: date) -> None:
         ctx.db.flush()
         stock_service.set_price(ctx, product.id, price, parsed.amount, unit.id if unit else None)
     ctx.group.weekly_budget_cents = data.weekly_budget
+    # What is in its pantry has been bought before
+    bought = select(StockEntry.product_id).where(StockEntry.group_id == ctx.group.id)
+    ctx.db.execute(update(Product).where(Product.id.in_(bought)).values(times_bought=2))
     ctx.db.commit()
 
 
@@ -209,6 +213,9 @@ def build(db: Session, user: User, today: date) -> None:
     """The sample households for ``user``, as of ``today``."""
     for data in HOUSEHOLDS:
         group = group_service.create_group(db, user, data.name, data.language)
+        # A visitor sees everything there is
+        for part in group_service.PARTS:
+            setattr(group, part, True)
         _fill(load_group_context(db, user, group.id), data, today)
     db.commit()
 

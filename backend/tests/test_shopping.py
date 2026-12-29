@@ -72,6 +72,24 @@ class ShoppingTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(self.sam.post(f"{self.base}/shopping/clear-checked").json(), {"removed": 1})
         self.assertEqual(len(self.items()), 1)
 
+    def test_what_is_ticked_counts_as_bought(self):
+        def bought() -> dict[str, int]:
+            return {p["name"]: p["times_bought"] for p in self.alex.get(f"{self.base}/products").json()}
+
+        milk, bread = self.add("2 l Milch"), self.add("Brot")
+        for client in (self.alex, self.sam):  # both tick it: bought once
+            client.patch(f"{self.base}/shopping/{milk['id']}", json={"checked": True})
+        self.alex.patch(f"{self.base}/shopping/{bread['id']}", json={"checked": True})
+        self.alex.patch(f"{self.base}/shopping/{bread['id']}", json={"checked": False})
+        self.assertEqual(bought(), {"Milch": 1, "Brot": 0})
+        # The list is emptied, the count stays; two names for one thing are counted together
+        self.alex.post(f"{self.base}/shopping/clear-checked")
+        cream = self.add("Vollmilch")
+        self.alex.patch(f"{self.base}/shopping/{cream['id']}", json={"checked": True})
+        into = f"{self.base}/products/{cream['product']['id']}/merge"
+        self.assertEqual(self.alex.post(into, json={"into": milk["product"]["id"]}).status_code, 200)
+        self.assertEqual(bought(), {"Milch": 2, "Brot": 0})
+
     def test_a_change_made_elsewhere_is_not_overwritten(self):
         milk = self.add("1 l Milch")
         url = f"{self.base}/shopping/{milk['id']}"

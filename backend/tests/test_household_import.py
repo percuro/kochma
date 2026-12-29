@@ -105,7 +105,7 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
         a.put(f"{base}/eaters/{me['id']}/dislikes", json={"items": [{"product_id": flour["product_id"]}]})
         a.put(f"{base}/products/{flour['product_id']}/food-groups", json={"food_groups": ["gluten"]})
         # What the household pays in, what a week may cost and what the butter cost
-        a.patch(base, json={"currency": "CHF", "weekly_budget_cents": 15000})
+        a.patch(base, json={"currency": "CHF", "weekly_budget_cents": 15000, "uses_nutrition": False})
         butter = a.post(f"{base}/pantry/purchase", json={"text": "250 g Butter", "price_cents": 329}).json()
         # Its picture in the pantry: an emoji of the household's choice and a photo of its own
         a.put(f"{base}/products/{butter['product_id']}/picture", json={"emoji": "🧊"})
@@ -204,6 +204,13 @@ class HouseholdImportTest(GroupSetupMixin, unittest.TestCase):
         self.assertEqual((butter["emoji"], butter["photo"]), ("🧊", False))
         self.assertEqual(done["products"], {str(self.butter): butter["id"]})
         self.assertEqual((again["household"]["currency"], again["household"]["weekly_budget_cents"]), ("CHF", 15000))
+        self.assertEqual(
+            [again["household"][part] for part in ("uses_pantry", "uses_costs", "uses_nutrition")], [True, True, False]
+        )
+        self.assertEqual(
+            sorted((p["name"], p["times_bought"]) for p in again["products"]),
+            sorted((p["name"], p["times_bought"]) for p in self.export["products"]),
+        )
         self.assertIn(329, [line["price_cents"] for line in again["stock_log"]])
         # Photos come afterwards, to the new recipe
         self.assertEqual(list(done["recipes"]), [str(self.recipe["id"])])

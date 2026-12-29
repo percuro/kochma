@@ -180,13 +180,16 @@ function SignedIn({ me }: { me: Me }) {
       <a className="skip-link" href="#content">{t.nav.skip}</a>
       {!immersive && <header className="topbar">
         <HomeLink />
-        <NavLink to="/" className="brand"><BrandMark />{APP_NAME}</NavLink>
+        {/* "/" leads back to where the app was used last: inside a household that would be this very page */}
+        <Link to={inGroup ? `/g/${gid}/plan` : '/'} className="brand"><BrandMark />{APP_NAME}</Link>
         {inGroup && (
           <nav className="appnav" aria-label={t.nav.areas}>
             <NavItem to={`/g/${gid}/plan`} icon={<CalendarIcon />}>{t.nav.plan}</NavItem>
             <NavItem to={`/g/${gid}/recipes`} icon={<BookIcon />}>{t.nav.recipes}</NavItem>
             <NavItem to={`/g/${gid}/shopping`} icon={<BasketIcon />}>{t.nav.shopping}</NavItem>
-            <NavItem to={`/g/${gid}/pantry`} icon={<PantryIcon />}>{t.nav.pantry}</NavItem>
+            {me.groups.find((group) => group.id === gid)?.uses_pantry !== false && (
+              <NavItem to={`/g/${gid}/pantry`} icon={<PantryIcon />}>{t.nav.pantry}</NavItem>
+            )}
             {/* Everything else of the household and the account; its pages under /household count as this place */}
             <NavItem to={`/g/${gid}/more`} icon={<ListIcon />} also={`/g/${gid}/household`}>{t.nav.more}</NavItem>
           </nav>

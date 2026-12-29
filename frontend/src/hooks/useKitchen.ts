@@ -21,7 +21,7 @@ export const useRecipe = (id: number, enabled = true) => useGroupQuery<Recipe>(`
 export const useAisles = () => useGroupQuery<Aisle[]>('/aisles');
 export const useStores = () => useGroupQuery<Store[]>('/stores');
 export const useStaples = () => useGroupQuery<Staple[]>('/staples');
-export const useProducts = () => useGroupQuery<Product[]>('/products');
+export const useProducts = (enabled = true) => useGroupQuery<Product[]>('/products', enabled);
 export const useUnits = () => useGroupQuery<Unit[]>('/units');
 export const useFoodGroups = () => useGroupQuery<FoodGroup[]>('/food-groups');
 

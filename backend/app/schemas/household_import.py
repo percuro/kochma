@@ -49,6 +49,10 @@ class HouseholdFile(_Row):
     language: str = Field(default="en", max_length=5)
     currency: str = Field(default="EUR", max_length=3)
     weekly_budget_cents: int | None = Field(default=None, ge=0, le=100_000_00)
+    # Which parts it uses (1.9); a file from before has them all
+    uses_pantry: bool = True
+    uses_costs: bool = True
+    uses_nutrition: bool = True
 
 
 class UnitFile(_Row):
@@ -92,6 +96,8 @@ class ProductFile(_Row):
     # Its picture: an emoji the household chose; with a photo of its own, photos.zip holds product-<id>.jpg
     emoji: str | None = Field(default=None, max_length=16)
     photo: bool = False
+    # How often it was ticked on the shopping list (1.9)
+    times_bought: int = Field(default=0, ge=0, le=1_000_000)
     aisle_id: int | None = None
     tracked: bool | None = None
     presence_only: bool = False

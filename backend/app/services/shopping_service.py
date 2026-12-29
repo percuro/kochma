@@ -10,7 +10,7 @@ changed_elsewhere), never overwritten silently.
 from fractions import Fraction
 
 from fastapi import status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import selectinload
 
 from app.errors import AppError
@@ -142,6 +142,13 @@ def update_item(ctx: GroupContext, item_id: int, checked: bool | None, text: str
         item.checked = checked
         item.checked_at = utcnow() if checked else None
         item.checked_by = ctx.user.id if checked else None
+        # Ticked is bought; taken back it was not. Counted in the database: two phones may tick at once
+        ctx.db.flush()
+        ctx.db.execute(
+            update(Product)
+            .where(Product.id == item.product_id)
+            .values(times_bought=func.max(0, Product.times_bought + (1 if checked else -1)))
+        )
     ctx.db.commit()
     return item_read(get_item(ctx, item_id))
 

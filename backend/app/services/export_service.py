@@ -64,6 +64,9 @@ def household(ctx: GroupContext) -> dict:
                 "language": ctx.group.language,
                 "currency": ctx.group.currency,
                 "weekly_budget_cents": ctx.group.weekly_budget_cents,
+                "uses_pantry": ctx.group.uses_pantry,
+                "uses_costs": ctx.group.uses_costs,
+                "uses_nutrition": ctx.group.uses_nutrition,
             },
             # "key": which unit of the app's own it is (g, tbsp, piece …); None for a household's own
             "units": [

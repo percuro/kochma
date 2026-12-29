@@ -9,7 +9,7 @@ import { DayPick, MealPick } from './DayMealPick';
 import { Sheet } from './Sheet';
 import { TasteMark, TasteNotice } from './Tastes';
 import { useFormat } from '../hooks/useFormat';
-import { groupKey, useGroupId } from '../hooks/useGroupData';
+import { groupKey, useGroupId, useParts } from '../hooks/useGroupData';
 import { useProducts, useUnits } from '../hooks/useKitchen';
 import { useGroupQuery } from '../hooks/useGroupData';
 import { useCookSuggestions, usePlanWrite } from '../hooks/usePlan';
@@ -20,7 +20,7 @@ import { intlLocale } from '../lib/format';
 import { stockText } from '../lib/pantry';
 import { addDays, cookLink, dayOfMonth, weekDays, weekdayShort } from '../lib/plan';
 import { newKey } from '../lib/recipes';
-import type { LeftoversInPantry, Pantry, PlanEntry, PlanKind, PlanWeek } from '../lib/types';
+import type { MealSlot, LeftoversInPantry, Pantry, PlanEntry, PlanKind, PlanWeek } from '../lib/types';
 
 export interface Adding {
   day: string;
@@ -28,6 +28,9 @@ export interface Adding {
 }
 
 const fold = (text: string) => text.toLocaleLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
+
+/** A snack is mostly something from the pantry: an apple, a yoghurt. */
+const usualKind = (meal: Pick<MealSlot, 'kind'> | null): PlanKind => (meal?.kind === 'snack' ? 'product' : 'recipe');
 
 export function AddSheet({ week, start, show, onClose }: { week: PlanWeek; start: Adding; show: (day: string) => void; onClose: () => void }) {
   const t = useT();
@@ -39,8 +42,7 @@ export function AddSheet({ week, start, show, onClose }: { week: PlanWeek; start
   const [day, setDay] = useState(start.day);
   const [slot, setSlot] = useState(start.slotId === null ? '' : String(start.slotId));
   const meal = week.slots.find((item) => String(item.id) === slot) ?? null;
-  // A snack is mostly something from the pantry: an apple, a yoghurt
-  const [kind, setKind] = useState<PlanKind>(meal?.kind === 'snack' ? 'product' : 'recipe');
+  const [kind, setKind] = useState<PlanKind>(usualKind(meal));
   const suggestions = useCookSuggestions(kind === 'recipe', slot ? Number(slot) : null);
   const [search, setSearch] = useState('');
   const [recipeId, setRecipeId] = useState<number | null>(null);
@@ -67,6 +69,12 @@ export function AddSheet({ week, start, show, onClose }: { week: PlanWeek; start
   const ready = kind === 'recipe' ? recipeId !== null : kind === 'leftovers' ? leftovers !== null
     : kind === 'product' ? productId !== null : note.trim().length > 0;
 
+  /** Another meal: what is planned for it follows, unless something is chosen already. */
+  const chooseMeal = (id: string) => {
+    setSlot(id);
+    if (!ready && kind === usualKind(meal)) setKind(usualKind(week.slots.find((item) => String(item.id) === id) ?? null));
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!ready || busy) return;
@@ -92,12 +100,15 @@ export function AddSheet({ week, start, show, onClose }: { week: PlanWeek; start
     }
   };
 
-  const kinds: [PlanKind, string][] = [['recipe', p.tabRecipe], ['product', p.tabProduct], ['leftovers', p.tabLeftovers], ['note', p.tabNote]];
+  const { pantry } = useParts();
+  const kinds: [PlanKind, string][] = [
+    ['recipe', p.tabRecipe], ['product', p.tabProduct], ...(pantry ? [['leftovers', p.tabLeftovers] as [PlanKind, string]] : []), ['note', p.tabNote],
+  ];
   return (
     <Sheet name={p.addTitle} onClose={onClose}>
       <form className="form" onSubmit={(event) => void submit(event)}>
         <DayPick day={day} onDay={setDay} days={weekDays(week.start > week.today ? week.start : week.today)} today={week.today} />
-        <MealPick slots={week.slots} slot={slot} onSlot={setSlot} />
+        <MealPick slots={week.slots} slot={slot} onSlot={chooseMeal} />
         <div className="chips segmented" role="group" aria-label={p.what}>
           {kinds.map(([value, label]) => (
             <button key={value} type="button" className="chip" aria-pressed={kind === value} onClick={() => { setKind(value); setServings(null); }}>{label}</button>
@@ -199,7 +210,7 @@ function ProductPick({ productId, amount, unit, locale, onProduct, onAmount, onU
   const p = t.plan;
   const products = useProducts();
   const units = useUnits();
-  const pantry = useGroupQuery<Pantry>('/pantry');
+  const pantry = useGroupQuery<Pantry>('/pantry', useParts().pantry);
   const [search, setSearch] = useState('');
   const held = useMemo(() => new Map((pantry.data?.products ?? []).map((item) => [item.product.id, item])), [pantry.data]);
   const shown = useMemo(() => {
@@ -334,6 +345,8 @@ export function EntrySheet({ week, entry, online, show, onClose }: { week: PlanW
       void run(() => write(`/plan/entries/${entry.id}`, 'DELETE'), p.removed);
     }
   };
+  // Cooking ahead puts the portions into the pantry
+  const { pantry } = useParts();
   const [prepping, setPrepping] = useState(false);
   if (prepping) return <PrepSheet week={week} entry={entry} onClose={onClose} />;
   const eaten = (done: boolean) => void run(() => write(`/plan/entries/${entry.id}/done`, 'POST', { done }), p.eatenDone);
@@ -348,7 +361,7 @@ export function EntrySheet({ week, entry, online, show, onClose }: { week: PlanW
             </Link>
           )}
           <Link className="button" to={`../recipes/${entry.recipe.id}`}>{p.recipe}</Link>
-          {!entry.done && online && <button type="button" className="button" onClick={() => setPrepping(true)}>{p.prepButton}</button>}
+          {!entry.done && online && pantry && <button type="button" className="button" onClick={() => setPrepping(true)}>{p.prepButton}</button>}
         </div>
       )}
       {online ? (

@@ -106,6 +106,8 @@ class Product(Base):
     # the one of its name) and the file of a photo of its own (app.services.photo_store)
     emoji: Mapped[str | None] = mapped_column(String(16), nullable=True)
     photo: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # How often it was ticked on the shopping list: what is bought often is suggested first
+    times_bought: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     # Leftovers of this recipe, counted in portions; never offered for lines or the shopping list
     leftover_recipe_id: Mapped[int | None] = mapped_column(
         ForeignKey("recipes.id", ondelete="SET NULL", name="fk_products_leftover_recipe_id"), nullable=True

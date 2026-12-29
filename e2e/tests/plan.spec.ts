@@ -161,15 +161,22 @@ test('what the week needs against the pantry: missing first, a word for every li
   // Salt was never bought: the pantry cannot tell
   await expect(section).toContainText('Bei 1 Zutat zählt der Vorrat nicht mit.');
 
-  // The button leads into shopping for the plan
-  await section.getByRole('link', { name: 'Fehlendes auf die Liste' }).click();
+  // One way into shopping for the plan: the button at the head of the week
+  await expect(section.getByRole('link')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Einkaufen', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Einkaufen für den Plan' })).toBeVisible();
   await page.getByRole('button', { name: /auf die Liste$/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Einkaufsliste' })).toBeVisible();
   await page.goto(`/g/${group.id}/plan`);
-  // On the list, still not in the pantry; nothing left to put on the list
+  // On the list, still not in the pantry
   await expect(lines.nth(0)).toContainText(/Milch.*steht auf der Liste.*fehlt/);
-  await expect(section.getByRole('link', { name: 'Fehlendes auf die Liste' })).toHaveCount(0);
+
+  // Bought and put away: when nothing is missing, that is one line
+  await stockUp(request, group.id, '1 l Milch');
+  await stockUp(request, group.id, '1 kg Mehl');
+  await page.reload();
+  await expect(section).toHaveText('3 Zutaten sind da, bei 1 zählt der Vorrat nicht mit.');
+  await expect(lines).toHaveCount(0);
 
   // Eaten: the week needs nothing any more
   await request.post(`/api/v1/groups/${group.id}/plan/entries/${entry.id}/done`, { data: { done: true } });
@@ -334,11 +341,13 @@ test('breakfast, a snack from the pantry, lunch and dinner', async ({ page, requ
   const apples = await stockUp(request, group.id, '3 Apfel');
   const today = await todayOf(request, group.id);
 
-  // "Einplanen" opens breakfast: what suits it comes first
+  // "Einplanen" opens dinner, what a household plans most; for breakfast what suits it comes first
   await page.goto(`/g/${group.id}/plan`);
   await page.getByRole('region', { name: /^Heute/ }).getByRole('button', { name: 'Einplanen' }).click();
   const sheet = page.getByRole('dialog', { name: 'Einplanen' });
   const meal = sheet.getByRole('group', { name: 'Mahlzeit' }).getByRole('button', { pressed: true });
+  await expect(meal).toHaveText(slots[4].name);
+  await sheet.getByRole('group', { name: 'Mahlzeit' }).getByRole('button', { name: slots[0].name }).click();
   await expect(meal).toHaveText(slots[0].name);
   const choices = sheet.getByRole('list', { name: 'Rezept' }).getByRole('listitem');
   await expect(choices).toHaveText([/Porridge.*passt zu „Frühstück“/, /Palatschinken/]);
@@ -347,9 +356,10 @@ test('breakfast, a snack from the pantry, lunch and dinner', async ({ page, requ
   await expect(sheet).toBeHidden();
   await expect(page.getByRole('button', { name: /^Porridge/ })).toBeVisible();
 
-  // The day's "+" opens the next meal without anything: the morning snack, from the pantry
+  // The morning snack: from the pantry, unless something else is chosen
   const weekday = new Intl.DateTimeFormat('de-AT', { weekday: 'long', timeZone: 'UTC' }).format(Date.parse(`${today}T00:00:00Z`));
   await page.getByRole('button', { name: new RegExp(`^${weekday}, .* planen$`) }).click();
+  await sheet.getByRole('group', { name: 'Mahlzeit' }).getByRole('button', { name: slots[1].name }).click();
   await expect(meal).toHaveText(slots[1].name);
   await expect(sheet.getByRole('button', { name: 'Vorrat', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const apple = sheet.getByRole('radio', { name: /Apfel/ });

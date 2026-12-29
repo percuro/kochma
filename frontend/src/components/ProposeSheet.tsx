@@ -5,7 +5,7 @@ import { CheckIcon, RepeatIcon, SkipIcon } from './Icons';
 import { Sheet } from './Sheet';
 import { TasteMark } from './Tastes';
 import { useFormat } from '../hooks/useFormat';
-import { groupKey, useGroupId } from '../hooks/useGroupData';
+import { groupKey, useGroupId, useParts } from '../hooks/useGroupData';
 import { useMeta } from '../hooks/useMeta';
 import { useMoney } from '../hooks/useMoney';
 import { useT } from '../i18n';
@@ -55,7 +55,7 @@ export function ProposeSheet({ week, onClose }: { week: PlanWeek; onClose: () =>
   const [meals, setMeals] = useState<number[]>(() => rememberedMeals(gid, week));
   const [wish, setWish] = useState('');
   // Only offered once the household has said what anything costs
-  const priced = week.cost?.priced === true;
+  const priced = useParts().costs && week.cost?.priced === true;
   const [cheap, setCheap] = useState(false);
   const money = useMoney();
   const [hint, setHint] = useState<Wish | null>(null);

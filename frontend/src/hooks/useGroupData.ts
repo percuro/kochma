@@ -23,6 +23,26 @@ export function useGroupQuery<T>(path: string, enabled = true) {
 }
 
 export const useGroup = () => useGroupQuery<Group>('');
+
+export interface Parts {
+  pantry: boolean;
+  costs: boolean;
+  nutrition: boolean;
+}
+
+/**
+ * What the household uses beyond plan, recipes and shopping list. Pages ask here whether they
+ * show it; the household's frame waits for the household, so the answer is there with the page.
+ */
+export function useParts(): Parts {
+  const group = useGroup().data;
+  return {
+    pantry: group?.uses_pantry !== false,
+    costs: group?.uses_costs !== false,
+    nutrition: group?.uses_nutrition !== false,
+  };
+}
+
 export const useAudit = () => useGroupQuery<AuditEntry[]>('/audit');
 
 /** Write to the household, then reload all of its data. */

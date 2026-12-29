@@ -6,6 +6,39 @@ from tests.support import GroupSetupMixin
 
 
 class PantryTests(GroupSetupMixin, unittest.TestCase):
+    def test_a_household_without_a_pantry_is_told_nothing_about_one(self):
+        flour = self.bought("500 g Mehl", best_before="2026-11-25")
+        body = {"title": "Fladen", "servings": 4, "ingredients": [{"text": "1 kg Mehl"}], "steps": []}
+        recipe = self.alex.post(f"{self.base}/recipes", json=body).json()
+        entry = {"day": "2026-11-25", "kind": "recipe", "recipe_id": recipe["id"], "servings": 4}
+        self.assertEqual(self.alex.post(f"{self.base}/plan/entries", json=entry).status_code, 201)
+
+        def said() -> tuple:
+            today = self.alex.get(f"{self.base}/today").json()
+            week = self.alex.get(f"{self.base}/plan").json()
+            days = {"start": "2026-11-24", "end": "2026-11-30"}
+            [need] = self.alex.post(f"{self.base}/plan/shopping/preview", json=days).json()["lines"]
+            pantry = self.alex.get(f"{self.base}/pantry").json()
+            marked = self.alex.get(f"{self.base}/recipes/{recipe['id']}").json()["ingredients"][0]["stock"]
+            return (
+                len(today["expiring"]),
+                len(week["expiring"]),
+                [item["missing"] for item in week["tomorrow"]],
+                (need["stock_known"], need["to_buy"]),
+                (len(pantry["products"]), len(pantry["soon"])),
+                marked is not None,
+            )
+
+        with_pantry = (1, 1, [["Mehl"]], (True, "500"), (1, 1), True)
+        self.assertEqual(said(), with_pantry)
+        self.alex.patch(self.base, json={"uses_pantry": False})
+        self.assertEqual(said(), (0, 0, [], (False, "1000"), (0, 0), False))
+        # Nothing is lost: it is still in the export, and back when the household wants it again
+        exported = self.alex.get(f"{self.base}/export.json").json()
+        self.assertEqual([entry["product_id"] for entry in exported["stock"]], [flour["product_id"]])
+        self.alex.patch(self.base, json={"uses_pantry": True})
+        self.assertEqual(said(), with_pantry)
+
     # ----- helpers -----
 
     def buy(self, text: str, client=None, key: str | None = None, **fields):

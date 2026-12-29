@@ -25,6 +25,12 @@ class Group(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="EUR", server_default="EUR")
     # What a week of the plan may cost; NULL = no budget
     weekly_budget_cents: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Which parts beyond plan, recipes and shopping list the household uses. A part that is off is
+    # not shown and says nothing (stock_service.holdings); what was entered in it stays. A new
+    # household starts without them (group_service.create_group)
+    uses_pantry: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="1")
+    uses_costs: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="1")
+    uses_nutrition: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="1")
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
     memberships: Mapped[list["Membership"]] = relationship(back_populates="group", cascade="all, delete-orphan")

@@ -104,6 +104,7 @@ class MorningTest(ReminderMixin, unittest.TestCase):
         other = self.alex.post("/v1/groups", json={"name": "Ferienhaus", "language": "de"}).json()
         with self.db() as db:
             db.get(Group, other["id"]).timezone = "Europe/Vienna"
+            db.get(Group, other["id"]).uses_pantry = True
             db.commit()
         self.bought("1 Packung Butter", base=f"/v1/groups/{other['id']}", best_before=TODAY)
         messages = self.send(at(9))

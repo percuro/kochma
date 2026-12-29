@@ -135,6 +135,8 @@ class ProductRead(BaseModel):
     # Its food in the food composition table, for nutrition values
     nutrition: ProductNutrition | None = None
     picture: Picture | None = None
+    # How often it was ticked on the shopping list
+    times_bought: int = 0
 
 
 class ProductUpdate(BaseModel):

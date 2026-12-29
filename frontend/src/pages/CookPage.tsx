@@ -7,8 +7,10 @@ import { Tick } from '../components/Tick';
 import { StarRating } from '../components/StarRating';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
+import { useParts } from '../hooks/useGroupData';
 import { useRecipe } from '../hooks/useKitchen';
 import { useBook } from '../hooks/usePantry';
+import { useWakeLock } from '../hooks/useWakeLock';
 import { useT } from '../i18n';
 import { intlLocale } from '../lib/format';
 import { amountText, clock, findDurations, ingredientName, sections, stepIngredients, type Duration } from '../lib/recipes';
@@ -16,35 +18,6 @@ import { parseFraction, scale, writeAmount } from '../lib/fraction';
 import { coverage, daysUntil, isAmount } from '../lib/pantry';
 import type { UsedLine } from '../lib/pantry-outbox';
 import type { Ingredient, Recipe } from '../lib/types';
-
-/** Keeps the screen on while cooking; the browser takes the lock back whenever the page is hidden. */
-function useWakeLock() {
-  useEffect(() => {
-    const wakeLock = (navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock;
-    if (!wakeLock) return;
-    let lock: { release(): Promise<void> } | null = null;
-    let active = true;
-    const acquire = async () => {
-      try {
-        const next = await wakeLock.request('screen');
-        if (active) lock = next;
-        else void next.release();
-      } catch {
-        // Battery saver or no permission: the screen simply follows the device's setting
-      }
-    };
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void acquire();
-    };
-    void acquire();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      active = false;
-      document.removeEventListener('visibilitychange', onVisible);
-      void lock?.release().catch(() => undefined);
-    };
-  }, []);
-}
 
 interface Timer {
   id: number;
@@ -127,9 +100,11 @@ function Cooking({ recipe }: { recipe: Recipe }) {
   const planned = Number(params.get('plan'));
   const planEntry = Number.isInteger(planned) && planned > 0 ? planned : null;
   // Cooked ahead for later meals: the plan says how many portions to keep, and how many of them to freeze
+  const { pantry } = useParts();
   const portions = (name: string) => {
     const value = Number(params.get(name));
-    return Number.isInteger(value) && value > 0 && value <= 99 ? value : 0;
+    // Leftovers are kept in the pantry: without one there is nothing to put them into
+    return pantry && Number.isInteger(value) && value > 0 && value <= 99 ? value : 0;
   };
   const [leftovers, setLeftovers] = useState(() => portions('left'));
   const [freeze, setFreeze] = useState(() => Math.min(portions('freeze'), portions('left')));
@@ -193,7 +168,7 @@ function Cooking({ recipe }: { recipe: Recipe }) {
     toast(c.enjoy);
     navigate(planEntry ? '../../../plan' : '..', { relative: 'path' });
   };
-  const kept = recipe.ingredients.filter((item) => item.stock);
+  const kept = pantry ? recipe.ingredients.filter((item) => item.stock) : [];
   const lastNote = recipe.cook_notes?.[0] ?? null;
   const noteField = (
     <label>{c.note}
@@ -305,7 +280,7 @@ function Cooking({ recipe }: { recipe: Recipe }) {
       ) : (
         <section className="card" aria-labelledby="finish">
           <h2 id="finish" className="mt-0">{c.done}</h2>
-          <Leftovers value={leftovers} onChange={setLeftovers} freeze={freeze} onFreeze={setFreeze} />
+          {pantry && <Leftovers value={leftovers} onChange={setLeftovers} freeze={freeze} onFreeze={setFreeze} />}
           <StarRating value={stars} onChange={setStars} label={c.howWasIt} />
           {noteField}
           <div className="button-row">

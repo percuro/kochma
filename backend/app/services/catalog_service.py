@@ -490,6 +490,7 @@ def product_read(product: Product, recipes: int = 0) -> dict:
         # (photos.zip: product-<id>.jpg)
         "emoji": product.emoji,
         "photo": product.photo is not None,
+        "times_bought": product.times_bought,
     }
 
 
@@ -603,6 +604,7 @@ def merge_product(ctx: GroupContext, product_id: int, into_id: int) -> dict:
     product_picture.hand_over(ctx, product, into)
     for model in (Ingredient, ShoppingItem, PlanEntry):
         ctx.db.execute(update(model).where(model.product_id == product.id).values(product_id=into.id))
+    into.times_bought += product.times_bought
     if into.aisle_id is None:
         into.aisle_id = product.aisle_id
     if into.singular is None and into.plural is None and word_forms.same(product.name_key, into.name_key):

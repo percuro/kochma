@@ -2,6 +2,8 @@ export interface GroupBrief {
   id: number;
   name: string;
   role: 'admin' | 'member';
+  /** Whether it keeps a pantry: the navigation knows it before the household is loaded */
+  uses_pantry?: boolean;
 }
 
 export interface Me {
@@ -49,6 +51,10 @@ export interface Group {
   currency: string;
   /** What a week of the plan may cost; null: no budget */
   weekly_budget_cents: number | null;
+  /** What the household uses beyond plan, recipes and shopping list; what is off is hidden, not deleted */
+  uses_pantry?: boolean;
+  uses_costs?: boolean;
+  uses_nutrition?: boolean;
   today: string;
   my_role: 'admin' | 'member';
   members: Member[];
@@ -275,6 +281,8 @@ export interface Product {
   aisle_id: number | null;
   /** Recipes that use it */
   recipes: number;
+  /** How often it was ticked off on the shopping list (from 1.9.0) */
+  times_bought?: number;
   /** Whether the pantry keeps count of it: null = not asked yet, false = never */
   tracked: boolean | null;
   /** Only there or used up, no amounts */

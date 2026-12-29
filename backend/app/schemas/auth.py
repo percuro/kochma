@@ -55,6 +55,8 @@ class GroupBrief(BaseModel):
     id: int
     name: str
     role: str
+    # Whether the household keeps a pantry: the navigation needs it before the household is loaded
+    uses_pantry: bool = True
 
 
 class MeRead(BaseModel):

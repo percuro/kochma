@@ -1,6 +1,5 @@
-import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BasketIcon } from './Icons';
+import { CheckIcon } from './Icons';
 import { Gauge, StockState } from './Gauge';
 import { groupKey, useGroupId } from '../hooks/useGroupData';
 import { useT } from '../i18n';
@@ -15,9 +14,10 @@ const SHOWN = 6;
 
 /**
  * What the meals still to come in this week need, against the pantry. Counted by the server as for
- * shopping for the plan (PlanShoppingPage), which is also where the button leads; here every meal
- * counts, also one that has been shopped for, because the question is what is in the pantry. Without
- * a connection, or when the pantry keeps count of nothing the week needs, there is nothing to say.
+ * shopping for the plan (PlanShoppingPage, the button at the head of the week); here every meal
+ * counts, also one that has been shopped for, because the question is what is in the pantry. When
+ * nothing is missing, that is one line. Without a connection, or when the pantry keeps count of
+ * nothing the week needs, there is nothing to say.
  */
 export function WeekPantry({ week, from, thisWeek, locale }: { week: PlanWeek; from: string; thisWeek: boolean; locale: string }) {
   const t = useT();
@@ -37,7 +37,7 @@ export function WeekPantry({ week, from, thisWeek, locale }: { week: PlanWeek; f
     enabled: ids.length > 0 && from <= end && week.today <= end,
   });
   if (!preview.data) return null;
-  const { known, there, unknown, toBuy } = needsOf(preview.data);
+  const { known, there, unknown } = needsOf(preview.data);
   if (known.length === 0) return null;
   const amount = (line: PlanNeed, value: string | null) => stockText(parseFraction(value), line.unit, locale, t.pantry.pieces);
   const share = (line: PlanNeed): number => {
@@ -45,10 +45,18 @@ export function WeekPantry({ week, from, thisWeek, locale }: { week: PlanWeek; f
     if (line.stock_state === 'enough') return 1;
     return have && need && need.n > 0 ? have.n / have.d / (need.n / need.d) : 0;
   };
+  const title = thisWeek ? p.pantryForWeek : p.pantryForThatWeek;
+  if (there === known.length) {
+    return (
+      <section className="week-pantry no-print" aria-label={title}>
+        <p className="week-pantry-line"><CheckIcon /><span>{unknown > 0 ? p.pantryKnownThere(there, unknown) : p.pantryAllThere}</span></p>
+      </section>
+    );
+  }
   return (
     <section className="week-pantry no-print" aria-labelledby="week-pantry">
-      <h2 id="week-pantry" className="section">{thisWeek ? p.pantryForWeek : p.pantryForThatWeek}</h2>
-      <p className="sub">{there === known.length ? p.pantryAllThere : p.pantryThere(there, known.length)}</p>
+      <h2 id="week-pantry" className="section">{title}</h2>
+      <p className="sub">{p.pantryThere(there, known.length)}</p>
       <ul className="group needs">
         {known.slice(0, SHOWN).map((line) => {
           const have = parseFraction(line.in_stock);
@@ -72,7 +80,6 @@ export function WeekPantry({ week, from, thisWeek, locale }: { week: PlanWeek; f
       {(known.length > SHOWN || unknown > 0) && (
         <p className="subtle small">{[known.length > SHOWN && p.pantryMore(known.length - SHOWN), unknown > 0 && p.pantryUnknown(unknown)].filter(Boolean).join('. ')}</p>
       )}
-      {toBuy && <Link className="button" to={`shopping?start=${from}&end=${end}`}><BasketIcon />{p.putMissingOnList}</Link>}
     </section>
   );
 }

@@ -13,7 +13,11 @@ class HouseholdTests(GroupSetupMixin, unittest.TestCase):
     def test_me_lists_households(self):
         me = self.sam.get("/v1/auth/me").json()
         self.assertEqual(me["display_name"], "Sam")
-        self.assertEqual(me["groups"], [{"id": self.gid, "name": "Test household", "role": "member"}])
+        brief = {"id": self.gid, "name": "Test household", "role": "member", "uses_pantry": True}
+        self.assertEqual(me["groups"], [brief])
+        # Which pages the app offers: it asks before it opens the household
+        self.alex.patch(self.base, json={"uses_pantry": False})
+        self.assertEqual(self.sam.get("/v1/auth/me").json()["groups"], [{**brief, "uses_pantry": False}])
 
     def test_invite_is_single_use(self):
         invite = self.alex.post(f"{self.base}/invites").json()
@@ -91,6 +95,19 @@ class HouseholdTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual((unknown.status_code, unknown.json()["detail"]["code"]), (422, "timezone_invalid"))
         default = self.alex.patch(self.base, json={"timezone": None}).json()
         self.assertEqual((default["timezone"], default["effective_timezone"]), (None, "UTC"))
+
+    def test_a_new_household_starts_small_and_switches_on_what_it_uses(self):
+        parts = ("uses_pantry", "uses_costs", "uses_nutrition")
+        new = self.sam.post("/v1/groups", json={"name": "New"}).json()
+        self.assertEqual([new[part] for part in parts], [False, False, False])
+        base = f"/v1/groups/{new['id']}"
+        changed = self.sam.patch(base, json={"uses_costs": True}).json()
+        self.assertEqual([changed[part] for part in parts], [False, True, False])
+        # Only what changed is written down, and only who administers the household changes it
+        self.sam.patch(base, json={"uses_costs": True})
+        changes = [entry["diff"] for entry in self.sam.get(f"{base}/audit").json()]
+        self.assertEqual(changes, [{"uses_costs": True}])
+        self.assertEqual(self.sam.patch(self.base, json={"uses_pantry": False}).status_code, 403)
 
     def test_changes_are_in_the_audit_log(self):
         self.alex.patch(self.base, json={"name": "Kitchen"})

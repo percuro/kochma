@@ -296,11 +296,13 @@ details > summary { cursor: pointer; min-height: var(--tap); display: flex; alig
 details > summary::-webkit-details-marker { display: none; }
 details > summary::before { content: "▸"; content: "▸" / ""; flex: none; color: var(--muted); }
 details[open] > summary::before { transform: rotate(90deg); }
-/* The second stage of a form (MoreFields.tsx): its name and what holds while it is closed */
-.more-fields > summary { padding: var(--space-1) 0; }
-.more-fields > summary > .main { min-width: 0; display: grid; }
+/* The second stage of a form (MoreFields.tsx): its name and what holds while it is closed, framed like a field so that it is seen */
+.more-fields > summary { gap: var(--space-3); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-s); }
+.more-fields > summary > .main { flex: 1; min-width: 0; display: grid; }
 .more-fields > summary .meta { color: var(--muted); font-size: var(--text-sm); font-weight: 400; }
-.more-fields > .form { padding: var(--space-2) 0 var(--space-1); }
+.more-fields > summary::before { content: ""; order: 1; width: 0.5rem; height: 0.5rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.more-fields[open] > summary::before { transform: translateY(2px) rotate(-135deg); }
+.more-fields > .form { padding: var(--space-3) 0 var(--space-1); }
 @media (prefers-reduced-motion: no-preference) {
   details > summary::before { transition: transform var(--dur-1) var(--ease); }
 }

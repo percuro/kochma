@@ -8,7 +8,7 @@ import { queryState } from '../components/queryState';
 import { Tabs } from '../components/Tabs';
 import { ProductPicture } from '../components/ProductPicture';
 import { useFormat } from '../hooks/useFormat';
-import { useGroupMutation, useGroupQuery } from '../hooks/useGroupData';
+import { useGroupMutation, useGroupQuery, useParts } from '../hooks/useGroupData';
 import { useAisles, useFoodGroups, useProducts } from '../hooks/useKitchen';
 import { useT } from '../i18n';
 import { errorText } from '../lib/api';
@@ -53,6 +53,7 @@ function Products({ products, aisles, groups }: { products: Product[]; aisles: A
   const t = useT();
   const s = t.shopping;
   const k = t.kitchen;
+  const parts = useParts();
   const [search, setSearch] = useState('');
   const [chosen, setFilter] = useState<'all' | 'noAisle' | 'unused' | 'twice' | 'noFood'>('all');
   // "Apfel" next to "Äpfel": products from before the app took the two for one
@@ -60,7 +61,8 @@ function Products({ products, aisles, groups }: { products: Product[]; aisles: A
   // Once the last pair is merged, its filter goes, and with it what it hid
   const filter = chosen === 'twice' && !twice ? 'all' : chosen;
   const filters: (readonly ['noAisle' | 'unused' | 'twice' | 'noFood', string])[] = [
-    ['noAisle', k.noAisleFilter], ['unused', k.unusedFilter], ['noFood', t.nutrition.noFoodFilter], ...(twice ? [['twice', k.twiceFilter] as const] : []),
+    ['noAisle', k.noAisleFilter], ['unused', k.unusedFilter],
+    ...(parts.nutrition ? [['noFood', t.nutrition.noFoodFilter] as const] : []), ...(twice ? [['twice', k.twiceFilter] as const] : []),
   ];
   const [editing, setEditing] = useState<number | null>(null);
   const shown = useMemo(() => {
@@ -147,6 +149,7 @@ function ProductEditor({ product, products, groups, onClose }: {
   const t = useT();
   const s = t.shopping;
   const k = t.kitchen;
+  const parts = useParts();
   const { toast } = useFeedback();
   const [name, setName] = useState(product.name);
   const [chosen, setChosen] = useState<string[]>(product.food_groups);
@@ -205,7 +208,7 @@ function ProductEditor({ product, products, groups, onClose }: {
             </button>
           )}
         </fieldset>
-        <ProductFood product={product} />
+        {parts.nutrition && <ProductFood product={product} />}
         <div className="button-row mt-0">
           <button type="submit" className="button primary" disabled={rename.isPending || setGroups.isPending}>{t.common.save}</button>
           <button type="button" className="button" onClick={onClose}>{t.common.cancel}</button>
@@ -214,7 +217,7 @@ function ProductEditor({ product, products, groups, onClose }: {
             {t.common.delete}
           </button>
         </div>
-        <p className="m-0"><Link to={`../../pantry/${product.id}`} relative="path">{k.conversions}</Link></p>
+        <p className="m-0"><Link to={`../../pantry/${product.id}`} relative="path">{parts.pantry ? k.conversions : k.conversionsOnly}</Link></p>
         <label className="field">
           <span>{s.mergeInto} <span className="hint">{s.mergeHint}</span></span>
           <select value={into} onChange={(e) => setInto(e.target.value)}>

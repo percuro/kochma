@@ -232,6 +232,9 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
         language=source.language if source.language in ("de", "en") else "en",
         currency=source.currency if source.currency in cost_service.CURRENCIES else "EUR",
         weekly_budget_cents=source.weekly_budget_cents,
+        uses_pantry=source.uses_pantry,
+        uses_costs=source.uses_costs,
+        uses_nutrition=source.uses_nutrition,
     )
     db.add(group)
     db.flush()
@@ -279,6 +282,7 @@ def _create(db: Session, user: User, data: HouseholdExportFile) -> tuple[Group, 
             min_amount=row.min_amount,
             location_id=getattr(ids.get("location", row.location_id, f"products[{index}].location_id"), "id", None),
             shelf_days=row.shelf_days,
+            times_bought=row.times_bought,
         )
         if row.price_cents is not None and row.price_amount:
             product.price_cents, product.price_amount = row.price_cents, row.price_amount

@@ -78,8 +78,9 @@ test.describe('login through OIDC (Dex)', () => {
   test('opened from vorzimma while signed in: the start leads on, and a link leads back', async ({ browser, request }) => {
     const { context, page, group } = await joinWithDex(browser, request, 'anna@example.org');
     // Up to the release before, taking the marks off undid the start's redirect: the page stayed blank
+    // The start goes on where the app was used last: after the invitation that is the list
     await page.goto('/?via=provider&from=home');
-    await expect(page).toHaveURL(new RegExp(`/g/${group.id}/plan$`));
+    await expect(page).toHaveURL(new RegExp(`/g/${group.id}/shopping$`));
     await expect(page.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
     const back = page.getByRole('link', { name: 'Zurück zu vorzimma' });
     await expect(back).toHaveAttribute('href', 'https://home.example.org');

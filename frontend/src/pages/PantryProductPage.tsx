@@ -1,5 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { DateField } from '../components/DateField';
 import { useFeedback } from '../components/feedback-context';
@@ -8,18 +7,18 @@ import { PantryNotices } from '../components/PantryNotices';
 import { ProductPicture } from '../components/ProductPicture';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
-import { groupKey, useGroupId, useGroupMutation, useGroupQuery } from '../hooks/useGroupData';
+import { useGroupMutation, useGroupQuery, useParts } from '../hooks/useGroupData';
 import { useUnits } from '../hooks/useKitchen';
 import { useDemo } from '../hooks/useMeta';
 import { useMoney } from '../hooks/useMoney';
 import { useBook, useJournal, useLocations, useProductStock } from '../hooks/usePantry';
+import { PHOTO_TYPES, useProductPhoto } from '../hooks/useProductPhoto';
 import { useT } from '../i18n';
-import { apiFetch, errorText } from '../lib/api';
+import { errorText } from '../lib/api';
 import { parseFraction, parseSigned, writeAmount } from '../lib/fraction';
 import { intlLocale } from '../lib/format';
 import { parseMoney } from '../lib/money';
 import { isAmount, stockText } from '../lib/pantry';
-import { shrinkImage } from '../lib/recipes';
 import type { BarcodeCode, JournalLine, PantryProduct, StockEntry, StorageLocation, Unit } from '../lib/types';
 import { TakeForm } from './PantryPage';
 
@@ -36,28 +35,12 @@ const EMOJI = [
 /** How the product shows in the tiles: an emoji of the household's choice, or a photo of its own. */
 function Picture({ product }: { product: PantryProduct }) {
   const p = useT().pantry;
-  const gid = useGroupId();
   const demo = useDemo();
-  const queryClient = useQueryClient();
   const id = product.product.id;
   const picture = product.picture;
   const [other, setOther] = useState('');
   const emoji = useGroupMutation<string | null>('PUT', () => `/products/${id}/picture`, (value) => ({ emoji: value }));
-  const photo = useMutation({
-    mutationFn: async (file: File | null) => {
-      const path = `/v1/groups/${gid}/products/${id}/photo`;
-      if (file === null) return apiFetch(path, { method: 'DELETE' });
-      // Made smaller on the device, like the photo of a recipe
-      const image = await shrinkImage(file);
-      return apiFetch(path, { method: 'PUT', body: image, headers: { 'Content-Type': image.type || 'image/jpeg' } });
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKey(gid) }),
-  });
-  const pick = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (file) photo.mutate(file);
-  };
+  const photo = useProductPhoto(id);
   const typed = (event: FormEvent) => {
     event.preventDefault();
     if (other.trim()) emoji.mutate(other.trim(), { onSuccess: () => setOther('') });
@@ -93,7 +76,7 @@ function Picture({ product }: { product: PantryProduct }) {
         <>
           <label className="field">
             <span>{p.photoChoose}</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic" onChange={pick} disabled={photo.isPending} />
+            <input type="file" accept={PHOTO_TYPES} onChange={photo.pick} disabled={photo.isPending} />
           </label>
           {picture?.photo && (
             <div className="button-row">
@@ -113,11 +96,16 @@ export function PantryProductPage() {
   const stock = useProductStock(id);
   const places = useLocations();
   const units = useUnits();
-  const p = useT().pantry;
+  const t = useT();
+  const parts = useParts();
   const state = queryState([stock, places, units], !!stock.data && !!places.data && !!units.data);
   return (
     <>
-      <p className="m-0"><Link className="back" to=".." relative="path"><ChevronLeftIcon />{p.backToPantry}</Link></p>
+      <p className="m-0">
+        {parts.pantry
+          ? <Link className="back" to=".." relative="path"><ChevronLeftIcon />{t.pantry.backToPantry}</Link>
+          : <Link className="back" to="../../household/kitchen" relative="path"><ChevronLeftIcon />{t.group.kitchenLink}</Link>}
+      </p>
       {state ?? <Product product={stock.data!} places={places.data!} units={units.data!} />}
     </>
   );
@@ -125,6 +113,7 @@ export function PantryProductPage() {
 
 function Product({ product, places, units }: { product: PantryProduct; places: StorageLocation[]; units: Unit[] }) {
   const p = useT().pantry;
+  const parts = useParts();
   const format = useFormat();
   const book = useBook();
   const [taking, setTaking] = useState(false);
@@ -135,8 +124,8 @@ function Product({ product, places, units }: { product: PantryProduct; places: S
   return (
     <>
       <h1>{product.product.name}</h1>
-      <PantryNotices />
-      <section className="card">
+      {parts.pantry && <PantryNotices />}
+      {parts.pantry && <section className="card">
         <div className="head-row">
           <h2 className="mt-0">{p.total}: {total} {product.low && <span className="badge warn">{p.low}</span>}</h2>
           {(product.present || !product.presence_only) && product.entries.length > 0 && (
@@ -152,13 +141,13 @@ function Product({ product, places, units }: { product: PantryProduct; places: S
             {product.entries.map((entry) => <Entry key={entry.id} product={product} entry={entry} places={places} locale={locale} />)}
           </ul>
         )}
-      </section>
-      <Settings product={product} places={places} units={units} />
+      </section>}
+      {parts.pantry && <Settings product={product} places={places} units={units} />}
       <Picture product={product} />
-      {!product.leftovers && <Price product={product} units={units} />}
+      {parts.costs && !product.leftovers && <Price product={product} units={units} />}
       {!product.presence_only && <OwnUnits product={product} units={units} />}
       <Codes productId={product.product.id} />
-      <History productId={product.product.id} unit={product.unit} />
+      {parts.pantry && <History productId={product.product.id} unit={product.unit} />}
     </>
   );
 }

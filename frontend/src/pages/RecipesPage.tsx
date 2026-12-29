@@ -8,7 +8,7 @@ import { Loading } from '../components/Status';
 import { RatingBadge } from '../components/StarRating';
 import { useFormat } from '../hooks/useFormat';
 import { intlLocale } from '../lib/format';
-import { useGroup, useGroupId } from '../hooks/useGroupData';
+import { useGroup, useGroupId, useParts } from '../hooks/useGroupData';
 import { useRecipes } from '../hooks/useKitchen';
 import { useMeta } from '../hooks/useMeta';
 import { useCookSuggestions } from '../hooks/usePlan';
@@ -43,6 +43,7 @@ export function RecipesPage() {
   const r = t.recipes;
   const gid = useGroupId();
   const group = useGroup();
+  const parts = useParts();
   const recipes = useRecipes();
   const suggestions = useCookSuggestions();
   const [search, setSearch] = useState('');
@@ -111,7 +112,7 @@ export function RecipesPage() {
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={r.search} aria-label={r.search} />
           </label>
           <div className="chips scroll" role="group" aria-label={r.filter}>
-            {suggestions.data && chip('cookable', r.cookable)}
+            {parts.pantry && suggestions.data && chip('cookable', r.cookable)}
             {chip('quick', r.quick)}
             {chip('longAgo', r.longAgo)}
             {all!.some((recipe) => recipe.rating !== null) && chip('liked', r.liked)}

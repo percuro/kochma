@@ -2,6 +2,8 @@
 
 What a household has, where, how much and until when, so that the shopping list and the recipes can know about it. It is only as exact as the bookings in it; the app tries to make booking cost almost nothing.
 
+Not every household wants to keep count: a new one starts without the pantry, and an admin switches it on under More → *Pantry, costs, nutrition*. Switched off, its pages, the hints in recipes and plan and the bookings are gone from the app for everyone in the household; what was entered stays, is part of the export and is there again when it is switched on. Prices and the budget have a switch of their own, and so have the [nutrition values](nutrition.md).
+
 ## How it counts
 
 - **Entries:** what was bought together is one entry, with its amount, its place (fridge, freezer, cupboard: the household sets its own places and their order) and its best-before date. Two packs of milk bought on different days are two entries with two dates.

@@ -136,6 +136,26 @@ class MigrationTest(unittest.TestCase):
         )
         self.assertEqual(self.query("SELECT food_groups_set FROM products"), [(0,), (0,)])
 
+    def test_a_household_of_1_8_keeps_its_parts_and_what_it_bought(self):
+        alembic(self.path, "upgrade", "0018")
+        connection = sqlite3.connect(self.path)
+        connection.executescript(HOUSEHOLD_0_1)
+        connection.executescript(
+            """
+            INSERT INTO stock_log (group_id, batch, kind, product_id, user_id, undone_at) VALUES
+                (1, 1, 'purchase', 1, 1, NULL), (1, 1, 'purchase', 1, 1, NULL), (1, 3, 'purchase', 1, 1, NULL),
+                (1, 4, 'purchase', 1, 1, '2026-12-01'), (1, 5, 'consume', 2, 1, NULL);
+            """
+        )
+        connection.close()
+
+        alembic(self.path, "upgrade", "head")
+
+        self.assertEqual(self.query("SELECT uses_pantry, uses_costs, uses_nutrition FROM groups"), [(1, 1, 1)] * 2)
+        self.assertEqual(
+            self.query("SELECT name, times_bought FROM products ORDER BY id"), [("Mehl", 2), ("Joghurt", 0)]
+        )
+
     def test_meals_a_household_named_itself_keep_their_place(self):
         alembic(self.path, "upgrade", "0009")
         connection = sqlite3.connect(self.path)

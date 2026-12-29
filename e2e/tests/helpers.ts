@@ -26,9 +26,13 @@ async function created<T>(response: Awaited<ReturnType<APIRequestContext['post']
   return (await response.json()) as T;
 }
 
-/** A new household; the e2e account is its admin. */
-export async function createHousehold(request: APIRequestContext) {
+/** What a household may use beside plan, recipes and the shopping list; off in a new one. */
+export const ALL_PARTS = { uses_pantry: true, uses_costs: true, uses_nutrition: true };
+
+/** A new household; the e2e account is its admin. With all parts, unless told otherwise. */
+export async function createHousehold(request: APIRequestContext, parts: Partial<typeof ALL_PARTS> = ALL_PARTS) {
   const group = await created<Group>(await request.post('/api/v1/groups', { data: { name: uniqueName('Haushalt'), language: 'de' } }));
+  if (Object.keys(parts).length > 0) expect((await request.patch(`/api/v1/groups/${group.id}`, { data: parts })).ok()).toBe(true);
   return { group, me: group.members[0].user_id };
 }
 
@@ -248,6 +252,7 @@ export interface ShoppingItem {
   version: number;
   aisle_id: number | null;
   stocked: boolean;
+  picture?: { photo: string | null } | null;
 }
 
 export async function addToList(request: APIRequestContext, groupId: number, text: string) {

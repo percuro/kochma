@@ -72,7 +72,8 @@ function useAccept(token: string, stay = false) {
       apiFetch<Accepted>('/v1/invites/accept', { method: 'POST', body: JSON.stringify({ token, ...fields }) }),
     onSuccess: async ({ group_id }) => {
       // Leave the page first: asking about the used-up link again would count as a wrong token
-      if (!stay) navigate(group_id ? `/g/${group_id}` : '/', { replace: true });
+      // The shopping list is what a household shares first (HomeScreenHint reads "joined")
+      if (!stay) navigate(group_id ? `/g/${group_id}/shopping?joined=1` : '/', { replace: true });
       await queryClient.invalidateQueries({ queryKey: ME_KEY });
       if (!stay) queryClient.removeQueries({ queryKey: ['invite', token] });
     },

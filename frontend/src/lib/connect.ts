@@ -50,16 +50,17 @@ export function readConnectRequest(hash: string): ConnectRequest | null {
 }
 
 /**
- * Coming back from the provider to `pathname`: the request to go on with, or null when nothing was
- * agreed to (any more). In (/ or the group): it can be confirmed. Refused (/login#error=…): back to
- * the page it started from, which says why.
+ * Coming back from the provider to `address` (path and query): the request to go on with, or null
+ * when nothing was agreed to (any more). In (/ or the group, where an app may greet who has just
+ * joined on one of its pages: ?joined=1): it can be confirmed. Refused (/login#error=…): back to the
+ * page it started from, which says why.
  */
-export function afterProvider(kept: ConnectRequest | null, pathname: string, now = Date.now()): ConnectRequest | null {
+export function afterProvider(kept: ConnectRequest | null, address: string, now = Date.now()): ConnectRequest | null {
   if (!kept?.agreed || Math.abs(now - kept.agreed) > AGREED_FOR_MS) return null;
-  if (pathname === '/login') return { ...kept, agreed: undefined };
-  const group = /^\/g\/(\d+)$/.exec(pathname);
+  if (address === '/login') return { ...kept, agreed: undefined };
+  const group = /^\/g\/(\d+)(?:\/[a-z]+\?joined=1)?$/.exec(address);
   if (group) return { ...kept, group_id: Number(group[1]) };
-  return pathname === '/' ? kept : null;
+  return address === '/' ? kept : null;
 }
 
 /** Once, before the router is created: keep the request and take it off the address. */
@@ -73,7 +74,7 @@ export function takeConnectRequest(): void {
     window.history.replaceState(window.history.state, '', CONNECT_PATH + search);
     return;
   }
-  const request = afterProvider(connectRequest(), pathname);
+  const request = afterProvider(connectRequest(), pathname + search);
   if (!request) return;
   keepConnectRequest(request);
   window.history.replaceState(window.history.state, '', CONNECT_PATH + hash);

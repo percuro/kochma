@@ -84,7 +84,12 @@ class Holding:
 
 
 def holdings(ctx: GroupContext, product_ids: Iterable[int] | None = None) -> dict[int, Holding]:
-    """Product id -> what is there, for every product the pantry keeps count of (or only these)."""
+    """Product id -> what is there, for every product the pantry keeps count of (or only these).
+
+    Every mark, notice and count reads the pantry here: in a household that does not use one,
+    nothing is there and nothing is missing. What it had entered before stays in the tables."""
+    if not ctx.group.uses_pantry:
+        return {}
     query = (
         select(Product)
         .where(Product.group_id == ctx.group.id)

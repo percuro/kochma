@@ -10,7 +10,8 @@ import { errorText } from '../../lib/api';
 import { isMoney, parseMoney } from '../../lib/money';
 import type { Group } from '../../lib/types';
 
-type Change = Partial<Pick<Group, 'name' | 'timezone' | 'language' | 'currency' | 'weekly_budget_cents'>>;
+type Part = 'uses_pantry' | 'uses_costs' | 'uses_nutrition';
+type Change = Partial<Pick<Group, 'name' | 'timezone' | 'language' | 'currency' | 'weekly_budget_cents' | Part>>;
 
 /** Sends only what was changed; the name stands in the profile as well, which is loaded again. */
 function useChangeGroup(onSaved?: () => void) {
@@ -113,6 +114,35 @@ export function GroupLanguage({ group }: { group: Group }) {
         options={(['de', 'en'] as const).map((value) => ({ value, title: g.languages[value] }))}
         onChange={(language) => change({ language })}
       />
+      {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
+    </>
+  );
+}
+
+/** What the household uses beyond plan, recipes and shopping list. Applies at once, for everyone. */
+export function PartSwitches({ group, isAdmin }: { group: Group; isAdmin: boolean }) {
+  const g = useT().group;
+  const { save, change } = useChangeGroup();
+  const parts: [Part, string, string][] = [
+    ['uses_pantry', g.partPantry, g.partPantryHint],
+    ['uses_costs', g.partCosts, g.partCostsHint],
+    ['uses_nutrition', g.partNutrition, g.partNutritionHint],
+  ];
+  return (
+    <>
+      <div className="form">
+        {parts.map(([part, title, hint]) => {
+          // What was tapped, until the server answered
+          const on = (save.isPending ? save.variables[part] : undefined) ?? group[part] !== false;
+          return (
+            <label key={part} className="check">
+              <input type="checkbox" checked={on} disabled={!isAdmin || save.isPending} onChange={() => change({ [part]: !on })} />
+              <span>{title} <span className="hint">{hint}</span></span>
+            </label>
+          );
+        })}
+      </div>
+      {!isAdmin && <p className="subtle small">{g.partsAdminOnly}</p>}
       {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
     </>
   );

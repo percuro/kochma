@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ChevronLeftIcon, ClockIcon, DownloadIcon, GlobeIcon, HomeIcon, ListIcon, PlusIcon, ReceiptIcon, TrashIcon, UserIcon,
+  ChevronLeftIcon, ClockIcon, DownloadIcon, GlobeIcon, HomeIcon, ListIcon, PlusIcon, ReceiptIcon, SlidersIcon, TrashIcon, UserIcon,
 } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { SettingGroup, SettingRow } from '../components/SettingRow';
 import { Sheet } from '../components/Sheet';
-import { useGroup } from '../hooks/useGroupData';
+import { useGroup, useParts } from '../hooks/useGroupData';
 import { useDemo } from '../hooks/useMeta';
 import { useMoney } from '../hooks/useMoney';
 import { useOpenSheet } from '../hooks/useOpenSheet';
@@ -14,7 +14,7 @@ import { useT } from '../i18n';
 import type { Group, Member } from '../lib/types';
 import { AuditLog, DeleteGroup, Downloads } from './group/Data';
 import { LinkCreator, MemberDetails } from './group/Members';
-import { Budget, Currency, GroupLanguage, GroupName, Timezone } from './group/Settings';
+import { Budget, Currency, GroupLanguage, GroupName, PartSwitches, Timezone } from './group/Settings';
 
 /** Who belongs to the household, and what is set for everyone. */
 export function GroupPage() {
@@ -67,19 +67,25 @@ function Settings({ group, show }: { group: Group } & Show) {
   const t = useT();
   const g = t.group;
   const money = useMoney();
+  const parts = useParts();
   const zone = group.effective_timezone.replace(/_/g, ' ');
   return (
     <SettingGroup title={g.settings}>
       <SettingRow icon={<HomeIcon />} title={g.rename} value={group.name} onOpen={() => show('name')} />
+      <SettingRow icon={<SlidersIcon />} title={g.parts} value={g.partsOn(parts)} onOpen={() => show('parts')} />
       <SettingRow icon={<GlobeIcon />} title={g.language} value={g.languages[group.language]} onOpen={() => show('language')} />
       <SettingRow icon={<ClockIcon />} title={g.timezone} value={group.timezone ? zone : g.timezoneDefault(zone)} onOpen={() => show('timezone')} />
-      <SettingRow icon={<b>{money.symbol}</b>} title={t.cost.currency} value={group.currency} onOpen={() => show('currency')} />
-      <SettingRow
-        icon={<ReceiptIcon />}
-        title={t.cost.budget}
-        value={group.weekly_budget_cents === null ? g.noBudget : g.perWeek(money.format(group.weekly_budget_cents))}
-        onOpen={() => show('budget')}
-      />
+      {parts.costs && (
+        <>
+          <SettingRow icon={<b>{money.symbol}</b>} title={t.cost.currency} value={group.currency} onOpen={() => show('currency')} />
+          <SettingRow
+            icon={<ReceiptIcon />}
+            title={t.cost.budget}
+            value={group.weekly_budget_cents === null ? g.noBudget : g.perWeek(money.format(group.weekly_budget_cents))}
+            onOpen={() => show('budget')}
+          />
+        </>
+      )}
     </SettingGroup>
   );
 }
@@ -121,6 +127,8 @@ function OpenSheet({ name, group, isAdmin, onClose }: OpenSheetProps) {
   }
   if (kind === 'data') return sheet(g.data, g.dataTitle, <Downloads group={group} />, { text: g.dataHint });
   if (kind === 'log') return sheet(g.data, g.audit, <AuditLog />);
+  // Everyone may see what is switched off, so nobody looks for it
+  if (kind === 'parts') return sheet(g.settings, g.parts, <PartSwitches group={group} isAdmin={isAdmin} />, { text: g.partsHint });
   if (!isAdmin) return null;
   switch (kind) {
     case 'invite':

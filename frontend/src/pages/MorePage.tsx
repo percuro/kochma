@@ -1,8 +1,8 @@
 import {
-  BasketIcon, BookIcon, CalendarIcon, ChecklistIcon, HomeIcon, LogoutIcon, PantryIcon, RepeatIcon, ScaleIcon, SlidersIcon, UserIcon, UsersIcon,
+  BasketIcon, BookIcon, CalendarIcon, ChecklistIcon, HomeIcon, LinkIcon, LogoutIcon, PantryIcon, RepeatIcon, ScaleIcon, SlidersIcon, UserIcon, UsersIcon,
 } from '../components/Icons';
 import { SettingGroup, SettingRow } from '../components/SettingRow';
-import { useGroupId } from '../hooks/useGroupData';
+import { useGroupId, useParts } from '../hooks/useGroupData';
 import { useLogout } from '../hooks/useLogout';
 import { useDemo } from '../hooks/useMeta';
 import { useSession } from '../hooks/useSession';
@@ -16,6 +16,7 @@ export function MorePage() {
   const t = useT();
   const m = t.more;
   const gid = useGroupId();
+  const parts = useParts();
   const me = useSession();
   const logout = useLogout();
   const household = me.groups.find((item) => item.id === gid);
@@ -34,16 +35,22 @@ export function MorePage() {
             <SettingRow icon={<ScaleIcon />} title={t.group.kitchenLink} value={m.kitchen} to={place('household/kitchen')} />
             {!demo && <SettingRow icon={<BookIcon />} title={m.importTitle} value={m.import} to={place('recipes/import')} />}
           </SettingGroup>
-          <SettingGroup title={m.supplies}>
+          <SettingGroup title={parts.pantry ? m.supplies : m.shopping}>
             <SettingRow icon={<BasketIcon />} title={m.aislesTitle} value={m.aisles} to={place('shopping/aisles')} />
             <SettingRow icon={<RepeatIcon />} title={m.staplesTitle} value={m.staples} to={place('shopping/staples')} />
-            <SettingRow icon={<PantryIcon />} title={m.placesTitle} value={m.places} to={place('pantry/places')} />
-            <SettingRow icon={<ChecklistIcon />} title={m.inventoryTitle} value={m.inventory} to={place('pantry/inventory')} />
+            {!demo && <SettingRow icon={<LinkIcon />} title={t.assistants.title} value={m.assistants} to={place('household/assistants')} />}
+            {parts.pantry && (
+              <>
+                <SettingRow icon={<PantryIcon />} title={m.placesTitle} value={m.places} to={place('pantry/places')} />
+                <SettingRow icon={<ChecklistIcon />} title={m.inventoryTitle} value={m.inventory} to={place('pantry/inventory')} />
+              </>
+            )}
           </SettingGroup>
         </div>
         <div>
           <SettingGroup title={household?.name ?? t.profile.households}>
-            <SettingRow icon={<HomeIcon />} title={m.householdTitle} value={m.householdMeta} to={place('household')} />
+            <SettingRow icon={<HomeIcon />} title={m.householdTitle} value={parts.costs ? m.householdMeta : m.householdMetaPlain} to={place('household')} />
+            <SettingRow icon={<PantryIcon />} title={t.group.parts} value={t.group.partsOn(parts)} to={place('household?open=parts')} />
             {others.map((item) => <SettingRow key={item.id} icon={<UsersIcon />} title={m.switchTo(item.name)} to={`/g/${item.id}`} />)}
           </SettingGroup>
           <SettingGroup title={m.account}>

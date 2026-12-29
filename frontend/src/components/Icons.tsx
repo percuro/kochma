@@ -100,6 +100,9 @@ export const RepeatIcon = () => (
 export const SkipIcon = () => (
   <svg {...base}><path d="M5 5l9 7-9 7z" /><path d="M19 5v14" /></svg>
 );
+export const MoreIcon = () => (
+  <svg {...base}><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.4" /></svg>
+);
 export const PencilIcon = () => (
   <svg {...base}><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z" /><path d="M14.5 6.5l3 3" /></svg>
 );

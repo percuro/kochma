@@ -20,6 +20,10 @@ class GroupUpdate(BaseModel):
     currency: str | None = Field(default=None, min_length=3, max_length=3)
     # What a week of the plan may cost, in hundredths; null = no budget
     weekly_budget_cents: int | None = Field(default=None, ge=0, le=100_000_00)
+    # Which parts beyond plan, recipes and shopping list are shown; what was entered in one stays
+    uses_pantry: bool | None = None
+    uses_costs: bool | None = None
+    uses_nutrition: bool | None = None
 
 
 class MemberRead(BaseModel):
@@ -51,6 +55,9 @@ class GroupRead(BaseModel):
     language: str
     currency: str = "EUR"
     weekly_budget_cents: int | None = None
+    uses_pantry: bool = True
+    uses_costs: bool = True
+    uses_nutrition: bool = True
     today: str
     my_role: str
     members: list[MemberRead]

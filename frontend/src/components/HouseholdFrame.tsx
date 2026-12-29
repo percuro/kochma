@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { isValidGroupId, useGroup, useGroupId } from '../hooks/useGroupData';
 import { ApiError } from '../lib/api';
-import { writeLastGroup } from '../lib/storage';
+import { placeOf, writeLastGroup, writeLastPlace } from '../lib/storage';
 import { GroupNotFound } from './GroupNotFound';
 import { queryState } from './queryState';
 
 /**
  * Around every page of a household: the household must exist and the person must be a member
- * (the server answers 404 for both), and the app starts here the next time.
+ * (the server answers 404 for both), and the app starts here the next time, at the same place.
  */
 export function HouseholdFrame() {
   const gid = useGroupId();
@@ -17,6 +17,12 @@ export function HouseholdFrame() {
   useEffect(() => {
     if (group.data) writeLastGroup(gid);
   }, [gid, group.data]);
+
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const place = group.data && placeOf(pathname);
+    if (place) writeLastPlace(place);
+  }, [pathname, group.data]);
 
   const unknown = group.error instanceof ApiError && group.error.status === 404;
   if (!isValidGroupId(gid) || unknown) return <GroupNotFound />;

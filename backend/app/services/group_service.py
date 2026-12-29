@@ -45,13 +45,25 @@ def groups_of(db: Session, user: User) -> list[dict]:
         .order_by(Group.name)
         .all()
     )
-    return [{"id": group.id, "name": group.name, "role": membership.role} for membership, group in rows]
+    return [
+        {"id": group.id, "name": group.name, "role": membership.role, "uses_pantry": group.uses_pantry}
+        for membership, group in rows
+    ]
+
+
+# What a household can switch on or off beyond plan, recipes and shopping list
+PARTS = ("uses_pantry", "uses_costs", "uses_nutrition")
 
 
 def create_group(db: Session, user: User, name: str, language: str | None = None) -> Group:
     check_new_group(db, user.id)
     language = language or (user.locale or "")[:2]
-    group = Group(name=name.strip(), language=language if language in ("de", "en") else "en")
+    group = Group(
+        name=name.strip(),
+        language=language if language in ("de", "en") else "en",
+        # It starts with plan, recipes and shopping list; the rest is switched on when it is wanted
+        **dict.fromkeys(PARTS, False),
+    )
     db.add(group)
     db.flush()
     catalog_service.seed(db, group)
@@ -78,6 +90,7 @@ def group_read(ctx: GroupContext, today: date) -> dict:
         "language": ctx.group.language,
         "currency": ctx.group.currency,
         "weekly_budget_cents": ctx.group.weekly_budget_cents,
+        **{part: getattr(ctx.group, part) for part in PARTS},
         "today": today.isoformat(),
         "my_role": ctx.membership.role,
         "members": [
@@ -117,6 +130,11 @@ def update_group(ctx: GroupContext, data: GroupUpdate) -> None:
         ctx.group.currency = changes["currency"] = data.currency
     if "weekly_budget_cents" in data.model_fields_set:
         ctx.group.weekly_budget_cents = changes["weekly_budget_cents"] = data.weekly_budget_cents
+    for part in PARTS:
+        wanted = getattr(data, part)
+        if wanted is not None and wanted != getattr(ctx.group, part):
+            setattr(ctx.group, part, wanted)
+            changes[part] = wanted
     if changes:
         record(ctx, "group", ctx.group.id, "update", changes)
     ctx.db.commit()

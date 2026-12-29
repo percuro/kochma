@@ -5,7 +5,7 @@ import { apiFetch, errorText } from '../lib/api';
 import type { Group } from '../lib/types';
 import { ME_KEY } from '../hooks/useMe';
 import { useSession } from '../hooks/useSession';
-import { readLastGroup } from '../lib/storage';
+import { readLastGroup, readLastPlace } from '../lib/storage';
 import { useI18n, useT } from '../i18n';
 
 export function StartPage() {
@@ -15,9 +15,12 @@ export function StartPage() {
   if (me.groups.length > 0) {
     const remembered = readLastGroup();
     const target = me.groups.find((g) => g.id === remembered) ?? me.groups[0];
-    // The shortcuts at the app's icon (vite.config.ts) start here, where the household is known
+    // The shortcuts at the app's icon (vite.config.ts) start here, where the household is known;
+    // without one it goes on where the app was used last: in the shop that is the list
     const open = params.get('open');
-    const page = open === 'shopping' ? '/shopping' : open === 'add' ? '/recipes?open=add' : '';
+    const last = readLastPlace();
+    const place = last === 'pantry' && target.uses_pantry === false ? 'plan' : last;
+    const page = open === 'shopping' ? '/shopping' : open === 'add' ? '/recipes?open=add' : `/${place}`;
     return <Navigate to={`/g/${target.id}${page}`} replace />;
   }
   return (

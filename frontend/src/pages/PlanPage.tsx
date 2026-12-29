@@ -6,6 +6,7 @@ import { BasketIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon, Pot
 import { queryState } from '../components/queryState';
 import { PrintButton } from '../components/PrintButton';
 import { useFormat } from '../hooks/useFormat';
+import { useParts } from '../hooks/useGroupData';
 import { useOnline } from '../hooks/useOnline';
 import { usePrinting } from '../hooks/usePrinting';
 import { useMoney } from '../hooks/useMoney';
@@ -173,6 +174,7 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }:
   onPropose: () => void;
 }) {
   const p = useT().plan;
+  const parts = useParts();
   const days = weekDays(data.start);
   const entries = byDay(data.entries);
   const thisWeek = mondayOf(data.today) === data.start;
@@ -196,7 +198,8 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }:
 
   return (
     <>
-      <div className="cols">
+      {/* Without a pantry there is no second column: the week takes the place */}
+      <div className={parts.pantry ? 'cols' : undefined}>
         <div>
           <div className="week-head">
             <nav className="week-nav" aria-label={p.title}>
@@ -247,12 +250,14 @@ function PlanWeekView({ data, locale, online, goTo, onAdd, onEntry, onPropose }:
               ));
             })}
           </ul>
-          {data.cost?.cents != null && <WeekCostLine cost={data.cost} />}
+          {parts.costs && data.cost?.cents != null && <WeekCostLine cost={data.cost} />}
         </div>
-        <div>
-          <Suspense fallback={null}><WeekPantry week={data} from={shopFrom} thisWeek={thisWeek} locale={locale} /></Suspense>
-          <SoonColumn data={data} locale={locale} />
-        </div>
+        {parts.pantry && (
+          <div>
+            <Suspense fallback={null}><WeekPantry week={data} from={shopFrom} thisWeek={thisWeek} locale={locale} /></Suspense>
+            <SoonColumn data={data} locale={locale} />
+          </div>
+        )}
       </div>
       <p className="print-link"><PrintButton /></p>
     </>

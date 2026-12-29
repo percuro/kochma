@@ -41,6 +41,7 @@ describe('afterProvider', () => {
 
   it('goes on in the group the link led into', () => {
     expect(afterProvider(kept, '/g/7', 1_060_000)).toEqual({ ...kept, group_id: 7 });
+    expect(afterProvider(kept, '/g/7/today?joined=1', 1_060_000)).toEqual({ ...kept, group_id: 7 });
     expect(afterProvider(kept, '/', 1_060_000)).toEqual(kept);
   });
 

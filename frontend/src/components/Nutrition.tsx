@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useFormat } from '../hooks/useFormat';
-import { useGroupQuery } from '../hooks/useGroupData';
+import { useGroupQuery, useParts } from '../hooks/useGroupData';
 import { useMoney } from '../hooks/useMoney';
 import { useT } from '../i18n';
 import { intlLocale } from '../lib/format';
@@ -10,11 +10,14 @@ import type { CostLine, Nutrients, NutritionLine, RecipeCost, RecipeNutrition } 
 const ROWS: (keyof Nutrients)[] = ['kcal', 'fat', 'saturated', 'carbs', 'sugar', 'fibre', 'protein', 'salt'];
 const LEFT_OUT: NutritionLine['state'][] = ['no_food', 'no_amount', 'no_weight'];
 const NO_COST: CostLine['state'][] = ['no_price', 'no_unit'];
+/** For a household that does not want nutrition values */
+const NOT_ASKED: Pick<RecipeNutrition, 'per_serving' | 'counted' | 'of' | 'estimated' | 'lines'> = { per_serving: null, counted: 0, of: 0, estimated: false, lines: [] };
 
 /**
  * What a portion costs and holds, estimated from the ingredients: one calm line, behind it the
  * label's eight values and the cost of the whole recipe, and by name what could not be counted,
- * with where to say it. Costs are only mentioned once a product of the recipe has a price.
+ * with where to say it. Costs are only mentioned once a product of the recipe has a price, and
+ * each of the two only in a household that uses it.
  */
 export function Nutrition({ recipeId }: { recipeId: number }) {
   const t = useT();
@@ -22,12 +25,13 @@ export function Nutrition({ recipeId }: { recipeId: number }) {
   const c = t.cost;
   const locale = intlLocale(useFormat().lang);
   const money = useMoney();
-  const nutrition = useGroupQuery<RecipeNutrition>(`/recipes/${recipeId}/nutrition`);
-  const price = useGroupQuery<RecipeCost>(`/recipes/${recipeId}/cost`);
-  const data = nutrition.data;
+  const uses = useParts();
+  const nutrition = useGroupQuery<RecipeNutrition>(`/recipes/${recipeId}/nutrition`, uses.nutrition);
+  const price = useGroupQuery<RecipeCost>(`/recipes/${recipeId}/cost`, uses.costs);
+  const data = uses.nutrition ? nutrition.data : NOT_ASKED;
   // The place is kept while the values load: what stands below does not jump under a finger
-  if (!data || (!price.data && !price.isError)) return <div className="nutrition-slot" />;
-  const cost = price.data?.per_serving_cents != null ? price.data : null;
+  if (!data || (uses.costs && !price.data && !price.isError)) return <div className="nutrition-slot" />;
+  const cost = uses.costs && price.data?.per_serving_cents != null ? price.data : null;
   if (data.of === 0 && !cost) return null;
   const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
   const tenth = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });

@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import { HouseholdFrame } from '../components/HouseholdFrame';
+import { PantryOnly } from '../components/PantryOnly';
 import { Loading, PageFailed } from '../components/Status';
 import { StartPage } from '../pages/StartPage';
 import { PlanPage } from '../pages/PlanPage';
@@ -39,6 +40,7 @@ const page = {
   planShopping: lazyPage(() => import('../pages/PlanShoppingPage'), (m) => m.PlanShoppingPage),
   share: lazyPage(() => import('../pages/SharePage'), (m) => m.SharePage),
   more: lazyPage(() => import('../pages/MorePage'), (m) => m.MorePage),
+  assistants: lazyPage(() => import('../pages/AssistantsPage'), (m) => m.AssistantsPage),
 };
 
 // Pages without the app's frame: one-time links (token in the fragment), registration, and a recipe shared by link
@@ -88,15 +90,22 @@ export const router = createBrowserRouter([
               { path: 'shopping', element: <ShoppingPage /> },
               { path: 'shopping/aisles', lazy: page.aisles },
               { path: 'shopping/staples', lazy: page.staples },
-              { path: 'shopping/put-away', lazy: page.putAway },
-              { path: 'pantry', lazy: page.pantry },
-              { path: 'pantry/inventory', lazy: page.inventory },
-              { path: 'pantry/places', lazy: page.places },
+              {
+                element: <PantryOnly />,
+                children: [
+                  { path: 'shopping/put-away', lazy: page.putAway },
+                  { path: 'pantry', lazy: page.pantry },
+                  { path: 'pantry/inventory', lazy: page.inventory },
+                  { path: 'pantry/places', lazy: page.places },
+                ],
+              },
+              // Also without a pantry: a product's picture, price, units and barcodes
               { path: 'pantry/:productId', lazy: page.pantryProduct },
               { path: 'more', lazy: page.more },
               { path: 'household', lazy: page.household },
               { path: 'household/kitchen', lazy: page.kitchen },
               { path: 'household/eaters', lazy: page.eaters },
+              { path: 'household/assistants', lazy: page.assistants },
             ],
           },
           { path: '*', element: <Navigate to="/" replace /> },

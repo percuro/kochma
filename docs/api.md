@@ -87,7 +87,7 @@ An automation or a voice assistant can then call `rest_command.recipes_add_to_li
 
 ## iPhone: "Put it on the list"
 
-A shortcut in the Shortcuts app, for Siri or the home screen:
+The app says the same step by step, with the address of the own list to copy: More → *Siri and Home Assistant*. A shortcut in the Shortcuts app, for Siri or the home screen:
 
 1. New shortcut, named for example "On the list".
 2. **Ask for Input** (Text), prompt "What is missing?".

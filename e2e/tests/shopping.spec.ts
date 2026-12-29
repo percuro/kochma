@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addToList, axeViolations, confirmDialog, createHousehold, createRecipe, joinByInvite, shoppingList } from './helpers';
+import { addToList, axeViolations, confirmDialog, createHousehold, createRecipe, joinByInvite, samplePhoto, shoppingList } from './helpers';
 
 test('type what is missing, tick it in the shop, clear what is done', async ({ page, request }) => {
   const { group } = await createHousehold(request);
@@ -174,4 +174,132 @@ test('aisles in the order of the shop, and two names for one product', async ({ 
   await expect(products).toHaveCount(1);
   const names = (await (await request.get(`/api/v1/groups/${group.id}/products`)).json()) as { name: string; singular: string; plural: string }[];
   expect(names.map((product) => [product.name, product.singular, product.plural])).toEqual([['Zwiebel', 'Zwiebel', 'Zwiebeln']]);
+});
+
+test('what was bought before is offered, and one tap puts it on the list', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  const base = `/api/v1/groups/${group.id}/shopping`;
+  for (const text of ['Milch', 'Milch', 'Mineralwasser']) {
+    const item = await addToList(request, group.id, text);
+    expect((await request.patch(`${base}/${item.id}`, { data: { checked: true } })).ok()).toBe(true);
+    expect((await request.post(`${base}/clear-checked`)).ok()).toBe(true);
+  }
+  await page.goto(`/g/${group.id}/shopping`);
+  const line = page.getByLabel('Auf die Liste setzen');
+  await expect(line).toBeVisible();
+  // Nothing in the way until the field is in use
+  await expect(page.getByRole('group', { name: 'Oft gekauft' })).toHaveCount(0);
+  await line.focus();
+  const often = page.getByRole('group', { name: 'Oft gekauft' });
+  // Bought once is not often
+  await expect(often.getByRole('button')).toHaveText(['Milch']);
+  await often.getByRole('button', { name: 'Milch' }).click();
+  const open = page.getByRole('region', { name: 'Einkaufsliste' }).getByRole('listitem');
+  await expect(open).toHaveText(['Milch']);
+  // The field is ready for the next thing, and what is on the list is not offered again
+  await expect(line).toBeFocused();
+  await expect(often).toHaveCount(0);
+
+  // While typing: what starts like it, with the amount as it was typed
+  await line.fill('6 Mi');
+  const offered = page.getByRole('group', { name: 'Vorschläge' });
+  await expect(offered.getByRole('button')).toHaveText(['6 Milch', '6 Mineralwasser']);
+  expect(await axeViolations(page, 'suggestions for the list')).toEqual([]);
+  await offered.getByRole('button', { name: '6 Mineralwasser' }).click();
+  await expect(open).toHaveText(['Milch', 'Mineralwasser6']);
+  await expect(line).toHaveValue('');
+});
+
+test('a copied list is shown first and goes on as one step', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  await page.goto(`/g/${group.id}/shopping`);
+  const line = page.getByLabel('Auf die Liste setzen');
+  await line.focus();
+  await line.evaluate((field) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', 'Einkauf:\n- 2 l Milch\n- [ ] Brot\n- [x] Butter\n3. 6 Eier\n');
+    field.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  });
+  const several = page.getByRole('region', { name: 'Mehrere Einträge' });
+  await expect(several.getByRole('listitem')).toHaveText(['2 l Milch', 'Brot', '6 Eier']);
+  expect(await axeViolations(page, 'several lines at once')).toEqual([]);
+  await several.getByRole('button', { name: 'Alle 3 eintragen' }).click();
+  await expect(several).toHaveCount(0);
+  await expect.poll(async () => (await shoppingList(request, group.id)).map((item) => item.product.name)).toEqual(['Milch', 'Brot', 'Eier']);
+
+  // Spoken into the keyboard, with commas: the same, or left as one line
+  await line.fill('Salz, Pfeffer, Senf');
+  await line.press('Enter');
+  await expect(several.getByRole('listitem')).toHaveText(['Salz', 'Pfeffer', 'Senf']);
+  await several.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(line).toHaveValue('Salz, Pfeffer, Senf');
+  expect(await shoppingList(request, group.id)).toHaveLength(3);
+});
+
+test('a photo at the entry shows whoever goes shopping which one it is', async ({ page, request, browser }) => {
+  const { group } = await createHousehold(request);
+  await addToList(request, group.id, 'Senf');
+  await page.goto(`/g/${group.id}/shopping`);
+  await page.getByRole('button', { name: 'Senf ändern' }).click();
+  const photo = await samplePhoto(browser);
+  await page.getByLabel('Foto, damit klar ist, welches').setInputFiles({ name: 'senf.png', mimeType: 'image/png', buffer: photo });
+  await expect(page.getByLabel('Anderes Foto')).toBeVisible();
+  await page.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(page.getByRole('region', { name: 'Einkaufsliste' }).getByRole('listitem').locator('img')).toBeVisible();
+  // It belongs to the product: there again the next time
+  await expect.poll(async () => !!(await shoppingList(request, group.id))[0].picture?.photo).toBe(true);
+});
+
+test('the app opens where it was used last; the name leads to the plan', async ({ page, request }) => {
+  const { group } = await createHousehold(request);
+  await page.goto(`/g/${group.id}/shopping`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Einkaufsliste' })).toBeVisible();
+  await page.goto('/');
+  await expect(page).toHaveURL(new RegExp(`/g/${group.id}/shopping$`));
+  await page.getByRole('banner').getByRole('link').first().click();
+  await expect(page).toHaveURL(new RegExp(`/g/${group.id}/plan$`));
+  await page.goto('/');
+  await expect(page).toHaveURL(new RegExp(`/g/${group.id}/plan$`));
+});
+
+test('an invitation ends on the shopping list, on a phone with the way to the home screen', async ({ page, request, browser }, info) => {
+  const { group } = await createHousehold(request);
+  await addToList(request, group.id, 'Brot');
+  const other = await joinByInvite(browser, request, group.id, 'Sam');
+  await expect(other.page.getByRole('heading', { level: 1, name: 'Einkaufsliste' })).toBeVisible();
+  await expect(other.page.getByRole('checkbox', { name: /Brot/ })).toBeVisible();
+  const hint = other.page.getByRole('note').filter({ hasText: 'Home-Bildschirm' });
+  if (info.project.name === 'iphone-webkit') {
+    await expect(hint).toContainText('„Zum Home-Bildschirm“');
+    await hint.getByRole('button', { name: 'Schließen' }).click();
+    await expect(other.page).toHaveURL(new RegExp(`/g/${group.id}/shopping$`));
+  }
+  await expect(hint).toHaveCount(0);
+  await other.context.close();
+  // Who is there already is told nothing
+  await page.goto(`/g/${group.id}/shopping`);
+  await expect(page.getByRole('checkbox', { name: /Brot/ })).toBeVisible();
+  await expect(page.getByRole('note').filter({ hasText: 'Home-Bildschirm' })).toHaveCount(0);
+});
+
+test('a new household starts with plan, recipes and the list; the pantry is switched on when it is wanted', async ({ page, request }) => {
+  const { group } = await createHousehold(request, {});
+  await createRecipe(request, group.id, { title: 'Palatschinken', ingredients: [{ text: '200 g Mehl' }] });
+  await page.goto(`/g/${group.id}/plan`);
+  const navigation = page.getByRole('navigation', { name: 'Seiten' });
+  await expect(navigation.getByRole('link')).toHaveText(['Plan', 'Rezepte', 'Einkauf', 'Mehr']);
+  // An old link to it leads to the week instead of an empty shelf
+  await page.goto(`/g/${group.id}/pantry`);
+  await expect(page).toHaveURL(new RegExp(`/g/${group.id}/plan$`));
+
+  await navigation.getByRole('link', { name: 'Mehr' }).click();
+  await page.getByRole('link', { name: /^Vorrat, Kosten, Nährwerte/ }).click();
+  const parts = page.locator('dialog.sheet');
+  await expect(parts.getByRole('checkbox')).toHaveCount(3);
+  // Changes when the server has said yes, so not with check()
+  await parts.getByRole('checkbox', { name: /^Vorrat/ }).click();
+  await expect(parts.getByRole('checkbox', { name: /^Vorrat/ })).toBeChecked();
+  expect(await axeViolations(page, 'parts of the household')).toEqual([]);
+  await parts.getByRole('button', { name: 'Schließen' }).click();
+  await expect(navigation.getByRole('link')).toHaveText(['Plan', 'Rezepte', 'Einkauf', 'Vorrat', 'Mehr']);
 });

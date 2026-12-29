@@ -9,7 +9,15 @@ From 1.1.0, the first release, the parts that other apps, scripts and operators 
 - After logging in with the provider, the page that was asked for opens, not always the start page.
 - **The same words in all apps of the household,** and one way to share a link, as a QR code too.
 - A long press on the app's icon opens the shopping list or the ways to add a recipe (Android and desktop).
-- No migration.
+- **Start with less:** a new household begins with plan, recipes and the shopping list. Pantry, costs and nutrition values are switched on under *More* when they are wanted. Households that are there keep all three; an admin can switch off what nobody uses. Nothing is deleted by it, and the export stays complete.
+- **The shopping list suggests** what the household has bought before: often bought things as soon as the field is in use, matching ones while typing, one tap each.
+- **Several things at once:** a pasted list, or one spoken with commas, is shown first and goes on the list as separate items.
+- **Calmer in the shop:** from the first tick on the screen stays on, and costs and printing step back.
+- **A photo at the item:** "this one", for whoever goes shopping. It belongs to the product and is there the next time too.
+- **The app opens where it was used last.** An invitation ends on the shopping list; on a phone with a word on how the app gets onto the home screen.
+- When the pantry has everything the week needs, the plan says so in one line instead of a list.
+- **Siri and Home Assistant:** a page under *More* leads through it step by step, with the address of the own list to copy.
+- Migration 0019 adds the three switches and how often a product was bought (counted from the pantry's journal to start with). Going back to 1.8 is only possible with a backup.
 
 ## 1.8.1 (2026-12-28)
 

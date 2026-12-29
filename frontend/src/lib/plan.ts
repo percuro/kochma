@@ -68,10 +68,20 @@ export function lacking(entry: Pick<PlanEntry, 'cover'> & Partial<Pick<PlanEntry
   return count > 0 ? count : null;
 }
 
-/** The meal "+" plans for on a day: the first that has nothing yet, else the first; null without meals. */
+/**
+ * The meal "+" plans for on a day: of those that have nothing yet, the one the household plans most
+ * often in this week, else its dinner. A household that only plans its evenings is not asked about
+ * breakfast. Null without meals.
+ */
 export function nextFreeSlot(entries: PlanEntry[], slots: MealSlot[], day: string): number | null {
   const taken = new Set(entries.filter((entry) => entry.day === day).map((entry) => entry.slot_id));
-  return (slots.find((slot) => !taken.has(slot.id)) ?? slots[0])?.id ?? null;
+  const free = slots.filter((slot) => !taken.has(slot.id));
+  const usual = startingMeals(slots);
+  // How often it is planned, then the usual main meal, then any main meal
+  const weight = (slot: MealSlot) =>
+    entries.filter((entry) => entry.slot_id === slot.id).length * 4 + (usual.includes(slot.id) ? 2 : 0) + (slot.kind === 'main' ? 1 : 0);
+  const [best] = [...(free.length ? free : slots)].sort((a, b) => weight(b) - weight(a));
+  return best?.id ?? null;
 }
 
 /** Days between two calendar days: ``to`` minus ``from``. */
@@ -128,14 +138,12 @@ const STATE_ORDER = ['missing', 'short', 'enough'];
  * keeps count of, what is missing first, then what is not enough; how many are there, how many it
  * cannot tell about, and whether something of a meal not shopped for yet is still to buy.
  */
-export function needsOf(preview: PlanShoppingPreview): { known: PlanNeed[]; there: number; unknown: number; toBuy: boolean } {
+export function needsOf(preview: PlanShoppingPreview): { known: PlanNeed[]; there: number; unknown: number } {
   const rank = (line: PlanNeed) => STATE_ORDER.indexOf(line.stock_state ?? '');
   const known = preview.lines.filter((line) => rank(line) >= 0).sort((a, b) => rank(a) - rank(b));
-  const shopped = new Set(preview.entries.filter((entry) => entry.shopped).map((entry) => entry.id));
   return {
     known,
     there: known.filter((line) => line.stock_state === 'enough').length,
     unknown: preview.lines.length - known.length,
-    toBuy: preview.lines.some((line) => !line.covered && line.entry_ids.some((id) => !shopped.has(id))),
   };
 }

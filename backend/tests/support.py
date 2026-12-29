@@ -159,6 +159,9 @@ class GroupSetupMixin:
         self.alex = self.env.client("alex")
         group = self.alex.post("/v1/groups", json={"name": "Test household", "language": "de"}).json()
         self.gid = group["id"]
+        # A new household starts with plan, recipes and shopping list; the tests want the rest as well
+        everything = {"uses_pantry": True, "uses_costs": True, "uses_nutrition": True}
+        assert self.alex.patch(f"/v1/groups/{self.gid}", json=everything).status_code == 200
         self.alex_id = group["members"][0]["user_id"]
         invite = self.alex.post(f"/v1/groups/{self.gid}/invites").json()
         self.sam = self.env.client(None)

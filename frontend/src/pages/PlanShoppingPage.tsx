@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
-import { CheckIcon, ChevronLeftIcon } from '../components/Icons';
+import { BasketIcon, CheckIcon, ChevronLeftIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
-import { groupKey, useGroupId } from '../hooks/useGroupData';
+import { groupKey, useGroupId, useParts } from '../hooks/useGroupData';
 import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
 import { parseFraction, writeAmount } from '../lib/fraction';
@@ -29,6 +29,7 @@ export function PlanShoppingPage() {
   const format = useFormat();
   const locale = intlLocale(format.lang);
   const gid = useGroupId();
+  const parts = useParts();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { toast } = useFeedback();
@@ -53,6 +54,8 @@ export function PlanShoppingPage() {
   });
   const data = preview.data;
   const included = data?.entries.filter((entry) => entry.included).map((entry) => entry.id) ?? [];
+  // Everything has been shopped for once; what was taken off the list again needs one more go
+  const allShopped = !!data?.entries.length && included.length === 0 && data.entries.every((entry) => entry.shopped);
   const lineKey = (line: PlanNeed) => `${line.product.id}:${line.unit?.id ?? ''}`;
   const rowOf = (line: PlanNeed): Row => {
     const amount = parseFraction(line.to_buy);
@@ -105,7 +108,7 @@ export function PlanShoppingPage() {
     <>
       <p className="m-0"><Link className="back" to=".." relative="path"><ChevronLeftIcon />{p.backToPlan}</Link></p>
       <h1>{p.shoppingTitle}</h1>
-      <p className="subtle">{p.shoppingHint}</p>
+      <p className="subtle">{parts.pantry ? p.shoppingHint : p.shoppingHintPlain}</p>
       <div className="add-row">
         <label className="grow">{p.from}
           <input type="date" value={start} onChange={(e) => DAY.test(e.target.value) && setRange(e.target.value, end < e.target.value ? e.target.value : end)} />
@@ -136,14 +139,19 @@ export function PlanShoppingPage() {
           </section>
           <section aria-labelledby="plan-lines">
             <h2 id="plan-lines" className="label">{p.lines}</h2>
-            {data!.lines.length === 0 ? <p className="empty">{p.nothingToBuy}</p> : (
+            {allShopped ? (
+              <>
+                <p>{p.allShopped}</p>
+                <button type="button" className="button" onClick={() => setChosen(data!.entries.map((entry) => entry.id))}><BasketIcon />{p.shopAgain}</button>
+              </>
+            ) : data!.lines.length === 0 ? <p className="empty">{parts.pantry ? p.nothingToBuy : p.nothingToBuyPlain}</p> : (
               <ul className="group">
                 {data!.lines.map((line) => {
                   const row = rowOf(line);
                   const show = (amount: string | null) => stockText(parseFraction(amount), line.unit, locale, t.pantry.pieces);
                   const meta = [
                     line.needed !== null ? p.needs(show(line.needed)) : null,
-                    line.stock_known ? (line.in_stock && parseFraction(line.in_stock)!.n > 0 ? p.inStock(show(line.in_stock)) : null) : p.stockUnknown,
+                    line.stock_known ? (line.in_stock && parseFraction(line.in_stock)!.n > 0 ? p.inStock(show(line.in_stock)) : null) : parts.pantry ? p.stockUnknown : null,
                     line.on_list ? p.onList(show(line.on_list)) : line.listed ? p.listed : null,
                     line.recipes.join(', '),
                   ].filter(Boolean).join(' · ');
@@ -171,9 +179,11 @@ export function PlanShoppingPage() {
             )}
           </section>
           {error && <p className="error" role="alert">{error}</p>}
-          <div className="button-row">
-            <button type="button" className="button primary" disabled={!taken.length || !valid || busy} onClick={() => void submit()}>{p.addLines(taken.length)}</button>
-          </div>
+          {data!.lines.length > 0 && (
+            <div className="button-row">
+              <button type="button" className="button primary" disabled={!taken.length || !valid || busy} onClick={() => void submit()}>{p.addLines(taken.length)}</button>
+            </div>
+          )}
         </>
       ))}
     </>

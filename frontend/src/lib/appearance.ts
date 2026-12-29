@@ -10,6 +10,7 @@ const SCHEME = /\(\s*prefers-color-scheme\s*:\s*(light|dark)\s*\)/g;
 const ALWAYS = '(min-width: 0px)';
 const NEVER = '(max-width: -1px)';
 const original = new WeakMap<object, string>();
+let applied: Appearance = 'auto';
 
 export function storedAppearance(): Appearance {
   try {
@@ -50,6 +51,7 @@ function rewrite(rules: CSSRuleList, value: Appearance): void {
 }
 
 export function applyAppearance(value: Appearance = storedAppearance()): void {
+  applied = value;
   for (const sheet of Array.from(document.styleSheets)) {
     try {
       rewrite(sheet.cssRules, value);
@@ -65,11 +67,17 @@ export function applyAppearance(value: Appearance = storedAppearance()): void {
   }
 }
 
-/** At start: once now, and again for a style sheet that is still loading. */
+/** At start: once now, and again for every style sheet that is still loading or comes with a page opened later. */
 export function startAppearance(): void {
-  if (storedAppearance() === 'auto') return;
-  applyAppearance();
-  for (const link of Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'))) {
-    if (!link.sheet) link.addEventListener('load', () => applyAppearance(), { once: true });
-  }
+  if (storedAppearance() !== 'auto') applyAppearance();
+  const follow = (link: HTMLLinkElement) => {
+    if (link.sheet) return;
+    link.addEventListener('load', () => { if (applied !== 'auto') applyAppearance(applied); }, { once: true });
+  };
+  document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]').forEach(follow);
+  new MutationObserver((changes) => {
+    for (const node of changes.flatMap((change) => Array.from(change.addedNodes))) {
+      if (node instanceof HTMLLinkElement && node.rel === 'stylesheet') follow(node);
+    }
+  }).observe(document.head, { childList: true });
 }

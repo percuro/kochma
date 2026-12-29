@@ -6,6 +6,7 @@ import { ChevronLeftIcon } from '../components/Icons';
 import { PantryNotices } from '../components/PantryNotices';
 import { queryState } from '../components/queryState';
 import { useFormat } from '../hooks/useFormat';
+import { useParts } from '../hooks/useGroupData';
 import { useShopping, useUnits } from '../hooks/useKitchen';
 import { useMoney } from '../hooks/useMoney';
 import { useBook, useLocations } from '../hooks/usePantry';
@@ -108,6 +109,7 @@ function CartLine({ item, line, places, units, onChange }: {
   const t = useT();
   const p = t.pantry;
   const money = useMoney();
+  const { costs } = useParts();
   const name = item.product.name;
   const off = line.choice !== 'in';
   return (
@@ -130,8 +132,10 @@ function CartLine({ item, line, places, units, onChange }: {
             <option value="">{p.usualPlace}</option>
             {places.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
           </select>
-          <input className="money-input" value={line.price} onChange={(e) => onChange({ price: e.target.value })} inputMode="decimal"
-            aria-label={t.cost.priceOf(name)} placeholder={t.cost.pricePlaceholder(money.symbol)} aria-invalid={!isMoney(line.price)} />
+          {costs && (
+            <input className="money-input" value={line.price} onChange={(e) => onChange({ price: e.target.value })} inputMode="decimal"
+              aria-label={t.cost.priceOf(name)} placeholder={t.cost.pricePlaceholder(money.symbol)} aria-invalid={!isMoney(line.price)} />
+          )}
           {/* Last, on a line of its own: the date needs the width for its name and the way back to none */}
           <DateField value={line.date} onChange={(date) => onChange({ date })} label={p.bestBefore} />
         </div>

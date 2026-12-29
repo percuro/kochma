@@ -42,16 +42,21 @@ describe('entries', () => {
     expect(nextToday([entry({ kind: 'note', note: 'Auswärts' })], '2026-11-24')).toBeNull();
   });
 
-  it('plans the first meal of a day that has nothing yet', () => {
+  it('plans the meal of a day that the household plans most often, else dinner', () => {
     const slots = [
       { id: 1, name: 'Frühstück', position: 0, kind: 'breakfast' as const },
       { id: 2, name: 'Vormittagssnack', position: 1, kind: 'snack' as const },
       { id: 3, name: 'Mittagessen', position: 2, kind: 'main' as const },
     ];
-    expect(nextFreeSlot([], slots, '2026-11-24')).toBe(1);
+    expect(nextFreeSlot([], slots, '2026-11-24')).toBe(3);
+    // Breakfast is planned on other days: it comes first, and dinner once breakfast is there
+    const breakfasts = [entry({ day: '2026-11-25', slot_id: 1 }), entry({ id: 2, day: '2026-11-26', slot_id: 1 }), entry({ id: 3, day: '2026-11-26', slot_id: 3 })];
+    expect(nextFreeSlot(breakfasts, slots, '2026-11-24')).toBe(1);
+    expect(nextFreeSlot(breakfasts, slots, '2026-11-25')).toBe(3);
     const planned = [entry({ slot_id: 1 }), entry({ id: 2, slot_id: 3 }), entry({ id: 3, day: '2026-11-25', slot_id: 2 })];
     expect(nextFreeSlot(planned, slots, '2026-11-24')).toBe(2);
-    expect(nextFreeSlot([...planned, entry({ id: 4, slot_id: 2 })], slots, '2026-11-24')).toBe(1);
+    // Every meal has something: another dish for the one planned most often
+    expect(nextFreeSlot([...planned, entry({ id: 4, slot_id: 2 })], slots, '2026-11-24')).toBe(2);
     expect(nextFreeSlot([], [], '2026-11-24')).toBeNull();
   });
 
@@ -118,17 +123,11 @@ describe('suggesting a week', () => {
 describe('what a week needs against the pantry', () => {
   const line = (name: string, stock_state: string | null, fields: Partial<PlanNeed> = {}) =>
     ({ product: { name }, stock_state, covered: stock_state === 'enough', entry_ids: [1], ...fields }) as unknown as PlanNeed;
-  const preview = (lines: PlanNeed[], shopped = false) =>
-    ({ lines, entries: [{ id: 1, shopped }] }) as unknown as PlanShoppingPreview;
+  const preview = (lines: PlanNeed[]) => ({ lines, entries: [] }) as unknown as PlanShoppingPreview;
 
   it('puts what is missing first, then what is not enough, and counts the rest', () => {
     const needs = needsOf(preview([line('Eier', 'enough'), line('Salz', null), line('Mehl', 'short'), line('Reis', 'unknown'), line('Milch', 'missing')]));
     expect(needs.known.map((need) => need.product.name)).toEqual(['Milch', 'Mehl', 'Eier']);
-    expect([needs.there, needs.unknown, needs.toBuy]).toEqual([1, 2, true]);
-  });
-
-  it('has nothing to put on the list when all is there or shopped for', () => {
-    expect(needsOf(preview([line('Eier', 'enough')])).toBuy).toBe(false);
-    expect(needsOf(preview([line('Milch', 'missing')], true)).toBuy).toBe(false);
+    expect([needs.there, needs.unknown]).toEqual([1, 2]);
   });
 });
