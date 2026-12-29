@@ -17,7 +17,8 @@ interface Rule {
 const RULES: Record<'de' | 'en', Rule[]> = {
   de: [
     { not: /\b[Kk]onto(s|en)?\b/, say: 'Zugang', unless: /Anbieter/, except: ['leistma', 'teilma'] },
-    { not: /Benachrichtigung/, say: 'Mitteilung' },
+    // … but people look for it with that word (the words of a search)
+    { not: /Benachrichtigung/, say: 'Mitteilung', unless: /Benachrichtigungen Erinnerung/ },
     { not: /\bLogin\b|\b(ein|aus)(ge)?logg/i, say: 'Anmeldung, anmelden, abmelden' },
     { not: /API-(Schlüssel|Key)|\bAPI-Token/, say: 'Schlüssel für andere Apps', except: ['rennma'] },
     { not: /Fahrgemeinschaft/, say: 'Gruppe' },
